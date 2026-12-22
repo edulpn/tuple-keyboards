@@ -1,0 +1,56 @@
+"""What a plugin is: a controller, a switch type, a module and so on, described as data."""
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+from tuple_kb.core.parts import Part
+from tuple_kb.core.signals import Signal
+
+
+class Kind(StrEnum):
+    CONTROLLER = "controller"
+    MATRIX = "matrix"
+    SWITCH = "switch"
+    LIGHTING = "lighting"
+    LINK = "link"
+    POWER = "power"
+    MOUNT = "mount"
+    MODULE = "module"
+
+
+@dataclass(frozen=True)
+class ChipPin:
+    name: str                       # the chip's own name: "GP4", "P0.22"
+    functions: frozenset[str]       # "digital", "fast", "analog", "spi0.miso", ... (see core/signals.py)
+
+
+@dataclass(frozen=True)
+class Needs:
+    signals: tuple[Signal, ...] = ()
+    current_ma: Mapping[str, float] = field(default_factory=dict)       # rail: the most one half draws
+    key_current_ma: Mapping[str, float] = field(default_factory=dict)   # the same, per key
+    i2c: tuple[int, ...] = ()                                           # its addresses
+    features: frozenset[str] = frozenset()                              # what another plugin has to provide
+    button: bool = False                                                # one matrix position, at its bay
+
+
+@dataclass(frozen=True)
+class Provides:
+    pins: Mapping[str, ChipPin] = field(default_factory=dict)           # hole (core/signals.py): chip pin
+    rails_ma: Mapping[str, float] = field(default_factory=dict)         # rail: the most one half may draw
+    usb_ma: float = 0.0                                                 # the most the keyboard may take from USB
+    features: frozenset[str] = frozenset()
+    matrix: tuple[int, int] | None = None                               # rows, columns
+    pitch: tuple[float, float] | None = None                            # mm between keys, across and along
+
+
+@dataclass(frozen=True)
+class Plugin:
+    id: str
+    kind: Kind
+    title: str
+    firmware: frozenset[str]                                            # "qmk", "zmk": what it works with
+    needs: Needs = Needs()
+    provides: Provides = Provides()
+    parts: Mapping[str, Part] = field(default_factory=dict)             # place on the half board: the part there
+    outline: tuple[tuple[float, float], ...] = ()                       # a module's shape in mm, about its centre
