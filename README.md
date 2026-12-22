@@ -4,7 +4,7 @@
 
 Split keyboards generated entirely from Python, wired or wireless from the same board, with modules (trackpads, knobs, pointing sticks, screens) as plugins. By [edulpn](https://github.com/edulpn).
 
-**Status: design stage.** Nothing here can be built yet. The design is being written down first.
+**Status: design stage.** Nothing here can be built yet. So far there is the design, and the code that checks a keyboard's plugins, pins and power against each other.
 
 ## Keyboards
 
@@ -19,6 +19,7 @@ Split keyboards generated entirely from Python, wired or wireless from the same 
   - **[Modules](docs/modules.md):** the connector, the bays, the knob and the trackpad.
   - **[Code](docs/code.md):** layers, the design model, plugins, the resolver.
   - **[Checks](docs/checks.md):** what has to pass.
+- **[Plugins](docs/plugins.md):** the ones there are, and how to write one.
 - **[Roadmap](docs/roadmap.md):** the risks to settle first, and the phases.
 
 Tuple follows [Compose](https://github.com/edulpn/compose-keyboards), a platform for one-piece split keyboards, and keeps its rule: everything comes from code, and every output is checked by simulations and fit checks rather than by eye.

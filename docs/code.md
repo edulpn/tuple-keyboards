@@ -77,7 +77,7 @@ Its page is the `README.md` in its folder. A field is added in the phase that fi
 
 - **A part** (`core/parts`) holds a component's body, footprint, pins, electrical limits, ratings and ordering names. Boards, case, [checks](checks.md), simulations and parts lists read the same object.
 - **Built-in features use the same interface** as modules. The controller, switch and lighting plugins are what prove it is enough.
-- **A template plugin and a test kit** come with the core: a new plugin gets a standard set of checks by being in the folder.
+- **A template plugin and a test kit** come with the core: a new plugin gets a standard set of checks by being in the folder. [Plugins](plugins.md) lists them all and says how to write one.
 
 ## The resolver
 
