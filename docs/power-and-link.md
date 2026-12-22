@@ -20,8 +20,8 @@ The jumper is open as delivered and closed on wired builds only. Left open on a 
 
 A TRRS plug joins neighbouring contacts for a moment as it goes in, which can put 5 V on a data line and destroy a controller.
 
-- **The limits**, from the [RP2040's datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf): a pin may be at most 0.5 V above the chip's supply, and 3.63 V while the chip is unpowered.
-- **The protection:** a series resistor and a clamp on each data line, and a fuse in the 5 V line. A resistor alone limits the current but not the voltage. The clamp is a part on the board: the datasheet promises none inside the chip, so the simulation may not assume one.
+- **The limits**, from the [RP2040's datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf): a pin may be at most 0.5 V above the chip's supply, and 3.63 V while the chip is unpowered. The 3.3 V supply itself may not go above 3.63 V either.
+- **The protection:** a series resistor and a clamp on each data line, and a fuse in the 5 V line. A resistor alone limits the current but not the voltage. The clamp is a part on the board: the datasheet promises none inside the chip, so the simulation may not assume one. A clamp to 3.3 V pushes current into that supply, so the simulation watches the supply too.
 - The circuit simulation covers every plug position, with each half powered and unpowered ([risk 1](roadmap.md#risks-to-settle-first)). If no values are safe in all of them, the connector changes.
 - The docs still tell people to unplug USB first.
 

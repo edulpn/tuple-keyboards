@@ -14,15 +14,16 @@ Every part goes on the face that is up on its half. Flipping the board mirrors t
 | hotswap sockets, LEDs | pads on both faces |
 | [module connector](modules.md#connector) | one footprint per face, each with VIK's pin order as seen from that face |
 | link jack | holes for both ways round, because its four contacts are not symmetric |
-| [battery socket](power-and-link.md#battery) | three holes, `+ − +`: the socket goes in the pair marked for the face that is up. In a plain two-hole footprint the battery would be reversed on one half |
-| diodes, reset button, knob button header, battery switch | work either way round |
+| [battery socket](power-and-link.md#battery) | three holes, `+ − +`: the socket goes in the pair marked for the face that is up. In a plain two-hole footprint the battery would be reversed on one half. In the wrong pair it is reversed too, so check with a meter before the controller goes in |
+| battery switch | works either way round, but its on position changes sides, so both faces mark it |
+| diodes, reset button, knob button header | work either way round |
 
 The [copper simulation](checks.md) checks this on both halves, battery polarity included.
 
 ## Matrix
 
 - **5 rows × 6 columns per half**, 30 positions, wired straight to the [controller's pins](controllers.md#pins). Both firmwares scan it with their standard matrix code.
-- One through-hole diode per key, current from column to row (`COL2ROW`). That makes the rows the inputs, so the nRF52840's two [NFC pins](controllers.md#pins) rest at the same level. Any key can wake a [sleeping](https://zmk.dev/docs/features/low-power-states) wireless half: ZMK holds every column active while it waits.
+- One through-hole diode per key, current from column to row (`COL2ROW`). That makes the rows the inputs, so the nRF52840's two [NFC pins](controllers.md#pins) rest at the same level. Any key can wake a [sleeping](https://zmk.dev/docs/features/low-power-states) wireless half: ZMK holds every column active while it waits. Waking from deep sleep also needs the matrix marked as a `wakeup-source`, which the generated firmware does.
 - The electrical matrix is separate from the key layout: a keyboard maps each key to a position, and the mapping follows what routes well.
 - A keyboard with more positions per half would need a matrix plugin of another kind, such as one with a shift register.
 
@@ -43,12 +44,12 @@ All of them are open as delivered. What to close depends on the build:
 
 Both boards are the same, and the firmware has to know its side: the key map is mirrored, and each half has its own module.
 
-- **Wired, QMK:** the controller's bottom 5 pin (GP16). The RHS jumper joins it to ground on the right half, and the generated firmware turns on the pin's pull-up, which QMK's [`SPLIT_HAND_PIN`](https://docs.qmk.fm/features/split_keyboard) doesn't do by itself. Both halves take the same firmware file.
+- **Wired, QMK:** the controller's bottom 5 pin (GP16). The RHS jumper joins it to ground on the right half, and on the left half the pin's internal pull-up holds it high. QMK's own [`SPLIT_HAND_PIN`](https://docs.qmk.fm/features/split_keyboard) reads the pin with no pull-up, so the generated firmware replaces that function (`is_keyboard_left_impl()`) with one that turns the pull-up on first. Both halves take the same firmware file.
 - **Wireless, ZMK:** one firmware file [per half](https://zmk.dev/docs/features/split-keyboards), so no pin is needed.
 
 ## Reset button
 
-A through-hole button joins the controller's RST pin to ground, and can be reached through the case. The controller's own buttons can't: on the `rhs` it is face down. Pressing it twice starts the bootloader, on the nice!nano [as delivered](https://nicekeyboards.com/docs/nice-nano/), and on the RP2040 because the generated firmware switches on QMK's [double-tap reset](https://docs.qmk.fm/platformdev_rp2040).
+A through-hole button joins the controller's RST pin to ground, and can be reached through the case. The controller's own buttons can't: on the `rhs` it is face down. Pressing it twice starts the bootloader, on the nice!nano [as delivered](https://nicekeyboards.com/docs/nice-nano/getting-started), and on the RP2040 because the generated firmware switches on QMK's [double-tap reset](https://docs.qmk.fm/platformdev_rp2040).
 
 ## Switches
 

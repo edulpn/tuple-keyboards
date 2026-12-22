@@ -6,12 +6,16 @@ Each half has one controller of the Pro Micro's size, on a board that has more p
 
 | build | controller | extra pins | firmware |
 |---|---|---|---|
-| wired | RP2040 board with the [RP2040 Community Edition](https://docs.qmk.fm/platformdev_rp2040) pinout and its bottom row: 0xCB Helios, Elite-Pi, Liatris, Splinky, Frood, TENSTAR's RP2040 Pro Micro | 5 on the bottom edge | QMK |
+| wired | RP2040 board with the [RP2040 Community Edition](https://docs.qmk.fm/platformdev_rp2040) pinout and its bottom row: 0xCB Helios, Elite-Pi, Splinky, Frood, TENSTAR's RP2040 Pro Micro | 5 on the bottom edge | QMK |
 | wireless | [nice!nano v2](https://nicekeyboards.com/docs/nice-nano/pinout-schematic), or its [clone](https://github.com/joric/nrfmicro/wiki/Alternatives) sold as SuperMini or ProMicro NRF52840 (nRF52840) | 3 in the middle | ZMK |
 
 An RP2040 board without the bottom row, such as SparkFun's Pro Micro RP2040, doesn't have enough pins. This [list of controllers](https://github.com/bgkendall/keyboard_mcu_list) shows which boards have which extra pins.
 
-**Test a low-cost RP2040 board before soldering it in.** Some units of the TENSTAR one have [misplaced parts](https://github.com/bgkendall/keyboard_mcu_list) that leave GPIO 26 to 29 dead, and Tuple uses all four.
+**VCC has to give 3.3 V and RAW has to be USB's 5 V.** VCC feeds the module, and the trackpad takes 3.6 V at most. The board files of the [Helios](https://github.com/0xCB-dev/0xCB-Helios), [Splinky](https://github.com/plut0nium/0xB2) and [Frood](https://github.com/piit79/Frood) and the [Elite-Pi's pinout](https://blog.keeb.io/elite-pi-everyday/) mark VCC as 3.3 V.
+
+**The Liatris doesn't fit**, although it has the bottom row. As delivered, [its VCC pin gives 5 V and its RAW pin is not connected](https://splitkb.com/products/liatris), and it runs at 3.6 V, which leaves the trackpad no margin.
+
+**Test an RP2040 board before soldering it in:** on USB, measure 3.3 V on VCC and 5 V on RAW. On a low-cost one, also try every pin. Some units of the TENSTAR one have [misplaced parts](https://github.com/bgkendall/keyboard_mcu_list) that leave GPIO 26 to 29 dead, and Tuple uses all four.
 
 **Two firmwares** rather than one, because each is the mature choice on its side: ZMK describes its [wired split link](https://zmk.dev/docs/features/split-keyboards) as a recent addition for early adopters, and QMK has the better per-key RGB. A plugin says which firmwares it supports, and a build that asks for the other one stops with a message.
 
@@ -21,10 +25,10 @@ The controller sits component side up on the `lhs` and component side down on th
 
 **The clone's middle holes** are 2 mm from where the nice!nano has them, so the half board has a set of three for each, joined together. From D7, the first one is 2.54 mm across on the nice!nano. On the clone it is 3.08 mm across and 1.99 mm towards D8, in a [footprint made from the manufacturer's board file](https://github.com/BlueDrink9/supermini-nrf52840-kicad). A [separately redrawn board](https://github.com/sasodoma/nrf52840-promicro) has it within 0.06 mm of that.
 
-**The antenna** of the nice!nano is at the end away from USB, between D9 and D10, which is also where an RP2040 board has its bottom row. So on a wireless build there are four connected holes under the antenna.
+**The antenna** of the nice!nano is at the end away from USB, between D9 and D10, which is also where an RP2040 board has its bottom row. So on a wireless build there are five connected holes under the antenna.
 
 - The half board has a keep-out there: no copper pour, only the five holes and short traces that leave sideways. The [board check](checks.md) covers it.
-- On [Tuple58](../keyboards/tuple58/README.md#the-bay) that end faces the bay, about 4 mm from the trackpad's edge. The range is tested on a sample ([risk 5](roadmap.md#risks-to-settle-first)).
+- On [Tuple58](../keyboards/tuple58/README.md#the-bay) that end faces the bay, about 4 mm from the trackpad's edge. The range is tested by hand before the copper is fixed ([risk 5](roadmap.md#risks-to-settle-first)).
 
 ## Pins
 
