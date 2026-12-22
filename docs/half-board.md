@@ -1,0 +1,63 @@
+# Half board
+
+[Home](../README.md) › Docs › [Platform design](design.md) › Half board
+
+One reversible board per keyboard, the same for both halves and for every build. The `rhs` is the `lhs` flipped over, with its parts on the other face. It carries the [controller](controllers.md), the keys, the [module connector](modules.md#connector), the [link jack](power-and-link.md#link-between-the-halves) and the [battery socket](power-and-link.md#battery); a build fits only the parts it needs.
+
+## Both ways up
+
+Every part goes on the face that is up on its half. Flipping the board mirrors the holes, so each part needs a pattern that works from both sides:
+
+| part | how |
+|---|---|
+| [controller](controllers.md#how-it-sits-on-the-board) | face up on the `lhs`, face down on the `rhs`: every pin meets the same net |
+| hotswap sockets, LEDs | pads on both faces |
+| [module connector](modules.md#connector) | one footprint per face, each with VIK's pin order as seen from that face |
+| link jack | holes for both ways round, because its four contacts are not symmetric |
+| [battery socket](power-and-link.md#battery) | three holes, `+ − +`: the socket goes in the pair marked for the face that is up. In a plain two-hole footprint the battery would be reversed on one half |
+| diodes, reset button, knob button header, battery switch | work either way round |
+
+The [copper simulation](checks.md) checks this on both halves, battery polarity included.
+
+## Matrix
+
+- **5 rows × 6 columns per half**, 30 positions, wired straight to the [controller's pins](controllers.md#pins). Both firmwares scan it with their standard matrix code.
+- One through-hole diode per key, current from column to row (`COL2ROW`). That makes the rows the inputs, so the nRF52840's two [NFC pins](controllers.md#pins) rest at the same level. Any key can wake a [sleeping](https://zmk.dev/docs/features/low-power-states) wireless half: ZMK holds every column active while it waits.
+- The electrical matrix is separate from the key layout: a keyboard maps each key to a position, and the mapping follows what routes well.
+- A keyboard with more positions per half would need a matrix plugin of another kind, such as one with a shift register.
+
+## Solder jumpers
+
+All of them are open as delivered. What to close depends on the build:
+
+| jumper | what it joins | closed when | if it is set wrongly |
+|---|---|---|---|
+| 5 V | the controller's RAW pin to the [5 V line](power-and-link.md#5-v) | the build is wired | **closed on a wireless build it is dangerous:** the battery reaches the LED supply, the module's 5 V pin and the link jack, and a cable would join both batteries. Open on a wired build, the other half has no power |
+| COL5 | the last column to D8 | the build is wireless | open on a wireless build, that column is dead. Closed on a wired build with LEDs, its keys misread |
+| RHS | the [side pin](#which-half-is-which) to ground | the build is wired and this is the `rhs` | the half acts as the other one |
+| LED bypass | LED data past the missing LEDs, to the module connector | the build is wired, without LEDs, and the half's module uses LED data | with LEDs fitted, they misbehave. On a wireless build it puts COL5 on the module's LED data pin |
+
+`python3 -m tuple_kb resolve <keyboard>` lists the ones to close on each half.
+
+## Which half is which
+
+Both boards are the same, and the firmware has to know its side: the key map is mirrored, and each half has its own module.
+
+- **Wired, QMK:** the controller's bottom 5 pin (GP16). The RHS jumper joins it to ground on the right half, and the generated firmware turns on the pin's pull-up, which QMK's [`SPLIT_HAND_PIN`](https://docs.qmk.fm/features/split_keyboard) doesn't do by itself. Both halves take the same firmware file.
+- **Wireless, ZMK:** one firmware file [per half](https://zmk.dev/docs/features/split-keyboards), so no pin is needed.
+
+## Reset button
+
+A through-hole button joins the controller's RST pin to ground, and can be reached through the case. The controller's own buttons can't: on the `rhs` it is face down. Pressing it twice starts the bootloader, on the nice!nano [as delivered](https://nicekeyboards.com/docs/nice-nano/), and on the RP2040 because the generated firmware switches on QMK's [double-tap reset](https://docs.qmk.fm/platformdev_rp2040).
+
+## Switches
+
+- **MX hotswap** first.
+- **Choc** later, for a thin version: a second reversible board from the same code, with its own holes, plate and case height. The switch interface carries the key pitch, holes, plate thickness and height from the start, so nothing else assumes MX.
+
+## RGB
+
+- One SK6812 MINI-E per key, reverse mounted in a cutout, with pads on both faces, using the footprint of [Compose's RGB boards](https://github.com/edulpn/compose-keyboards/blob/main/docs/half-boards-rev2.md#rgb-boards). Hand-solderable, and optional. That footprint has not been built yet, and the build guide says so until someone reports a working board.
+- **Wired builds only.** The LEDs run from the [5 V line](power-and-link.md#5-v), which a wireless build doesn't have. Feeding them from the battery instead is no option. Each LED draws [1 mA even when dark](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf), and 29 of them would empty a 500 mAh battery in about 17 hours. The [resolver](code.md#the-resolver) refuses RGB with a wireless controller.
+- **3.3 V data into 5 V LEDs** is out of specification. The first candidate is a through-hole diode in series with the LED supply, which lowers the level the LEDs need. It also lowers their supply, which must stay at [3.7 V or more](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf), and the far half already loses some in the cable and fuses. The circuit simulation decides ([risk 2](roadmap.md#risks-to-settle-first)); the fallback is a buffer chip.
+- Brightness is capped so the whole keyboard stays inside USB's 500 mA.
