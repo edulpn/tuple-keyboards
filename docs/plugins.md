@@ -1,0 +1,49 @@
+# Plugins
+
+[Home](../README.md) › Docs › Plugins
+
+Controllers, switches, lighting, links, batteries and modules are all plugins: a folder with a description of what the thing is and needs. Adding the folder is all it takes.
+
+## The plugins
+
+| kind | plugin | id |
+|---|---|---|
+| controllers | [RP2040 Community Edition board with the bottom row](../plugins/controllers/rp2040_ce/README.md) | `rp2040-ce` |
+| controllers | [nice!nano v2, or its clone SuperMini nRF52840](../plugins/controllers/nice_nano/README.md) | `nice-nano` |
+| matrices | [5 rows by 6 columns, straight to the controller](../plugins/matrices/direct_5x6/README.md) | `direct-5x6` |
+| switches | [MX switches in hotswap sockets](../plugins/switches/mx_hotswap/README.md) | `mx-hotswap` |
+| lighting | [One SK6812 MINI-E per key](../plugins/lighting/sk6812_mini_e/README.md) | `sk6812-mini-e` |
+| links | [A TRRS cable: 5 V, ground, TX and RX](../plugins/links/trrs/README.md) | `trrs` |
+| links | [Bluetooth, no cable](../plugins/links/ble/README.md) | `ble` |
+| power | [One 500 mAh lithium battery per half](../plugins/power/lipo_500/README.md) | `lipo-500` |
+| modules | [Azoteq TPS43 trackpad](../plugins/modules/trackpad_tps43/README.md) | `trackpad-tps43` |
+| modules | [Rotary knob with a push button (EC11)](../plugins/modules/knob_ec11/README.md) | `knob-ec11` |
+
+## Writing one
+
+1. Copy [`plugins/_template`](../plugins/_template/README.md) to `plugins/modules/<your_module>`, or to the folder of another kind.
+2. Change `__init__.py`. The `id` is the folder's name with `-` for `_`.
+3. Write its `README.md`. The heading holds the plugin's title, and the line under it says where the page is, one folder deeper than in the template. Add the page to the table above.
+4. Run `python3 -m pytest`. Every plugin gets the standard checks in `tests/test_plugins.py`.
+5. Name it in a keyboard and run `python3 -m tuple_kb resolve <keyboard>`.
+
+## The fields
+
+| field | what it says |
+|---|---|
+| `firmware` | which of `qmk` and `zmk` it works with. A controller names exactly one: that is the build's firmware |
+| `needs.signals` | the signals it uses, from `tuple_kb/core/signals.py`. I2C and SPI lines can be shared, any other belongs to one plugin per half |
+| `needs.current_ma` | the most it draws from each rail (`3V3`, `5V`), per half |
+| `needs.key_current_ma` | the same, for something fitted at every key |
+| `needs.i2c` | its I2C addresses |
+| `needs.features` | what another plugin has to provide, such as `battery` |
+| `needs.button` | whether it has a push button, which takes the bay's matrix position |
+| `provides` | what others can use: pins (a controller's, by hole: see `tuple_kb/core/signals.py`), rails and features (controllers, batteries), the matrix size, the key pitch |
+| `parts` | what it puts on the half board: a place, and a part from `tuple_kb/core/parts.py`. The same place needs the same footprint in every build |
+| `outline` | a module's shape in mm about its centre, which has to fit its bay |
+
+A plugin imports `tuple_kb.core` only.
+
+## What stops a build
+
+`resolve` reports everything that is wrong at once, naming the plugins involved. The rules are the `Rule` list in `tuple_kb/core/resolver.py`, and `tests/test_resolver.py` has a design that breaks each one.
