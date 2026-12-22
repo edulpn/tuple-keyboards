@@ -6,6 +6,21 @@ Split keyboards generated entirely from Python, wired or wireless from the same 
 
 **Status: design stage.** Nothing here can be built yet. The design is being written down first.
 
+## Keyboards
+
+- **[Tuple58](keyboards/tuple58/README.md):** the Lily58 layout (58 keys), by kata0510, with a knob and a trackpad.
+
+## Docs
+
+- **[Platform design](docs/design.md):** what Tuple has to do, and its pages:
+  - **[Controllers](docs/controllers.md):** which boards fit, and what every pin does.
+  - **[Half board](docs/half-board.md):** one reversible board, the key matrix, RGB, the solder jumpers.
+  - **[Power and link](docs/power-and-link.md):** 5 V, the cable or Bluetooth between the halves, the battery.
+  - **[Modules](docs/modules.md):** the connector, the bays, the knob and the trackpad.
+  - **[Code](docs/code.md):** layers, the design model, plugins, the resolver.
+  - **[Checks](docs/checks.md):** what has to pass.
+- **[Roadmap](docs/roadmap.md):** the risks to settle first, and the phases.
+
 Tuple follows [Compose](https://github.com/edulpn/compose-keyboards), a platform for one-piece split keyboards, and keeps its rule: everything comes from code, and every output is checked by simulations and fit checks rather than by eye.
 
 ## Licensing

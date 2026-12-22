@@ -1,6 +1,6 @@
 # Contributing
 
-Issues, ideas and fixes are welcome. The platform is at the design stage, so the most useful thing now is a comment on the design in `docs/design/`.
+Issues, ideas and fixes are welcome. The platform is at the design stage, so the most useful thing now is a comment on the [design](docs/design.md).
 
 ## Before you open a pull request
 

@@ -1,0 +1,105 @@
+# Code
+
+[Home](../README.md) › Docs › [Platform design](design.md) › Code
+
+How the generator is organised: layers that import in one direction, a keyboard as plain data, everything optional as a plugin, and a resolver that refuses a combination that can't work.
+
+## Layers
+
+```
+tuple_kb/
+  core/        units, geometry, parts, the design model, the plugin interface, the resolver
+  backends/    kicad, router, cad, qmk, zmk, spice: one folder per outside tool
+  build/       half board, module boards, case, firmware, parts list, order files
+  verify/      the checks, each a function of a design and its outputs
+  render/      pictures for the docs
+plugins/       controllers/ matrices/ switches/ lighting/ links/ power/ mounts/ modules/
+keyboards/     tuple58/: keys, bays, builds, hand-laid copper, docs
+docs/          the platform's pages
+```
+
+Allowed imports, enforced by a test:
+
+- `core` imports nothing from the project.
+- `backends` imports `core`.
+- `build` imports `core` and `backends`.
+- `verify` and `render` import `core`, `backends` and `build`.
+- `plugins` import `core` only.
+- `keyboards` import `core` only, and name their plugins by id.
+- Only `backends/kicad` may import KiCad's Python module, and the same holds for every other outside tool. `core` uses numpy and shapely; it describes solids as plain shapes (extrusions, cylinders, cuts) that `backends/cad` turns into CAD, so a plugin needs no CAD code of its own.
+
+## The design model
+
+A keyboard is data:
+
+```python
+TUPLE58 = Keyboard(
+    id="tuple58",
+    title="Tuple58",
+    switch="mx-hotswap",
+    matrix="direct-5x6",
+    keys=KEYS,                       # position, angle, size, matrix position
+    controller=CONTROLLER,           # where it sits
+    bays={"inner": Bay(BAY, button=(4, 1))},     # where, and its button's matrix position
+    copper=hand_laid,                # optional: nets laid by hand before the router
+    builds={
+        "wired": Build(controller="rp2040-ce", link="trrs"),
+        "wired-rgb": Build(controller="rp2040-ce", link="trrs", lighting="sk6812-mini-e"),
+        "wireless": Build(controller="nice-nano", link="ble", power="lipo-500"),
+    },
+    modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}},
+)
+```
+
+`resolve(keyboard, build, plugins)` returns a frozen `Design`: every plugin placed, every signal on a pin, every rail with its budget, and the [solder jumpers](half-board.md#solder-jumpers) to close on each half. All later steps take that value and nothing else. Settings come in as arguments, never from environment variables read inside the code.
+
+The half board is planned from **all** the builds together, so [one board for every build](design.md#requirements) holds by construction.
+
+## The plugin interface
+
+```python
+@dataclass(frozen=True)
+class Plugin:
+    id: str
+    kind: Kind                       # controller, matrix, switch, lighting, link, power, mount, module
+    title: str
+    needs: Needs                     # signals, rails and current, bus addresses, features
+    provides: Provides               # pins, rails and limits, features, matrix size, key pitch
+    parts: Mapping[str, Part]        # what it puts on the half board: the place, and the part there
+    outline: tuple[Point, ...]       # a module's shape, to fit its bay
+    carrier: Carrier | None          # its own board, if it has one
+    body: Body                       # solids and keep-outs, openings, screw positions
+    firmware: Mapping[str, Fragment] # "qmk" and/or "zmk"
+    checks: tuple[Check, ...]        # its own, run with the platform's
+```
+
+Its page is the `README.md` in its folder. A field is added in the phase that first uses it: phase 1 has no `carrier`, `body` or `checks`, and its `firmware` is only the names.
+
+- **A part** (`core/parts`) holds a component's body, footprint, pins, electrical limits, ratings and ordering names. Boards, case, [checks](checks.md), simulations and parts lists read the same object.
+- **Built-in features use the same interface** as modules. The controller, switch and lighting plugins are what prove it is enough.
+- **A template plugin and a test kit** come with the core: a new plugin gets a standard set of checks by being in the folder.
+
+## The resolver
+
+It stops the build, naming the plugins involved, when:
+
+- two plugins need the same pin, or a signal lands on a pin that can't carry it;
+- two devices share an I2C address or a chip select;
+- a rail is missing, or the current is over the rail's limit or USB's;
+- something a plugin relies on isn't there, such as a battery for Bluetooth;
+- a module doesn't fit its bay, or keys, bays and controller overlap;
+- a matrix position is used twice, missing or outside the matrix;
+- a plugin doesn't support the build's firmware;
+- the builds of one keyboard would need different boards.
+
+## Outside tools
+
+- **KiCad 10**, through its `pcbnew` Python module, inside `backends/kicad` only. That module is due to be replaced by a new interface in a later KiCad, so the rest of the code sees our own board model.
+- **Freerouting**, pinned to one version whose results repeat, with hand-laid copper first.
+- **CadQuery** for solids, **ngspice** for circuits.
+- **QMK and ZMK** pinned to exact commits, as are third-party ZMK drivers.
+- One container image holds all of it, for CI and local use.
+
+## Commands
+
+`python3 -m tuple_kb <step> <keyboard> [--build <name>]`, with the steps `resolve`, `board`, `case`, `firmware`, `check`, `render`, `order`. Outputs go to `out/<keyboard>/<build>/`; what the builds share goes to `out/<keyboard>/shared/`.
