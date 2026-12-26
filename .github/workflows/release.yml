@@ -30,7 +30,7 @@ jobs:
           test -d "keyboards/$keyboard"
           shared=made/files/$keyboard/shared
           mkdir release
-          cp "$shared"/*-gerbers.zip "$shared"/*-parts.csv release/
+          cp "$shared"/*-gerbers.zip "$shared"/*.kicad_pcb "$shared"/*-parts.csv release/
           zip -qj "release/$TAG-case.zip" "$shared"/*.stl "$shared"/*.step
           cp made/firmware-*/"$keyboard"_*.uf2 release/
           ls -l release

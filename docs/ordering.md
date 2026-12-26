@@ -19,6 +19,11 @@ Each keyboard's [release](https://github.com/edulpn/tuple-keyboards/releases) ha
 
 Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has it. The case is made for that thickness. Board makers usually sell five at least, enough for two keyboards.
 
+**Check two things on paper first,** as makers change them without telling: print the board's picture at its true size (`tuple58-half-board.kicad_pcb`, in KiCad: File, Print, scale 1:1), then lay on it
+
+- **your controllers,** face up on the left half: every pin has to meet its hole, the extra ones at the end and in the middle too;
+- **the trackpad,** on a print of its adapter board: its six pads have to meet the six holes.
+
 ## Electronic parts
 
 - **From one shop:** each part has the maker's number, which DigiKey and Mouser go by, and LCSC's. The step that writes the parts page also writes a table for each build that can be uploaded to a cart.

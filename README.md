@@ -4,7 +4,7 @@
 
 Split keyboards generated entirely from Python, wired or wireless from the same board, with modules (trackpads, knobs, pointing sticks, screens) as plugins. By [edulpn](https://github.com/edulpn).
 
-**Status: the first boards are designed:** the half board, a knob and a trackpad adapter. Their copper is laid and passes the [checks](docs/checks.md), but nothing has been ordered or built. The [case](docs/case.md) is designed and passes its checks too, and the [firmware](docs/firmware.md) is generated and compiles.
+**Status: the first keyboard is designed, and nobody has built one yet.** Its boards, [case](docs/case.md) and [firmware](docs/firmware.md) pass the [checks](docs/checks.md), and there is a [build guide](docs/building.md). What only a real one can show is in the [roadmap](docs/roadmap.md).
 
 ## Keyboards
 
