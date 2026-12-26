@@ -1,0 +1,38 @@
+name: release
+# a tag such as tuple58-rev1 gets a draft release of that keyboard, with everything needed to build one, after all the checks
+on:
+  push:
+    tags: ["*-rev*"]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  release:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: made/
+      - run: |
+          keyboard=${TAG%%-rev*}
+          test -d "keyboards/$keyboard"
+          shared=made/files/$keyboard/shared
+          mkdir release
+          cp "$shared"/*-gerbers.zip "$shared"/*-parts.csv release/
+          zip -qj "release/$TAG-case.zip" "$shared"/*.stl "$shared"/*.step
+          cp made/firmware-*/"$keyboard"_*.uf2 release/
+          ls -l release
+          gh release create "$TAG" release/* --draft --verify-tag --title "$TAG" \
+            --notes "Everything to build it. Start with the [build guide](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/building.md)."

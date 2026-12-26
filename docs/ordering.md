@@ -6,6 +6,8 @@ What to buy and print for a keyboard. Each keyboard has a page with everything i
 
 **Nothing has been built yet.** Until someone has, order one set, and expect to find mistakes.
 
+Each keyboard's [release](https://github.com/edulpn/tuple-keyboards/releases) has all the files: the boards' zips, the case, the tables of parts and the firmware. The commands below write the same ones.
+
 ## Boards
 
 `python3 -m tuple_kb order tuple58` writes one zip per board, ready to upload to a board maker:

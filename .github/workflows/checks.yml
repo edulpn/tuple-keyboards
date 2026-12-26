@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:                # for a release
 
 permissions:
   contents: read
@@ -64,7 +65,7 @@ jobs:
           tags: tuple
           cache-from: type=gha
       - run: |
-          for step in order print firmware; do
+          for step in order print parts firmware; do
             docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb "$step"
           done
       - id: pins
