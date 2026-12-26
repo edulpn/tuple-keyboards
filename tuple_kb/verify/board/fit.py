@@ -33,7 +33,7 @@ def parts(board: Board) -> Iterator[Check]:
     yield _none("no part over another one's joints", [f"{a} on {b}" for a, _, body in bodies for b, joint in joints
                                                      if a != b and body.intersects(joint)])
     yield _none("parts inside the board's edge", [ref for ref, _, body in bodies if ref not in AT_THE_EDGE
-                                                  and body.difference(board.outline).area > TOUCHING])
+                                                  and body.difference(board.whole()).area > TOUCHING])
 
 
 def _none(what: str, faults: list[str]) -> Check:

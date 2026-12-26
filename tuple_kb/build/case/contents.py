@@ -25,7 +25,7 @@ def of(design: Design, side: str) -> list[Solid]:
 def half_board(design: Design, side: str) -> Solid:
     """With every part this half has, except the switches: they fill their holes in the plate."""
     board, fitted = lay_out(design), design.halves[side].parts
-    shapes: list[Shape] = [Prism(board.outline, -s.BOARD, 0)]
+    shapes: list[Shape] = [Prism(board.whole(), -s.BOARD, 0)]
     for part in board.parts:
         kind = fitted.get(part.ref) or fitted.get(part.ref.rsplit("-", 1)[0])
         if kind:

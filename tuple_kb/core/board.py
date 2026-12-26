@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import unary_union
 
 FACES = ("F", "B")
 XY = tuple[float, float]
@@ -149,6 +150,10 @@ class Board:
     vias: tuple[Via, ...] = ()
     areas: tuple[Area, ...] = ()
     texts: tuple[Text, ...] = ()
+
+    def whole(self) -> Polygon:
+        """The board as it is cut, with its openings."""
+        return self.outline.difference(unary_union([hole.shape() for hole in self.holes if hole.corner is not None]))
 
     def pads(self) -> Iterator[tuple[Placed, Pad, str | None]]:
         for part in self.parts:
