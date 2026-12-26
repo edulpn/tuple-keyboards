@@ -25,7 +25,7 @@ A PS/2 pointing stick on the nRF52840 is a known sixth: VIK's pointing-stick mod
 3. **[Half board](half-board.md):** placement, hand-laid copper, and the [checks](checks.md) of both halves as built, copper and circuit.
 4. **[Modules](modules.md):** the knob and the trackpad adapter.
 5. **[Case](case.md)**, with the bays.
-6. **Firmware** for the three builds.
+6. **[Firmware](firmware.md)** for the three builds.
 7. **First build** and its release, with build guides.
 
 After that, in no fixed order: the pointing stick, a screen, the second trackpad, the Choc version, Tuple42.

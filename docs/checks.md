@@ -13,7 +13,7 @@ What has to pass before anything is released. Each check reads the same [design 
 | [circuit simulation](#circuit-simulation) | the link's pins while it is plugged in and pulled out, its data, the LEDs' supply and data |
 | power budget | USB current with RGB at its cap; battery runtime per half |
 | [case](#the-case) | nothing overlaps, the plate moves freely, the parts go together and print without supports |
-| firmware | QMK and ZMK compile for every build; pins and key positions match the copper; each half knows its side; the nRF52840's NFC pins are freed, and its matrix can wake it from deep sleep |
+| [firmware](#the-firmware) | keys, knobs and signals are on the pins their copper leads to; each half knows its side; it compiles for every build |
 | same board | every build of a keyboard uses the same Gerbers |
 | documentation | the figures quoted on a page match what the checks returned |
 
@@ -52,6 +52,19 @@ Also part of `check`. The CAD model of the [case](case.md) is compared with ever
 - **The inserts hold:** every heat-set insert has at least 0.8 mm of plastic all round, over its whole length.
 
 What it doesn't cover: how stiff the parts are, how much a printer is off, and the knob's two wires.
+
+## The firmware
+
+Part of `check`: the [firmware's](firmware.md) source files are read back as text and compared with the half board's copper, found by where each switch is.
+
+- **Keys:** every key of the layout is on the row and column that its switch and diode lead to, on both halves, and none is missing.
+- **Knobs** are on their encoder's contacts, on the right half and only there.
+- **Wired:** TX and RX are on the link's pins at the simulated speed, and the pin that tells the halves apart is the jumper's, with its pull-up on.
+- **Wireless:** the NFC pins are freed, and the matrix can wake the chip.
+
+CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
+
+What it doesn't cover: how it behaves on a real controller. The [firmware page](firmware.md#not-proven-yet) lists what to try first.
 
 ## Circuit simulation
 
