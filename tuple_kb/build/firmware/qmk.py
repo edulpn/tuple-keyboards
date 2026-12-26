@@ -65,7 +65,6 @@ def _keyboard(design: Design, added: Mapping) -> dict:
                 "max_power": round(design.usb.limit_ma)},
         "matrix_pins": {kind: common.pins(lhs, start, str) for kind, start in (("cols", "col"), ("rows", "row"))},
         "features": {"bootmagic": True, "extrakey": True, "mousekey": True, "nkro": True},
-        "bootmagic": {"matrix": [0, 0]},
     }
     knobs = common.encoders(design)
     if knobs:

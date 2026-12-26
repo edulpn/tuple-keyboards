@@ -68,7 +68,7 @@ gpio_set_pin_input_high($gpio2);
             turned={"AZOTEQ_IQS5XX_ROTATION_180": ""},          # the pointer and the scrolling; QMK's own rotation leaves out the latter
         ),
         "zmk": Zmk(
-            {"CONFIG_ZMK_POINTING": "y", "CONFIG_ZMK_POINTING_SMOOTH_SCROLLING": "y", "CONFIG_I2C": "y"},
+            {"CONFIG_ZMK_POINTING": "y", "CONFIG_I2C": "y"}, main={"CONFIG_ZMK_POINTING_SMOOTH_SCROLLING": "y"},
             half="""
 &pro_micro_i2c {
     status = "okay";

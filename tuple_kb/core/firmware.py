@@ -30,6 +30,7 @@ class Qmk:
 @dataclass(frozen=True)
 class Zmk:
     config: Mapping[str, str] = field(default_factory=dict)     # Kconfig, for both halves
+    main: Mapping[str, str] = field(default_factory=dict)       # Kconfig for the half that talks to the computer, whichever has the part
     both: str = ""                                              # devicetree of both halves
     half: str = ""                                              # and of its own half only
     turned: str = ""                                            # the same, for a module on the rhs

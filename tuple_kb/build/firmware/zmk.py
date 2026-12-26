@@ -1,6 +1,6 @@
 """A ZMK module with the keyboard as a shield for each half, and the configuration to build it with. The lhs is the half that
 talks to the computer."""
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 from tuple_kb.build.firmware import common, keycodes
 from tuple_kb.core.resolver import Design
@@ -20,13 +20,15 @@ def sources(design: Design) -> dict[str, str]:
     every = {plugin.id: added for some in adds.values() for plugin, added in some}
     pointers = {side: added.pointer for side, some in adds.items() for _, added in some if added.pointer}
     config = {key: value for added in every.values() for key, value in added.config.items()}
-    if common.encoders(design):
-        config |= {"CONFIG_EC11": "y", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD": "y"}
+    main = {key: value for added in every.values() for key, value in added.main.items()}
+    knob = {"CONFIG_EC11": "y", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD": "y"}
+    own = {side: (main if side == CENTRAL else {}) | (knob if side in common.encoders(design) else {}) for side in sides}
     return {
         "zephyr/module.yml": f"# {NOTE}\nname: {name}\nbuild:\n  settings:\n    board_root: .\n",
         "build.yaml": _build(name, sides),
         "config/west.yml": _west(added.source for added in every.values() if added.source),
-        f"config/{name}.conf": f"# {NOTE}\n" + "".join(f"{key}={value}\n" for key, value in config.items()),
+        f"config/{name}.conf": _settings(config),
+        **{f"{shield}/{name}_{side}.conf": _settings(some) for side, some in own.items() if some},
         f"config/{name}.keymap": _keymap(design),
         f"{shield}/Kconfig.shield": "".join(f"config SHIELD_{f'{name}_{side}'.upper()}\n"
                                             f"    def_bool $(shields_list_contains,{name}_{side})\n\n" for side in sides),
@@ -36,6 +38,10 @@ def sources(design: Design) -> dict[str, str]:
         f"{shield}/{name}.dtsi": _shared(design, "".join(added.both for added in every.values()), pointers),
         **{f"{shield}/{name}_{side}.overlay": _half(design, side, adds[side], pointers) for side in sides},
     }
+
+
+def _settings(config: Mapping[str, str]) -> str:
+    return f"# {NOTE}\n" + "".join(f"{key}={value}\n" for key, value in config.items())
 
 
 def pin(chip: str) -> str:
