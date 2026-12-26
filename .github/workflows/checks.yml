@@ -12,16 +12,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  tests:
+  checks:
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt
-      - run: sudo apt-get update -q && sudo apt-get install -yq ngspice
-      - run: python3 -m pytest
-      - run: python3 -m tuple_kb resolve
-      - run: python3 -m tuple_kb check
+          context: .
+          load: true
+          tags: tuple
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - run: docker run --rm -e CI=1 -v "$PWD":/work tuple python3 -m pytest -n auto
+      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb resolve
+      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb check
+      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb order
+      - uses: actions/upload-artifact@v7
+        with:
+          name: half-boards
+          path: out/
