@@ -1,0 +1,104 @@
+# Module port
+
+[Home](../README.md) › Docs › [Platform design](design.md) › Module port
+
+The connector between a half and its [module](modules.md): 22 contacts on a flat cable. It carries every pin of the controller that the half doesn't need for itself, so that a later module doesn't need a new half board. It is Tuple's own; it isn't meant as a standard for other keyboards.
+
+## The contacts
+
+Counted on the half board, from the left, looking at the face with the connector and with the cable coming towards you. A module's connector has them the other way round.
+
+| contact | | what it is |
+|---|---|---|
+| 1 | AUX | kept for later, joined to nothing |
+| 2 | COL1 | the column of a module's push button |
+| 3 | ROW3 | rows of the [matrix](half-board.md#matrix) |
+| 4 | ROW2 | |
+| 5 | ROW4 | also the row of a module's push button |
+| 6 | SDA | I2C |
+| 7 | SCL | |
+| 8 | LED | data for lights on the module |
+| 9 | 3V3 | from the controller, about 200 mA for the whole half |
+| 10 | GND | |
+| 11, 12 | RAW | the controller's RAW pin: 5 V on a wired build, the battery on a wireless one |
+| 13 | GND | |
+| 14 | 3V3 | |
+| 15 | ROW0 | |
+| 16 | ROW1 | |
+| 17 | GPIO1 | digital or analog. By habit what a module calls with: "data ready", "moved" |
+| 18 | MOSI | SPI |
+| 19 | GPIO2 | digital or analog. By habit a module's reset |
+| 20 | CS | SPI's chip select |
+| 21 | MISO | |
+| 22 | SCLK | |
+
+Which pin of which controller each one is: [Controllers](controllers.md#pins).
+
+## The rules
+
+- **A bus that a module doesn't use is free.** Its lines are then plain GPIOs, so a module without SPI and I2C has eight.
+- **The rows are shared** with the half's own keys. A module may only put keys on them, each with a diode, like [any other key](half-board.md#matrix).
+- **I2C pull-ups are on the module.** Address 0x50 is kept for a small memory chip that says what a module is. No module has one yet.
+- **Logic is 3.3 V, LED data isn't always.** Behind the keys' RGB it comes from the last of them, at 5 V. Otherwise the controller gives it, at 3.3 V.
+- **So a module's lights run from RAW,** through a buffer that is fed from RAW and reads both, such as the half board's own SN74LV1T34. Never put LED data on a pin that takes 3.3 V at most.
+- **RAW is 3.0 to 5.25 V,** and stays on while a wireless half sleeps. What a module runs from it has to switch off together with 3V3, or it empties the battery.
+- **The module's connector sits at most 9 to 11 mm to the right of the bay's middle,** depending on its height. Further out, the 50 mm cable is too short: both its ends are stiff for 8 mm, so it turns back only after that. A [check](checks.md#the-modules-boards) works it out for each module.
+- **The mechanical side** is part of it as well: the connector lies on the [bay's middle line](modules.md#connector), and the module's own board has to fit the bay.
+
+The [resolver](code.md#the-resolver) refuses a module that asks for something the port doesn't carry, that shares a line with something else, or that draws too much.
+
+## If the cable is wrong
+
+- **The wrong way round,** it joins contact 1 to 22, 2 to 21 and so on. The supplies are in the middle and mirror each other: RAW meets RAW, 3V3 meets 3V3 and ground meets ground. Every other contact meets a signal. So the module doesn't work, and nothing gets a supply that it isn't made for. A [check](checks.md#the-board) compares all 22.
+- **One contact off,** RAW meets ground and never a signal. That is a short, so look at the cable before switching on: it has to sit straight, and as deep on both sides.
+- **The other kind of cable,** with its contacts on opposite sides (type B), touches nothing at one end.
+
+## Keys on a module
+
+There are three ways, from the simplest to the largest:
+
+| | on the port | up to | on the module | |
+|---|---|---|---|---|
+| **one push button** | COL1 and ROW4 | 1 key | a diode | that position is free on every half, whatever else the module does. The [knob](../plugins/modules/knob_ec11/README.md) uses it |
+| **a small matrix** | the five rows, and any free line as a column | 5 keys per line, 40 with all eight | a diode per key | the controller scans them with its own keys, so they are as fast and wake a sleeping half in the same way |
+| **a chip on I2C** | SDA, SCL, and GPIO1 to call | what the chip has | the chip, its pull-ups | for a module whose keys and other parts need more lines than there are |
+
+**For a macro pad, take the matrix.** It needs no chip and no firmware of its own. I2C is the way out when the lines run out, such as for 20 keys beside a screen with touch, or when the module has a controller of its own anyway.
+
+**The [firmware generator](firmware.md#how-it-is-made) knows the push button only.** QMK and ZMK can both give one half more columns than the other; generating that comes with the first module that has a matrix.
+
+## Lights on a module
+
+LED data reaches the port on every build, by [solder jumper](half-board.md#solder-jumpers) where the half has no lights of its own:
+
+| build | from | jumper |
+|---|---|---|
+| wired, with RGB | the last of the keys' LEDs, so the module's follow in the same chain | none |
+| wired, without | the pin of the keys' LEDs, past their empty places | BYPASS |
+| wireless | the pin of the link, which Bluetooth leaves free | LINK |
+
+On a battery the lights need a switch on the module: an SK6812 draws [1 mA even when dark](half-board.md#rgb).
+
+## What it has room for
+
+[A test](../tests/test_port.py) resolves each of these on a wired, a wired RGB and a wireless build. They are lists of what such a module needs, not designs:
+
+- a trackpad with three buttons, and a pointing stick with three;
+- a trackball with four buttons and lights;
+- macro pads: 5 × 4 keys with lights, and 5 × 8 keys;
+- three knobs with push buttons;
+- a touch screen with a button;
+- a joystick with a button;
+- a module with its own chip and lights;
+- a motor for feedback, from RAW.
+
+**What a wireless build has less of:** the nRF52840's GPIO1, GPIO2 and rows are [rated for 10 kHz](controllers.md#pins), so a fast signal goes on the lines of I2C or SPI there. One of its pins, D0, stays unused. It isn't on AUX, because on a wired build it is the link's.
+
+## Connector and cable
+
+- **Connector:** 22-pin FPC, 0.5 mm pitch, contacts at the bottom, 16 mm wide. JUSHUO's AFC01-S22FCA-00 ([C262668](https://www.lcsc.com/product-detail/C262668.html)), XUNPU's FPC-05F-22PH20 ([C2856804](https://www.lcsc.com/product-detail/C2856804.html)) or Hirose's FH12-22S-0.5SH. One footprint takes all three.
+- **Cable:** 22 contacts, 0.5 mm pitch, contacts on the same side at both ends (type A), 50 mm ([C2857506](https://www.lcsc.com/product-detail/C2857506.html)).
+
+**Why a ribbon and not wires:** the plug of a wired connector stands about twice as high, and there is no room for one under a trackpad.
+
+**Why not [VIK](https://github.com/sadekbaroudi/vik),** the open standard that Tuple's first draft used? It has 12 contacts: no rows, nothing from the battery, and 5 V and LED data that a wireless half can't give. The knob's push button already needed two wires of its own. The price is that VIK modules don't plug in. An adapter could be made for those that need neither 5 V nor lights, and there is none so far.

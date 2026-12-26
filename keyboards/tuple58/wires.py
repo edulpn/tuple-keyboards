@@ -8,21 +8,40 @@ F, B = "F", "B"
 FINE, SUPPLY, TRUNK = 0.2, 0.4, 0.6     # mm
 
 
-def _module_connector():
-    """The connector has its contacts on both faces, in opposite orders. The contacts of one end are joined on its left,
-    those of the other end on its right, each pair round the ones further in."""
-    x, middle, pitch, spread = 109.96, -31.2, 0.5, 0.6
-    left = {5: ("5V", 108.7), 4: ("LED-END", 108.1), 3: ("scl", 107.5), 2: ("sda", 106.9), 0: ("3V3", 106.3)}
-    right = {6: ("gpio1", 114.2), 7: ("mosi", 114.8), 8: ("gpio2", 115.4), 9: ("module-cs", 116.0),
-             10: ("miso", 116.6), 11: ("sclk", 117.2)}
-    for contacts, side, here, there in ((left, -1, B, F), (right, 1, F, B)):
-        for number, (net, far) in contacts.items():
-            step = abs(number - 5.5)
-            pad = step * pitch                              # above the middle on the face `here`, below it on the other
-            line = step * spread if step > 0.5 else pad
-            near, out = x + side * 0.65, x + (1.7 if side > 0 else -1.26)
-            yield Wire(net, FINE, (here, (near, middle + pad), (out, middle + line), (far, middle + line),
-                                   there, (far, middle - line), (out, middle - line), (near, middle - pad)))
+def _port():
+    """The port has its contacts on both faces, in opposite orders. Contacts 2 to 8 are joined on its left and 15 to 22 on its right,
+    each pair round the ones nearer the middle, where the supplies are."""
+    x, middle = 109.96, -31.2
+    # on the right: along the upper half on face F, down on face B
+    for n, net in enumerate(("row0", "row1", "gpio1", "mosi", "gpio2", "module-cs", "miso", "sclk")):
+        pad, line, far = 1.75 + 0.5 * n, 1.6 + 0.6 * n, 113.0 + 0.6 * n
+        yield Wire(net, FINE, (F, (x, middle + pad), (x + 0.75, middle + pad), (x + 2.0, middle + line), (far, middle + line),
+                               B, (far, middle - line), (x + 2.0, middle - line), (x + 0.75, middle - pad), (x, middle - pad)))
+    # on the left, along the upper half on face B: I2C and the LED data go down on face F
+    for n, (net, lower) in enumerate((("LED-END", 1.62), ("scl", 2.2), ("sda", 2.7))):
+        pad, upper, far = 1.75 + 0.5 * n, 1.8 + 0.6 * n, 107.45 - 0.6 * n
+        yield Wire(net, FINE, (B, (x, middle + pad), (x - 0.75, middle + pad), (x - 1.5, middle + upper), (far, middle + upper),
+                               F, (far, middle - lower), (x - 1.5, middle - lower), (x - 0.75, middle - pad), (x, middle - pad)))
+    # and the rows and COL1 on face B, closer together, as their vias are below: past the ground via there, then to the right
+    for n, (net, *turns) in enumerate((("row4", (105.65, -32.65), (107.5, -34.5), (107.9, -34.5)),
+                                       ("row2", (105.25, -33.6), (106.8, -35.15), (107.2, -35.15)),
+                                       ("row3", (104.85, -34.48), (106.17, -35.8), (106.5, -35.8)),
+                                       ("col1", (104.45, -34.65), (105.9, -36.1), (105.9, -36.4)))):
+        pad, upper = 3.25 + 0.5 * n, 3.6 + 0.42 * n
+        yield Wire(net, FINE, (B, (x, middle + pad), (x - 0.75, middle + pad), (x - 2.3, middle + upper), (turns[0][0], middle + upper),
+                               *turns, F, (x - 1.5, turns[-1][1]), (x - 0.75, middle - pad), (x, middle - pad)))
+    # the middle: 3.3 V from the left, 5 V or the battery from the right, and ground
+    yield Wire("3V3", 0.25, (F, (108.84, -29.95), (108.84, middle), B, (108.84, -29.95), (x, -29.95)))
+    yield Wire("3V3", 0.25, (B, (108.84, middle), (108.84, -32.45), (x, -32.45)))
+    yield Wire("3V3", 0.25, (F, (108.84, middle), (108.84, -32.45), (x, -32.45)))
+    yield Wire("RAW", 0.4, (B, (111.2, -24.0), (111.2, -27.0), (111.95, -27.75), (111.95, middle), F))
+    for face in (F, B):
+        yield Wire("RAW", 0.3, (face, (111.95, middle), (110.96, middle)))
+        for y in (middle - 0.25, middle + 0.25):
+            yield Wire("RAW", 0.28, (face, (110.96, middle), (110.7, y), (x, y)))
+    for side in (-1, 1):
+        yield Wire("GND", FINE, (F, (x, middle + side * 0.75), (110.95, middle + side * 0.75), (111.1, middle + side * 0.9),
+                                 B, (110.95, middle + side * 0.75), (x, middle + side * 0.75)))
 
 
 # from the grid to the inner thumb key: its column, its LED's data, its row (from the thumb row, then up to the pin) and 5 V
@@ -50,23 +69,36 @@ _ROUND_THE_OPENING = (
 )
 
 WIRES = (
-    *_module_connector(),
+    *_port(),
     *_INNER_THUMB_KEY,
     *_ROUND_THE_OPENING,
-    # module signals: from the controller's left side straight down to the connector's right
-    Wire("gpio1", FINE, (F, (136.92, 9.54), (135.65, 8.27), (120.4, 8.27), B, (114.2, 8.27), (114.2, -30.95))),
-    Wire("gpio2", FINE, (F, (136.92, 7.0), (135.65, 5.73), (120.4, 5.73), B, (115.4, 5.73), (115.4, -29.7))),
-    Wire("module-cs", FINE, (B, (121.68, 4.46), (116.0, 4.46), (116.0, -29.1))),
-    Wire("sclk", FINE, (B, (121.68, 1.92), (116.45, 1.92), (116.45, -10.6), (117.2, -11.35), (117.2, -27.9))),
-    Wire("miso", FINE, (B, (121.68, 7.0), (114.8, 7.0), (114.8, -12.75), F, (116.6, -12.75), B, (116.6, -28.5))),
+    # module signals: from the controller's left side straight down to the right of the port
+    Wire("gpio1", FINE, (F, (136.92, 9.54), (135.65, 8.27), (120.4, 8.27), B, (114.2, 8.27), (114.2, -28.4))),
+    Wire("gpio2", FINE, (F, (136.92, 7.0), (135.65, 5.73), (120.4, 5.73), B, (115.4, 5.73), (115.4, -27.2))),
+    Wire("module-cs", FINE, (B, (121.68, 4.46), (116.0, 4.46), (116.0, -26.6))),
+    Wire("sclk", FINE, (B, (121.68, 1.92), (116.45, 1.92), (116.45, -10.6), (117.2, -11.35), (117.2, -25.4))),
+    Wire("miso", FINE, (B, (121.68, 7.0), (114.8, 7.0), (114.8, -12.75), F, (116.6, -12.75), B, (116.6, -26.0))),
     Wire("mosi", FINE, (B, (121.68, -0.62), (116.9, -0.62), (116.9, -10.2), (117.8, -11.1), (117.8, -13.55),
-                       F, (114.8, -13.55), B, (114.8, -30.3))),
-    # I2C, 3.3 V and 5 V to its left
-    Wire("sda", FINE, (B, (121.68, 12.08), (106.9, 12.08), (106.9, -26.3), F, (106.9, -29.1))),
-    Wire("scl", FINE, (B, (121.68, 9.54), (119.77, 11.45), (107.5, 11.45), (107.5, -25.6), F, (107.5, -29.7))),
-    Wire("3V3", SUPPLY, (B, (136.92, 14.62), (135.65, 13.35), (106.3, 13.35), (106.3, -25.0))),
-    Wire("3V3", FINE, (B, (106.3, -25.0), (106.3, -27.9))),
-    Wire("5V", FINE, (B, (103.85, -30.95), (108.7, -30.95))),
+                       F, (114.8, -13.55), B, (114.8, -27.8))),
+    # down to its left on face F: I2C, the LED data, 3.3 V and the first two rows
+    Wire("sda", FINE, (B, (121.68, 12.08), (106.9, 12.08), (106.9, -17.4), F, (106.75, -17.55), (106.75, -27.7), (106.25, -28.2))),
+    Wire("scl", FINE, (B, (121.68, 9.54), (119.77, 11.45), (107.5, 11.45), (107.5, -16.6), F, (107.5, -18.2), (107.15, -18.55),
+                       (107.15, -28.5), (106.85, -28.8))),
+    Wire("LED-END", FINE, (B, (109.75, 8.65), (108.95, 7.85), (108.95, -16.5), (109.05, -16.6), (109.05, -17.0), F,
+                           (109.05, -17.6), (107.55, -19.1), (107.55, -29.3), (107.45, -29.4))),
+    Wire("3V3", SUPPLY, (B, (136.92, 14.62), (135.65, 13.35), (109.1, 13.35), (108.7, 12.95), F, (108.7, 10.8), B, (108.35, 10.45),
+                         (108.35, -20.2), F)),
+    Wire("3V3", 0.3, (F, (108.35, -20.2), (108.1, -20.45), (108.1, -29.7), (108.35, -29.95), (109.96, -29.95))),
+    Wire("row0", FINE, (F, (109.75, -10.8), B, (109.75, -20.75), (109.2, -21.3), F, (108.55, -21.95), (108.55, -29.3), (108.7, -29.45),
+                        (109.96, -29.45))),
+    Wire("row1", FINE, (F, (110.4, -14.48), B, (110.4, -22.4), F, (108.95, -23.85), (108.95, -28.8), (109.1, -28.95), (109.96, -28.95))),
+    # up to its left on face B: COL1 from above, the other rows, and the last LED's data
+    Wire("col1", FINE, (F, (105.3, -12.1), B, (105.3, -26.34))),
+    Wire("row2", FINE, (F, (107.2, -45.0188), B, (107.2, -35.15))),
+    Wire("row3", FINE, (F, (106.6, -51.7), B, (106.5, -51.6), (106.5, -35.8))),
+    Wire("row4", FINE, (F, (124.0, -54.0), (107.9, -54.0), B, (107.9, -34.5))),
+    Wire("LED-END", FINE, (B, (111.975, -70.87), (106.08, -70.87), (105.58, -70.37), (105.58, -50.0), F, (108.6, -50.0), B, (108.6, -33.15),
+                           (108.2, -32.8), F)),
     # the LEDs' data: controller, buffer, resistor, first LED; the last one's to the connector and the bypass
     Wire("led-data", 0.25, (F, (121.68, -3.16), (114.0, -3.16), (114.0, 9.3), (113.55, 9.8), (111.05, 9.8))),
     Wire("led-data", 0.25, (F, (114.0, 5.6), (110.05, 5.6))),
@@ -79,17 +111,17 @@ WIRES = (
     Wire("LED-BUFFERED", 0.25, (B, (110.05, 4.65), (110.05, 2.6), (110.4, 1.6))),
     Wire("LED-BUFFERED", 0.25, (F, (112.75, 4.65), (112.75, 3.5), (110.4, 3.5), (110.4, 1.6))),
     Wire("LED-0", 0.25, (F, (112.4, 1.6), (112.4, -0.22), (103.05, -0.22), B, (103.05, -1.42), (102.55, -1.92), (98.025, -1.92))),
-    Wire("LED-END", FINE, (B, (108.1, -30.3), (105.58, -30.3), F, (105.58, -32.0), B, (105.58, -70.37), (106.08, -70.87),
-                          (111.975, -70.87))),
-    Wire("LED-END", FINE, (F, (108.1, -30.3), (108.1, -26.3), B, (108.1, 9.8), (109.75, 9.8))),
     Wire("LED-END", FINE, (B, (109.75, 9.8), (109.75, 8.65), F, (109.75, 9.8))),
+    # and to the jumper that gives the port D1 for it
+    Wire("LED-END", FINE, (F, (109.75, 9.8), (109.75, 13.65), (109.0, 14.4), (106.75, 14.4), (106.15, 15.0), (106.15, 15.1),
+                           B, (106.15, 16.4))),
+    Wire("LED-END", FINE, (F, (106.15, 15.1), (106.15, 16.4))),
+    Wire("link-tx", FINE, (F, (121.68, 22.24), (117.24, 17.8), B, (108.6, 17.8), (107.45, 16.65), (107.45, 15.1), F, (107.45, 16.4))),
     # ground, where the pour doesn't reach a pad
-    Wire("GND", FINE, (B, (109.96, -28.95), (112.2, -28.95))),
-    Wire("GND", FINE, (F, (109.96, -33.45), (112.2, -33.45))),
     Wire("GND", 0.25, (F, (110.05, 4.65), (111.4, 4.4), B, (112.75, 4.65))),
     # and from face to face where wires or the bay's opening cut it off: left of the opening twice, and at the jumper behind it
     Wire("GND", 0.25, (F, (112.0, -20.5), B)),
-    Wire("GND", 0.25, (F, (112.5, -38.5), B)),
+    Wire("GND", 0.25, (F, (112.5, -40.5), B)),
     Wire("GND", 0.25, (F, (135.05, -13.4), (135.65, -12.8), (135.65, -12.3), B)),
     # columns: the nRF52840's middle holes beside the RP2040's bottom ones, and the jumper for the sixth
     *(Wire(f"col{2 + n}", 0.25, (B, (124.22 + 2.54 * n, -5.7), (124.76 + 2.54 * n, -2.605), (124.22 + 2.54 * n, -0.62))) for n in range(3)),
@@ -97,16 +129,13 @@ WIRES = (
     Wire("col5", 0.25, (F, (115.9, 9.8), (114.85, 9.8))),
     Wire("hand", 0.25, (B, (134.38, -5.7), (134.38, -11.0), (133.75, -11.63), (133.75, -12.3), F, (133.75, -13.4))),
     Wire("hand", 0.25, (B, (133.75, -12.3), (133.75, -13.4))),
-    # the module's button, its column past the module connector's left
-    Wire("col1", 0.25, (F, (105.3, -12.1), B, (105.3, -29.3), F, (104.95, -29.65), (104.95, -32.6), (105.3, -32.95), (105.3, -43.27),
-                        (105.8, -43.77), (109.4, -43.77))),
-    Wire("SW41", 0.25, (F, (109.4, -41.23), (112.75, -41.23))),
-    Wire("row4", 0.25, (B, (116.05, -41.23), (116.8, -41.23), (116.8, -54.0), F, (124.0, -54.0))),
     # battery and RAW, then 5 V: from its jumper along the back to the LEDs
     Wire("BATTERY", TRUNK, (B, (112.4, 25.6), (112.4, 22.3))),
     Wire("BATTERY", TRUNK, (F, (112.4, 22.3), (112.4, 18.6), (110.4, 16.6), (110.4, 16.5))),
     Wire("BATTERY", TRUNK, (F, (112.4, 18.6), (114.4, 16.6), (114.4, 16.5))),
     Wire("RAW", TRUNK, (F, (109.9, 25.6), (109.9, 22.3))),
+    Wire("RAW", SUPPLY, (F, (109.9, 22.3), (109.2, 21.6), (109.2, 15.4), B, (109.2, 15.1), (106.2, 12.1), (106.2, -19.4),
+                         (110.8, -24.0), (111.2, -24.0))),              # to the port
     Wire("RAW", TRUNK, (F, (109.9, 23.95), (136.0, 23.95), (136.92, 23.03), (136.92, 22.24))),
     Wire("RAW", TRUNK, (F, (136.0, 23.95), (140.6, 23.95), (141.45, 24.8), (141.95, 24.8))),
     Wire("RAW", TRUNK, (F, (140.6, 23.95), B, (141.45, 24.8), (141.95, 24.8))),

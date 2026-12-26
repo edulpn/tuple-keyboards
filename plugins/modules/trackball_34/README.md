@@ -23,7 +23,7 @@ A 34 mm ball on three bearings in the lid, read by a laser sensor underneath, a 
 |---|---|
 | ![the sensor's board from above](images/above.png) | ![the sensor's board from below](images/below.png) |
 
-25.6 × 24.8 mm, screwed under the cup. The screws press the sensor's lens against the cup's end, which sets its distance from the ball: 2.4 mm.
+25.6 × 25.9 mm, screwed under the cup. The screws press the sensor's lens against the cup's end, which sets its distance from the ball: 2.4 mm.
 
 - **The sensor** goes in from below and the lens on top, through the cutout. It draws 0.6 mA while the ball moves.
 - **Two small regulators** make 1.8 V for the sensor and 3.0 V for its data pins. Those take 3.3 V at most, and a controller may give a little more.
@@ -53,9 +53,10 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 3. **Inserts:** four M2 into the posts under the lid.
 4. **Bearings:** smooth the rims with fine sandpaper, or glue the ceramic balls in with a little superglue and let it dry. Push the bars into the cup from inside until they sit on the ground of their holes.
 5. **Lens:** take **both tapes** off the sensor, one over the laser and one over its window, and don't touch what is under them. Put the lens on, then the board under the cup, with four M2 × 5 screws, crosswise.
-6. **Cable:** plug it into the half board, bring its other end up through the opening, and plug it into the sensor's board. Its contacts face down at both ends.
-7. **Lid:** the cable's stiff end sticks out of the sensor's board, so the lid doesn't go straight down. Hold it about 1.5 mm away from the cable's side, with that side a little lower. Once the end is under the half board, move the lid back and lay it down. The rest of the cable folds away under the board.
-8. Lay the ball in.
+6. **Measure** with the cable not plugged in: the sensor's third pin, SCLK, against the connector's two middle contacts, 11 and 12. There must be no connection. Those contacts carry 5 V or the battery once the cable is in, and are close to the pins you soldered by hand. Then the second pin against the ninth and fourteenth contacts, which carry 3.3 V: none there either.
+7. **Cable:** the first few millimetres of its ends are stiff. Bend the half board's end down by hand first, round something 2 mm thick, as the opening begins 2 mm from the connector. Plug it into the half board, bring its other end up through the opening, and plug it into the sensor's board. Its contacts face down at both ends.
+8. **Lid:** the cable's stiff end sticks out of the sensor's board, so the lid doesn't go straight down. Hold it about 1.5 mm away from the cable's side, with that side a little lower. Once the end is under the half board, move the lid back and lay it down. The rest of the cable folds away under the board.
+9. Lay the ball in.
 
 If it doesn't move the pointer, look at the ball's distance first: the lens has to touch the cup.
 

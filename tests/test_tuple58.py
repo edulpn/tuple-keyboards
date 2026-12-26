@@ -5,6 +5,7 @@ import pytest
 
 from tuple_kb.core import values
 from tuple_kb.core.resolver import resolve
+from tuple_kb.core.schematic import MODULE_KEY
 from tuple_kb.core.signals import Jumper
 from tuple_kb.registry import load_keyboards, load_plugins
 
@@ -19,7 +20,7 @@ def test_it_has_58_keys_a_pitch_apart():
 
 
 def test_the_matrix_is_full():
-    used = {(k.row, k.col) for k in TUPLE58.keys} | {TUPLE58.bays["inner"].button}
+    used = {(k.row, k.col) for k in TUPLE58.keys} | {MODULE_KEY}
     assert {d.matrix for d in DESIGNS.values()} == {(5, 6)}
     assert used == {(row, col) for row in range(5) for col in range(6)}
 
@@ -32,7 +33,7 @@ def test_the_builds_their_controllers_and_firmware():
 
 def test_the_parts_fitted_on_each_half():
     always = {"key-switches": "mx-hotswap-socket", "key-diodes": "1n4148w", "reset-button": "button-6mm",
-              "module-connector": "vik-fpc-12"}
+              "module-connector": "port-fpc-22"}
     cable = {"controller": "rp2040-ce", "link-jack": "usb-c-jack", "link-fuse": "mf-msmf075",
              "link-resistor-tx": "resistor-470", "link-resistor-rx": "resistor-470",
              "link-capacitor-tx": "capacitor-680p", "link-capacitor-rx": "capacitor-680p"}
@@ -40,10 +41,9 @@ def test_the_parts_fitted_on_each_half():
             "led-resistor": "resistor-330", "led-buffer-capacitor": "capacitor-100n"}
     builds = {"wired": cable, "wired-rgb": cable | leds,
               "wireless": {"controller": "nice-nano-v2", "battery-socket": "jst-ph-2", "battery-switch": "slide-switch"}}
-    sides = {"lhs": {"module-button": "header-2", "button-diode": "1n4148w"}, "rhs": {}}
     fitted = {(build, side): {place: part.id for place, part in half.parts.items()}
               for build, d in DESIGNS.items() for side, half in d.halves.items()}
-    assert fitted == {(build, side): always | builds[build.removesuffix("-trackball")] | sides[side] for build in DESIGNS for side in sides}
+    assert fitted == {(build, side): always | builds[build.removesuffix("-trackball")] for build in DESIGNS for side in ("lhs", "rhs")}
 
 
 def test_the_knob_is_on_the_lhs_and_the_pointer_on_the_rhs():
@@ -59,7 +59,7 @@ def test_the_currents():
         assert drawn.pop(f"{build}-trackball") == drawn[build]
     assert drawn == {"wired": {"lhs": {"3V3": 30, "5V": 0}, "rhs": {"3V3": 35, "5V": 0}},
                      "wired-rgb": {"lhs": {"3V3": 30, "5V": 111}, "rhs": {"3V3": 35, "5V": 111}},
-                     "wireless": {"lhs": {"3V3": 20}, "rhs": {"3V3": 25}}}
+                     "wireless": {"lhs": {"3V3": 20, "RAW": 0}, "rhs": {"3V3": 25, "RAW": 0}}}
     # a cable adds the halves up; without one each charges by itself, at 100 mA
     assert {build: round(d.usb.used_ma) for build, d in DESIGNS.items() if not build.endswith("trackball")} == {
         "wired": 65, "wired-rgb": 287, "wireless": 125}

@@ -6,13 +6,10 @@ A module is anything that goes in a half's bay: a knob, a trackpad, a trackball,
 
 ## Connector
 
-The connector is [VIK](https://github.com/sadekbaroudi/vik), and our boards [keep to its rules](vik.md): 12-pin, 0.5 mm pitch FPC, 3.3 V logic, with I2C, SPI, two GPIOs, LED data, 3.3 V, 5 V and ground. Existing VIK modules plug in, but need a carrier made for the bay: VIK's own large mounting pattern doesn't fit Tuple58's. Tuple's modules plug into other VIK keyboards too, apart from the knob's push button, which has its own header.
+A half and its module are joined by the [module port](port.md): a 22-contact flat cable with I2C, SPI, two GPIOs, the matrix rows, data for lights, 3.3 V and the controller's RAW supply. Its page has the contacts, the rules and what a module can do with them.
 
-- **One connector per half**, with a copy on each face of the board. Each copy has VIK's pin order as seen from its own face, so both halves take a standard VIK cable (12-pin, contacts on the same side at both ends, "Type A"). On Tuple58 it is 60 mm long: about 50 mm would reach, and the rest is for plugging it in with the lid open.
+- **One connector per half**, with a copy on each face of the board. Each copy has the same order as seen from its own face, so both halves take the same cable.
 - **It sits on the bay's middle line**, and so does the connector on a module's own board. On the rhs the half board is turned over, so its connector's mouth is on the other side: a module goes in turned by half a turn there. Only on the middle line are the two connectors then still in line with each other, which a flat cable needs. The [board check](checks.md#the-modules-boards) compares them.
-- **5 V is present on wired builds only** (see [5 V](power-and-link.md#5-v)). A module that needs it is refused in a wireless build.
-- **LED data** comes from the end of the half's LED chain. When the LEDs are left off, the [LED bypass](half-board.md#solder-jumpers) passes the data straight through. A wireless build has no LED data, and a module that needs it is refused.
-- **I2C pull-ups** are on the module, as VIK asks.
 - A half without a module needs no connector.
 
 ## Bays
@@ -32,16 +29,16 @@ A module's [plugin](plugins.md) describes its board as data, with the same parts
 
 | | above | below |
 |---|---|---|
-| [knob](../plugins/modules/knob_ec11/README.md), 32.3 × 21.6 mm | ![](../plugins/modules/knob_ec11/images/above.png) | ![](../plugins/modules/knob_ec11/images/below.png) |
-| [trackpad adapter](../plugins/modules/trackpad_tps43/README.md), 14 × 23 mm | ![](../plugins/modules/trackpad_tps43/images/above.png) | ![](../plugins/modules/trackpad_tps43/images/below.png) |
-| [trackball's sensor](../plugins/modules/trackball_34/README.md), 25.6 × 24.8 mm | ![](../plugins/modules/trackball_34/images/above.png) | ![](../plugins/modules/trackball_34/images/below.png) |
+| [knob](../plugins/modules/knob_ec11/README.md), 32.3 × 27 mm | ![](../plugins/modules/knob_ec11/images/above.png) | ![](../plugins/modules/knob_ec11/images/below.png) |
+| [trackpad adapter](../plugins/modules/trackpad_tps43/README.md), 19.2 × 25.6 mm | ![](../plugins/modules/trackpad_tps43/images/above.png) | ![](../plugins/modules/trackpad_tps43/images/below.png) |
+| [trackball's sensor](../plugins/modules/trackball_34/README.md), 25.6 × 25.9 mm | ![](../plugins/modules/trackball_34/images/above.png) | ![](../plugins/modules/trackball_34/images/below.png) |
 
 ## First modules
 
 | module | signals | notes |
 |---|---|---|
-| [trackpad](../plugins/modules/trackpad_tps43/README.md) | I2C, GPIO 1 = RDY, GPIO 2 = reset | Azoteq TPS43 on an adapter board of our own. The [existing VIK adapter](https://github.com/sadekbaroudi/vik/tree/master/pcb/azoteq-tps) for it leaves both GPIOs unused, and the [ZMK driver](https://github.com/AYM1607/zmk-driver-azoteq-iqs5xx) needs RDY. |
+| [trackpad](../plugins/modules/trackpad_tps43/README.md) | I2C, GPIO 1 = RDY, GPIO 2 = reset | Azoteq TPS43 on an adapter board of our own. The [ZMK driver](https://github.com/AYM1607/zmk-driver-azoteq-iqs5xx) needs RDY |
 | [trackball](../plugins/modules/trackball_34/README.md) | SPI, GPIO 1 = moved, GPIO 2 = reset | a 34 mm ball in a printed cup, with a PMW3610 sensor on a board of our own |
-| [knob](../plugins/modules/knob_ec11/README.md) | GPIO 1 and 2 = A and B | the push button is a key in the [matrix](half-board.md#matrix). It takes two wires, soldered into a pair of holes beside the connector, because VIK carries no matrix lines and the knob's A and B use both its GPIOs; its diode is on the half board |
+| [knob](../plugins/modules/knob_ec11/README.md) | GPIO 1 and 2 = A and B, COL1 and ROW4 = the push button | the button is a key in the [matrix](half-board.md#matrix) with its diode on the knob's board |
 
 **The TPS43 is discontinued.** Azoteq's [end-of-life notice](https://www.azoteq.com/wp-content/uploads/2026/10/EOL_Notice_October_2026.pdf) lists it as closed since April 2024, and what is left is reseller stock. The bay and the signals are therefore not tied to it. The planned second trackpad is the open-source [IQS7211E 40 mm module](https://github.com/sekigon-gonnoc/iqs7211e-trackpad-module), which uses the same kind of signals and has a [ZMK driver](https://github.com/sekigon-gonnoc/zmk-driver-iqs7211e). That driver is GPL-3.0, so firmware released with it has to follow that licence.

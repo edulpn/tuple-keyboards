@@ -6,7 +6,7 @@ import pytest
 
 from tuple_kb.build.module_board import lay_out
 from tuple_kb.core.board import Placed
-from tuple_kb.core.footprints import FOOTPRINTS, TPS43_PADS, VIK, VIK_MODULE, VIK_MODULE_ABOVE
+from tuple_kb.core.footprints import FOOTPRINTS, PORT, PORT_MODULE, PORT_MODULE_ABOVE, TPS43_PADS
 from tuple_kb.core.resolver import ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
 
@@ -18,7 +18,7 @@ RULES, LINE = "KiCad's design rules", "its connector on the middle line, open to
 # where the connector sits: the board's face, where it opens to, and how often the cable has turned over on its way there. It leaves
 # the half's connector to the right. To the trackball's it goes down through the opening and back to the left under the board, and
 # turns over once more to go in from there
-CONNECTORS = {VIK_MODULE: ("B", "right", 1), VIK_MODULE_ABOVE: ("F", "left", 2)}
+CONNECTORS = {PORT_MODULE: ("B", "right", 1), PORT_MODULE_ABOVE: ("F", "left", 2)}
 SIGNALS = "its connector has the signals and the supply it needs, each on its own contact"
 MET = "its parts' contacts meet their nets"
 
@@ -59,7 +59,7 @@ def test_a_wrong_net_is_found(name):
     nets = dict(connector.nets)
     assert SIGNALS in faults(name, lambda board: with_connector(board, nets={k: v for k, v in nets.items() if k != "GND"}))
     assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "GPIO1": nets["GPIO2"], "GPIO2": nets["GPIO1"]}))
-    assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "5V": "GND"}))
+    assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "AUX": "GND"}))
     wanted = [net for net, _ in contacts.MODULES[name]]
     for one, other in combinations(sorted(set(wanted)), 2):
         swap = {one: other, other: one}
@@ -109,8 +109,8 @@ def test_the_trackballs_sensor_has_its_first_pin_marked():
 
 
 def test_a_joint_under_the_connector_is_found():
-    header = Placed("header", FOOTPRINTS["header-2"], (13.0, 0.0), 0, {})
-    assert "no part over another one's joints" in faults("trackpad-tps43", lambda board: replace(board, parts=(*board.parts, header)))
+    pads = Placed("pads", TPS43_PADS, (13.0, 0.0), 0, {})
+    assert "no part over another one's joints" in faults("trackpad-tps43", lambda board: replace(board, parts=(*board.parts, pads)))
 
 
 @pytest.mark.parametrize("outline", [(-10.0, -10.0, 24.0, 10.0), (-10.0, -10.0, 10.0, 23.0)])
@@ -122,9 +122,9 @@ def test_a_board_larger_than_the_bay_is_refused(outline):
 
 
 def ends(placed, face, half_turn=False):
-    """Where each signal enters a connector: its height on the middle line, seen from above."""
+    """Which signal enters a connector at each height on the middle line, seen from above."""
     sign = -1 if half_turn else 1
-    return {pad.name: round(sign * placed.point(pad.at)[1], 3) for pad in placed.footprint.pads if pad.name and face in pad.faces}
+    return {round(sign * placed.point(pad.at)[1], 2) + 0.0: pad.name for pad in placed.footprint.pads if pad.name and face in pad.faces}
 
 
 @pytest.mark.parametrize(("side", "face"), [("lhs", "F"), ("rhs", "B")])
@@ -135,14 +135,14 @@ def test_the_cable_joins_equal_signals(name, side, face):
     to right: heights stay, and the connector's mouth is on the left. So the module goes in turned by half a turn there."""
     keyboard = load_keyboards()["tuple58"]
     place, bay = keyboard.places["module-connector"], keyboard.bays["inner"].box
-    half = Placed("connector", VIK, (0.0, place.y - (bay.y0 + bay.y1) / 2), place.turn, {})
+    half = Placed("connector", PORT, (0.0, place.y - (bay.y0 + bay.y1) / 2), place.turn, {})
     module = connector_of(name)
     on, _, turned_over = CONNECTORS[module.footprint]
     at_the_half, at_the_module = ends(half, face), ends(module, on, half_turn=side == "rhs")
     assert (turned_over % 2 == 1) == (on == "B"), "they face down in the half's, and up only where the module's board is above"
-    assert len(at_the_half) == 12
-    assert at_the_half == pytest.approx(at_the_module)
-    assert at_the_half != pytest.approx(ends(module, on, half_turn=side == "lhs"))         # not the other way round
+    assert len(at_the_half) == 22
+    assert at_the_half == at_the_module
+    assert at_the_half != ends(module, on, half_turn=side == "lhs")         # not the other way round
 
 
 def test_the_trackpads_pads_are_as_its_underside_shows():

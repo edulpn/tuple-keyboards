@@ -19,6 +19,7 @@ from tuple_kb.build.module_board import lay_out
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.solids import Prism, Solid, Step, Tent
 from tuple_kb.registry import load_keyboards, load_plugins
+from tuple_kb.verify.board import port
 
 SENSOR = Path(__file__).parent / "sensor"
 TURN = -1                                                   # the module is on the rhs, turned by half a turn
@@ -182,7 +183,7 @@ def test_the_lid_goes_in_with_its_cable_plugged_in():
     x0, *_ = body.CARRIER.outline
     sensor = next(solid for solid in contents.modules(design, "rhs") if solid.name == "trackball-34")
     # 2 mm of it stiff outside the connector, whose contacts are 1 mm above the board
-    end = in_bay(design, "rhs", Prism(box(x0 - 2, -3.25, x0, 3.25), body.BODY.board + 0.9, body.BODY.board + 1.2))
+    end = in_bay(design, "rhs", Prism(box(x0 - 2, -5.75, x0, 5.75), body.BODY.board + 0.9, body.BODY.board + 1.2))
     end = Solid("cable's end", (Step("add", (end,)),), case.tent(design))
     solids = case.parts(design, "rhs")
     lid, frame, half = cad.build_all([solids["lid"], solids["frame"], contents.half_board(design, "rhs")])
@@ -194,3 +195,14 @@ def test_the_lid_goes_in_with_its_cable_plugged_in():
                    for moving, fixed in pairs)
     assert [round(meets_at(*at), 1) for at in ((1.4, 9, 3), (1.4, 7, 3), (0.9, 6.2, 3), (0.5, 5.7, 0), (0, 4, 0))] == [0] * 5
     assert meets_at(0, 7, 0) > 1
+
+
+def test_the_cable_is_long_enough_and_folds_away_in_the_room_kept_for_it():
+    """Over the half board to the opening, down, under the board to the left, and back into the sensor's board."""
+    _, down, under = (shape.shape.bounds + (shape.z0, shape.z1) for shape in body.BODY.cable)
+    plug = next(part.at[0] for part in lay_out(load_plugins()["trackball-34"]).parts if part.ref == "connector")
+    start, falls = -17.3, down[5] - (under[4] + under[5]) / 2
+
+    def length(fold):
+        return down[2] - start + falls + (down[2] - fold) + (plug - fold) + 2.0           # the turn
+    assert length(plug - port.STIFF) + port.SLACK < port.CABLE < length(under[0] + 1)

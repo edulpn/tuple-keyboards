@@ -62,10 +62,9 @@ BATTERY_SOCKET = Part("jst-ph-2", "JST PH 2-pin socket, through-hole", "jst-ph-2
                       "B2B-PH-K-S", "C131337")           # three holes, + - +; the plug's wires come out of its end
 SLIDE_SWITCH = Part("slide-switch", "slide switch, 0.3 A, through-hole (C&K JS202011AQN)", "slide-switch", 3.5,
                     "JS202011AQN", "C221662")
-VIK_CONNECTOR = Part("vik-fpc-12", "VIK connector: 12-pin 0.5 mm FPC, contacts at the bottom (FPC05012-09200 or Hirose FH12-12S-0.5SH)",
-                     "vik-both-faces", 2.0, "FH12-12S-0.5SH(55)", "C88360")
+PORT_CONNECTOR = Part("port-fpc-22", "module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose "
+                      "FH12-22S-0.5SH)", "port-both-faces", 2.0, "AFC01-S22FCA-00", "C262668")
 RESET_BUTTON = Part("button-6mm", "6 mm push button, through-hole", "button-6mm", 4.3, "TS-1002-04326", "C455089")
-BUTTON_HEADER = Part("header-2", "holes for the push button's two wires", "header-2", 2.0, bought=False)
 ENCODER = Part("ec11e", "rotary encoder with a push button (Alps EC11E)", "ec11-switch", 6.5, "EC11E15244G1", "C370970")
 TPS43 = Part("tps43", "trackpad, Azoteq TPS43", "tps43-pads", 2.0, "TPS43-201A-S", "C7073363")
 PMW3610 = Part("pmw3610", "laser motion sensor, PixArt PMW3610DM-SUDU", "pmw3610-below", 1.7, "PMW3610DM-SUDU", "C42442560")
@@ -74,5 +73,5 @@ REGULATOR_3V0 = Part("xc6206-3v0", "3.0 V regulator, SOT-23 (Torex XC6206P302MR)
 CAPACITOR_10N = _capacitor(10e-9, "X7R", "CL21B103KBANNNC", "C1710")
 CAPACITOR_4U7 = _capacitor(4.7e-6, "X5R", "CL21A475KAQNNNE", "C1779")
 CAPACITOR_10U = _capacitor(10e-6, "X7R", "CL21B106KOQNNNE", "C95841")
-MODULE_CABLE = Item("flat cable, 12 contacts, 0.5 mm apart, on the same side at both ends (type A), 60 mm", lcsc="C18212923")
+MODULE_CABLE = Item("flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm", lcsc="C2857506")
 M2_INSERT = Item("M2 heat-set insert, 3.6 mm wide, 3 mm long")       # for a 3.2 mm hole

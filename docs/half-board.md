@@ -12,12 +12,12 @@ The controller, the LEDs' light, the keys, the USB-C jack, the battery switch an
 |---|---|
 | [controller](controllers.md#how-it-sits-on-the-board) | face up on the `lhs`, face down on the `rhs`: every pin meets the same net |
 | hotswap sockets, LEDs, LED buffer | pads on both faces |
-| [module connector](modules.md#connector) | one footprint per face, each with VIK's pin order as seen from that face |
+| [module connector](modules.md#connector) | one footprint per face, each with the [port's](port.md) order as seen from that face |
 | [link jack](power-and-link.md#why-usb-c) | one set of holes: the USB-C jack's pattern is its own mirror image, with the two data lines swapped |
 | [battery socket](power-and-link.md#battery) | three holes, `+ − +`: the socket goes in the pair marked on the face it sits on, the underside. In a plain two-hole footprint the battery would be reversed on one half. In the wrong pair it is reversed too, so check with a meter before the controller goes in |
 | battery switch | works either way round. The lever joins the middle contact to [the end it points to](https://www.littelfuse.com/assetdocs/littelfuse-ck-slide-js-series-datasheet?assetguid=aba42b08-0d2c-423b-813d-a2faa5a3bb14), so on is towards the keys on both halves. Both faces have `ON` on that side |
 | diodes, resistors, capacitors, fuse | pads on both faces, joined through the board |
-| reset button, knob button header | work either way round |
+| reset button | works either way round |
 
 The [board check](checks.md#the-board) puts every part on both halves and compares what each contact touches with what the circuit needs, battery polarity included.
 
@@ -38,7 +38,7 @@ Besides the labels for the parts, both faces carry the keyboard's name and:
 
 - **Credit:** the maker, the revision and the year, and whose key layout it is.
 - **The empty tuple,** `()`, as a pattern: a grid of them, without those that would meet something else.
-- **The logo** in bare copper, and [VIK's](vik.md#the-logo) beside the module connector.
+- **The logo** in bare copper.
 
 The words are in the keyboard's own file, [`keyboards/tuple58`](../keyboards/tuple58/__init__.py). The pattern places itself, in [`art.py`](../tuple_kb/build/art.py).
 
@@ -66,6 +66,7 @@ M2 screws hold the board to the plate, each with 2.3 mm round its centre free of
 - **5 rows × 6 columns per half**, 30 positions, wired straight to the [controller's pins](controllers.md#pins). Both firmwares scan it with their standard matrix code.
 - One diode per key (1N4148W, SOD-123), current from column to row (`COL2ROW`). That makes the rows the inputs, so the nRF52840's two [NFC pins](controllers.md#pins) rest at the same level. Any key can wake a [sleeping](https://zmk.dev/docs/features/low-power-states) wireless half: ZMK holds every column active while it waits. Waking from deep sleep also needs the matrix marked as a `wakeup-source`, which the generated firmware does.
 - The electrical matrix is separate from the key layout: a keyboard maps each key to a position, and the mapping follows what routes well.
+- **One position is a module's:** row 4, column 1 is on the [module port](port.md#keys-on-a-module), for a push button. The rows are there too, for modules with more keys.
 - A keyboard with more positions per half would need a matrix plugin of another kind, such as one with a shift register.
 
 ## Solder jumpers
@@ -74,10 +75,11 @@ All of them are open as delivered. What to close depends on the build:
 
 | jumper | what it joins | closed when | if it is set wrongly |
 |---|---|---|---|
-| 5 V | the controller's RAW pin to the [5 V line](power-and-link.md#5-v) | the build is wired | **closed on a wireless build it is dangerous:** the battery reaches the LED supply, the module's 5 V pin and the link jack, and a cable would join both batteries. Open on a wired build, the other half has no power |
+| 5 V | the controller's RAW pin to the [5 V line](power-and-link.md#5-v) | the build is wired | **closed on a wireless build it is dangerous:** the battery reaches the LED supply and the link jack, and a cable would join both batteries. Open on a wired build, the other half has no power |
 | COL5 | the last column to D8 | the build is wireless | open on a wireless build, that column is dead. Closed on a wired build with LEDs, its keys misread |
 | RHS | the [side pin](#which-half-is-which) to ground | the build is wired and this is the `rhs` | the half acts as the other one |
-| LED bypass | LED data past the missing LEDs, to the module connector | the build is wired, without LEDs, and the half's module uses LED data | with LEDs fitted, they misbehave. On a wireless build it puts COL5 on the module's LED data pin |
+| BYPASS | LED data past the missing LEDs, to the [module port](port.md#lights-on-a-module) | the build is wired, without LEDs, and the half's module has lights | **dangerous with LEDs fitted:** the last one's 5 V output reaches a 3.3 V pin of the controller. On a wireless build it puts COL5 on the module's LED data |
+| LINK | the link's TX pin to the module port's LED data | the build is wireless and the half's module has lights | on a wired build the halves lose each other. **With LEDs fitted it is dangerous as well:** the last one's 5 V output reaches the link's pins of both controllers |
 
 `python3 -m tuple_kb resolve <keyboard>` lists the ones to close on each half.
 

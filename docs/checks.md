@@ -23,10 +23,10 @@ Part of `python3 -m tuple_kb check`. The rhs is always the same board turned ove
 
 - **Design rules:** KiCad finds no violation and nothing unconnected. So all copper of one net is joined, and no two nets touch.
 - **Both halves as built:** every part of the build goes to its place, the right way up, and each of its contacts has to meet the net that the circuit needs: the controller's pins, every switch, diode and LED, the LED buffer, the module connector, the jack, the reset button, the battery socket and its switch. Where the contacts are is written down apart from our footprints, and a test compares most of them with KiCad's own library.
-- **The battery** is the right way round on both halves when its socket goes where the prints say, and it reaches nothing but the controller.
+- **The battery** is the right way round on both halves when its socket goes where the prints say, and it reaches nothing but the controller and the [module port's](port.md) RAW.
 - **The prints:** every label is beside its own part and clearly nearer to it than to any other, on both faces. So is the name at each of the controller's holes that the [build guide](building.md#6-measure-before-the-controller) measures. Each face says which half has its switches there, and that has to be true.
 - **No print is cut:** every word and line, by its real strokes, is on the board, 0.15 mm from each pad, hole and edge, cutouts included, and 0.1 mm from each via. KiCad's rules let a print cross a via that the solder mask covers, where it would come out broken, or lie in a cutout.
-- **VIK:** the module connector's twelve contacts are in [VIK's](vik.md) order as seen from each face, each is wired to its signal, and its logo is on both.
+- **The module port:** its 22 contacts are in [their order](port.md#the-contacts) as seen from each face, each is wired to its signal, and a cable [the wrong way round](port.md#if-the-cable-is-wrong) joins no supply to anything but itself.
 - **What fits:** parts on one side stay apart and inside the edge, none covers another one's soldered pins, nothing is under a screw's head, the module connector is on the [bay's middle line](modules.md#connector), and there is no ground round the [antenna](controllers.md#how-it-sits-on-the-board).
 - **The link crosses:** a straight cable joins one half's TX to the other one's RX.
 - **Resistance:** from the copper's real shape, ground pour included, at 60 °C: from the controller to the link's jack and back, and from the jack to the worst LED and back. The limits are the values that the [circuit simulation](#circuit-simulation) counts with.
@@ -40,9 +40,9 @@ Also part of `check`, for each module the keyboard uses:
 - **Design rules** and whole prints, as for the half board, parts that stay apart and inside the edge, and nothing under a screw's head.
 - **The connector** is on the middle line with its mouth to the right, and carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
 - **Contacts:** every contact of the encoder, of the trackpad and of the trackball's sensor has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
-- **VIK:** the contacts are in [its](vik.md) order for a module, I2C has its pull-ups, and the logo is on the board, clear of the parts soldered to it.
+- **The port's rules:** the contacts are in [its order](port.md#the-contacts) for a module, and I2C has its pull-ups.
 - **Prints:** a pad's name is beside that pad, and each resistor's, capacitor's and regulator's value beside that part, and clearly nearer to it than to one with another value.
-- **The cable:** a test follows all twelve lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
+- **The cable** is long enough to turn back after its stiff ends, with 1 mm to spare. The trackball's goes the other way round, and a [test](../tests/test_trackball.py) shows that it reaches and folds away in the room it has. Another test follows all 22 lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
 
 ## The case
 
@@ -56,7 +56,7 @@ Also part of `check`. The CAD model of the [case](case.md) is compared with ever
 - **A module's own parts** have to print the same way. The [trackball's](../tests/test_trackball.py) are also tried against each other: the ball touches nothing but its bearings and comes out by hand, the carrying ring goes in at its notches, turns, and then holds the ball.
 - **The inserts hold:** every heat-set insert has at least 0.8 mm of plastic all round, over its whole length.
 
-What it doesn't cover: how stiff the parts are, how much a printer is off, and the knob's two wires.
+What it doesn't cover: how stiff the parts are and how much a printer is off.
 
 ## The firmware
 

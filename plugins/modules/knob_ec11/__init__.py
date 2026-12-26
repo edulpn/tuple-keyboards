@@ -1,7 +1,7 @@
 from dataclasses import replace
 
-from tuple_kb.core import parts, vik
-from tuple_kb.core.board import Text, Wire
+from tuple_kb.core import parts
+from tuple_kb.core.board import Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.firmware import Encoder, Qmk, Zmk
 from tuple_kb.core.plugin import Body, Kind, Needs, Plugin
@@ -12,27 +12,26 @@ TRACK = 0.25                        # mm
 SIZE = 25.0                         # mm: the knob with room for fingers around it
 
 # The knob's shaft is in the middle. The bushing on Alps' encoder has no thread for a nut, so four screws hold the board to the
-# cover plate. The cable leaves to the right, and the push button's two wires to the half board go in at the front
+# cover plate. The cable leaves to the right. The push button is a key of the matrix: from COL1 through its diode to ROW4
 CARRIER = Carrier(
-    outline=(-14.8, -10.8, 17.5, 10.8),
+    outline=(-14.8, -13.5, 17.5, 13.5),
     parts={
         "encoder": OnBoard("ec11-switch", 0.0, 0.0,
-                           {"A": S.GPIO1, "B": S.GPIO2, "C": "GND", "S1": "BUTTON-1", "S2": "BUTTON-2"}, parts.ENCODER),
-        "connector": OnBoard("vik-module-below", 12.5, 0.0, {"GND": "GND", "GPIO1": S.GPIO1, "GPIO2": S.GPIO2},
-                             parts.VIK_CONNECTOR, turn=90),
-        "button": OnBoard("header-2", -6.2, -8.7, {"1": "BUTTON-2", "2": "BUTTON-1"}, parts.BUTTON_HEADER),
+                           {"A": S.GPIO1, "B": S.GPIO2, "C": "GND", "S1": S.COL1, "S2": "BUTTON"}, parts.ENCODER),
+        "connector": OnBoard("port-module-below", 11.6, 0.0, {"GND": "GND", "GPIO1": S.GPIO1, "GPIO2": S.GPIO2, "COL1": S.COL1,
+                                                              "ROW4": S.ROW4}, parts.PORT_CONNECTOR, turn=90),
+        "diode": OnBoard("sod-123-below", 3.2, 8.2, {"A": "BUTTON", "K": S.ROW4}, parts.DIODE),
     },
     wires=(
-        Wire(S.GPIO1, TRACK, ("F", (-7.5, 2.5), (-5.25, 0.25), (8.9, 0.25), "B", (10.46, 0.25))),
-        Wire(S.GPIO2, TRACK, ("B", (-7.5, -2.5), (-4.1, 0.9), (8.4, 0.9), (8.75, 1.25), (10.46, 1.25))),
-        Wire("GND", TRACK, ("F", (-7.5, 0.0), (-5.0, -2.5), "B")),
-        Wire("GND", TRACK, ("B", (10.46, -2.25), (8.9, -2.25), "F")),
-        Wire("BUTTON-1", TRACK, ("F", (7.0, -2.5), (7.0, -7.0), (5.3, -8.7), (-4.93, -8.7))),
-        Wire("BUTTON-2", TRACK, ("F", (7.0, 2.5), (7.0, 6.3), (5.5, 7.8), (-7.8, 7.8), (-9.2, 6.4), (-9.2, -6.97), (-7.47, -8.7))),
+        Wire(S.GPIO1, TRACK, ("B", (9.56, 2.75), (8.735, 2.75), (7.485, 4.0), (3.6, 4.0), (1.1, 1.5), (-6.5, 1.5), (-7.5, 2.5))),
+        Wire(S.GPIO2, TRACK, ("B", (9.56, 3.75), (8.6, 3.75), (7.7, 4.65), (3.4, 4.65), "F", (-3.75, -2.5), (-7.5, -2.5))),
+        Wire(S.COL1, TRACK, ("B", (9.56, -4.75), (8.3, -4.75), (7.0, -3.45), (7.0, -2.5))),
+        Wire("BUTTON", TRACK, ("F", (7.0, 2.5), (7.0, 7.5), (6.3, 8.2), "B", (4.85, 8.2))),
+        Wire(S.ROW4, TRACK, ("B", (1.55, 8.2), (1.55, 9.6), "F", (7.2, 9.6), (8.35, 8.45), (8.35, -3.25), "B", (9.56, -3.25))),
+        Wire("GND", TRACK, ("F", (-7.5, 0.0), (-9.6, 0.0), "B")),
+        *(Wire("GND", TRACK, ("B", (9.56, y), (10.8, y), "F")) for y in (-0.75, 0.75)),
     ),
-    texts=(Text("BUTTON", (-0.6, -8.7), "F"), Text("BUTTON", (-0.6, -8.7), "B")),
-    drawings=(vik.logo((6.4, 7.4), "B", 1.1),),
-    screws=((-12.0, -8.0), (-12.0, 8.0), (14.0, -8.0), (14.0, 8.0)),
+    screws=((-12.0, -10.7), (-12.0, 10.7), (14.0, -10.7), (14.0, 10.7)),
 )
 
 # Alps' EC11E: its body is 4.5 mm high and touches the lid from below, its bushing goes 7 mm further up through it
@@ -58,13 +57,11 @@ PLUGIN = Plugin(
     firmware={"qmk": Qmk(), "zmk": Zmk()},
     encoder=Encoder(S.GPIO1, S.GPIO2, pulses=15, detents=30),       # Alps EC11E15244G1
     needs=Needs(signals=(S.GPIO1, S.GPIO2), button=True),        # A and B, held high by the controller's own pull-ups
-    parts={"module-connector": parts.VIK_CONNECTOR, "module-button": parts.BUTTON_HEADER,
-           "button-diode": parts.DIODE},
+    parts={"module-connector": parts.PORT_CONNECTOR},
     carrier=CARRIER,
     body=BODY,
     outline=((-SIZE / 2, -SIZE / 2), (SIZE / 2, -SIZE / 2), (SIZE / 2, SIZE / 2), (-SIZE / 2, SIZE / 2)),
-    items=(parts.MODULE_CABLE, parts.Item("thin stranded wire for the push button, 80 mm", 2),
-           parts.Item("knob for a 6 mm shaft, 18 mm wide at most"),
+    items=(parts.MODULE_CABLE, parts.Item("knob for a 6 mm shaft, 18 mm wide at most"),
            parts.Item("M2 × 5 pan head screw", len(CARRIER.screws)),
            replace(parts.M2_INSERT, count=len(CARRIER.screws))),
 )

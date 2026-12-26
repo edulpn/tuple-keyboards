@@ -77,8 +77,9 @@ def half(design: Design, board: Board, side: str) -> Iterator[Check]:
         expect("LED buffer", "led-buffer", fitted["led-buffer"].id, {"A": Signal.LED_DATA, "GND": "GND", "Y": "LED-BUFFERED", "VCC": "5V"})
     wrong["module connector"] = []
     expect("module connector", "module-connector", fitted["module-connector"].id, {
-        "3V3": "3V3", "GND": "GND", "5V": "5V", "LED": "LED-END", "SDA": Signal.SDA, "SCL": Signal.SCL, "GPIO1": Signal.GPIO1,
-        "GPIO2": Signal.GPIO2, "MOSI": Signal.MOSI, "MISO": Signal.MISO, "SCLK": Signal.SCLK, "CS": Signal.MODULE_CS})
+        "3V3": "3V3", "GND": "GND", "RAW": "RAW", "LED": "LED-END", "SDA": Signal.SDA, "SCL": Signal.SCL, "GPIO1": Signal.GPIO1,
+        "GPIO2": Signal.GPIO2, "MOSI": Signal.MOSI, "MISO": Signal.MISO, "SCLK": Signal.SCLK, "CS": Signal.MODULE_CS,
+        "COL1": Signal.COL1, "ROW0": Signal.ROW0, "ROW1": Signal.ROW1, "ROW2": Signal.ROW2, "ROW3": Signal.ROW3, "ROW4": Signal.ROW4})
     wrong["reset button"] = []
     expect("reset button", "reset-button", fitted["reset-button"].id, {"a": "RST", "b": "GND"})
     if "link-jack" in fitted:
@@ -109,13 +110,13 @@ def _controller(controller: str) -> Mapping[str, str]:
 
 
 def _battery_reaches(design: Design, parts: Mapping[str, Placed], side: str) -> list[str]:
-    """With its switch on, the battery feeds the controller and nothing else that is fitted."""
+    """With its switch on, the battery feeds the controller and the module port, and nothing else that is fitted."""
     live = {"BATTERY", schematic.RAW}
     for jumper, closed in design.halves[side].jumpers.items():
         nets = {str(net) for net in schematic.JUMPERS[jumper].values()}
         if closed and nets & live:
             live |= nets
-    places = set(design.halves[side].parts) - {"controller", "battery-socket", "battery-switch"}
+    places = set(design.halves[side].parts) - {"controller", "battery-socket", "battery-switch", "module-connector"}
     return [f"it reaches {ref}" for ref, part in parts.items()
             if any(ref == place or ref.startswith(f"{place}-") for place in places) and live & {str(net) for net in part.nets.values()}]
 

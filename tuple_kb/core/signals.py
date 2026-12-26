@@ -37,7 +37,7 @@ class Signal(StrEnum):
 # signal: (the holes it is on, joined on the board; what the controller's pin must be able to do)
 #   digital  any input or output that changes slower than 10 kHz
 #   fast     an output that changes faster than that (the nRF52840 rates some pins for 10 kHz only)
-#   analog   digital, and readable as a voltage: VIK asks for it on both its GPIOs
+#   analog   digital, and readable as a voltage: the module port promises it on both its GPIOs
 #   bus.role one role on a hardware bus
 SOCKET: Mapping[Signal, tuple[tuple[str, ...], str]] = {
     Signal.LINK_TX: (("D1",), "uart.tx"),
@@ -69,20 +69,29 @@ class Jumper(StrEnum):
     FIVE_VOLTS = "5V"           # the controller's RAW pin to the 5 V line
     COL5 = "COL5"               # the last column to the hole in JUMPERED
     RHS = "RHS"                 # HAND to ground
-    LED_BYPASS = "LED bypass"   # LED data past the LEDs that aren't fitted, to the module connector
+    LED_BYPASS = "LED bypass"   # LED data past the LEDs that aren't fitted, to the module port
+    LED_LINK = "LED link"       # the module port's LED data from the link's TX pin, which a wireless build doesn't use
 
 
-# a solder jumper joins the signal to this hole, for a controller with a pin in none of the signal's own
-JUMPERED: Mapping[Signal, str] = {Signal.COL5: "D8"}
+# a solder jumper joins the signal to this hole, for a controller with a pin in none of the signal's own. So on an nRF52840 board the last
+# column takes the hole of the LED data, and a module's LED data the one of the link, which Bluetooth leaves free
+JUMPERED: Mapping[Signal, str] = {Signal.COL5: "D8", Signal.LED_DATA: "D1"}
 
-# buses, and the LED data that runs through every LED in turn; anything else belongs to one plugin
-SHARED = frozenset({Signal.SDA, Signal.SCL, Signal.MISO, Signal.MOSI, Signal.SCLK, Signal.LED_DATA})
+# buses, the LED data that runs through every LED in turn, and the rows, as a module's keys sit on columns of their own; anything else
+# belongs to one plugin
+SHARED = frozenset({Signal.SDA, Signal.SCL, Signal.MISO, Signal.MOSI, Signal.SCLK, Signal.LED_DATA, Signal.ROW0, Signal.ROW1, Signal.ROW2,
+                    Signal.ROW3, Signal.ROW4})
 
 
 def hole_for(signal: Signal, pins: Container[str]) -> str | None:
     """The hole where a controller with pins in these holes meets the signal."""
-    holes, _ = SOCKET[signal]
+    holes = [hole for hole in SOCKET[signal][0] if hole in pins and not _taken(hole, pins)]
     return next((hole for hole in (*holes, JUMPERED.get(signal)) if hole in pins), None)
+
+
+def _taken(hole: str, pins: Container[str]) -> bool:
+    """Whether a jumper brings another signal to it, which has no pin of its own."""
+    return any(to == hole and not any(own in pins for own in SOCKET[signal][0]) for signal, to in JUMPERED.items())
 
 
 def can_carry(functions: Iterable[str], wanted: str) -> bool:

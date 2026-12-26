@@ -6,9 +6,9 @@ Where 5 V comes from, how the two halves talk, and what the battery has to do.
 
 ## 5 V
 
-The controller's RAW pin is USB 5 V on an RP2040 board and [the battery on a nice!nano](https://nicekeyboards.com/docs/nice-nano/pinout-schematic). One [solder jumper](half-board.md#solder-jumpers) joins it to the board's 5 V line, which feeds the link jack, the LEDs and the [module connector's](modules.md#connector) 5 V pin.
+The controller's RAW pin is USB 5 V on an RP2040 board and [the battery on a nice!nano](https://nicekeyboards.com/docs/nice-nano/pinout-schematic). One [solder jumper](half-board.md#solder-jumpers) joins it to the board's 5 V line, which feeds the link jack and the LEDs. The [module port](port.md) has RAW itself, so a module gets 5 V on a wired build and the battery on a wireless one.
 
-The jumper is open as delivered and closed on wired builds only. Left open on a wireless board, it keeps the battery away from all three, and two batteries can't be joined through the link cable even if someone fits the jack.
+The jumper is open as delivered and closed on wired builds only. Left open on a wireless board, it keeps the battery away from the LEDs and the jack, and two batteries can't be joined through the link cable even if someone fits the jack.
 
 ## Link between the halves
 

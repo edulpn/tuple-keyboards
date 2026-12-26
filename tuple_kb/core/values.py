@@ -51,7 +51,7 @@ SENSOR_READS_LOW, SENSOR_READS_HIGH = 0.2, 0.8
 SENSOR_DRIVES = 0.2                         # how far it stays off its supply or ground with 1 mA through its data pin
 SENSOR_SETUP = 120e-9                       # s: its data has to be there this long before the clock rises
 SENSOR_LATE = 120e-9 + 200e-9               # s: and its answer comes this long after the clock falls, its edge included
-MODULE_LINE_FARADS = 60e-12                 # the sensor's pin, the controller's two, 60 mm of cable and 200 mm of track
+MODULE_LINE_FARADS = 60e-12                 # the sensor's pin, the controller's two, 50 mm of cable and 210 mm of track
 
 # ---------------------------------------------------------------- SN74LV1T34, the LED buffer (TI SCLS743)
 BUFFER_VOLTS = (1.6, 5.5)

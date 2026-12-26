@@ -14,7 +14,7 @@ PLUGIN = Plugin(
     firmware={"qmk": QMK, "zmk": ZMK},
     needs=Needs(signals=(S.SCLK, S.MOSI, S.MISO, S.MODULE_CS, S.GPIO1, S.GPIO2), fast=(S.SCLK, S.MOSI, S.MISO),
                 current_ma={"3V3": 5.0}),                       # an allowance: the sensor draws 0.6 mA while the ball moves
-    parts={"module-connector": parts.VIK_CONNECTOR},
+    parts={"module-connector": parts.PORT_CONNECTOR},
     carrier=CARRIER,
     body=BODY,
     outline=((-17.0, -20.0), (22.0, -20.0), (22.0, 20.0), (-17.0, 20.0)),

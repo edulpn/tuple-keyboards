@@ -11,7 +11,7 @@ from tuple_kb.backends import kicad
 from tuple_kb.build import order
 from tuple_kb.build.half_board import antenna, lay_out
 from tuple_kb.core.board import Area, Track, Via, Wire
-from tuple_kb.core.footprints import VIK
+from tuple_kb.core.footprints import PORT
 from tuple_kb.core.keyboard import Place
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.signals import Jumper
@@ -73,12 +73,13 @@ def test_a_wrong_net_is_found_on_both_halves(build, ref, one, other, what):
 
 
 def test_a_battery_that_reaches_more_than_the_controller_is_found():
-    wireless = design("wireless")
+    wireless, fuse = design("wireless"), design("wired").halves["lhs"].parts["link-fuse"]
     parts = {p.ref: p for p in board().parts}
-    halves = {side: replace(half, jumpers={**half.jumpers, Jumper.FIVE_VOLTS: True}) for side, half in wireless.halves.items()}
+    halves = {side: replace(half, jumpers={**half.jumpers, Jumper.FIVE_VOLTS: True}, parts={**half.parts, "link-fuse": fuse})
+              for side, half in wireless.halves.items()}
     found = {c.what: c for c in as_built.half(replace(wireless, halves=halves), board(), "lhs") if not c.ok}
-    assert "it reaches module-connector" in found["lhs: battery's reach"].found
-    parts["module-connector"] = replace(parts["module-connector"], nets={**parts["module-connector"].nets, "3V3": "RAW"})
+    assert "it reaches link-fuse" in found["lhs: battery's reach"].found
+    parts["reset-button"] = replace(parts["reset-button"], nets=dict.fromkeys(parts["reset-button"].nets, "RAW"))
     assert "lhs: battery's reach" in failed("wireless", replace(board(), parts=tuple(parts.values())))
 
 
@@ -188,13 +189,14 @@ def test_a_part_mirrored_is_found(part, monkeypatch):
 
 
 def test_either_cable_connector_fits_the_pads():
-    """VIK's own FPC05012-09200 and Hirose's FH12: with the contacts lined up, three quarters of each recommended pad is there."""
-    vik = [*((-2.75 + i * 0.5, 2.038, 0.28, 1.25) for i in range(12)), (-4.55, -0.686, 1.8, 2.0), (4.55, -0.686, 1.8, 2.0)]
-    library = pcbnew.FootprintLoad(f"{LIBRARY}/Connector_FFC-FPC.pretty", "Hirose_FH12-12S-0.5SH_1x12-1MP_P0.50mm_Horizontal")
+    """JUSHUO's AFC01, XUNPU's FPC-05F and Hirose's FH12: with the contacts lined up, three quarters of each recommended pad is there."""
+    jushuo, xunpu = ([*((-5.25 + i * 0.5, 2.038, 0.3, long) for i in range(22)), *((side * 6.95, y, 2.0, high) for side in (-1, 1))]
+                     for long, y, high in ((1.3, -0.642, 1.6), (1.25, -0.542, 2.5)))
+    library = pcbnew.FootprintLoad(f"{LIBRARY}/Connector_FFC-FPC.pretty", "Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal")
     hirose = [(*(pcbnew.ToMM(v) for v in (p.GetPosition().x, -p.GetPosition().y, p.GetSize().x, p.GetSize().y)),) for p in library.Pads()]
-    ours = [pad.shape() for pad in VIK.pads if pad.faces == "F"]
-    for pads in (vik, hirose):
-        assert len(pads) == len(ours) == 14
+    ours = [pad.shape() for pad in PORT.pads if pad.faces == "F"]
+    for pads in (jushuo, xunpu, hirose):
+        assert len(pads) == len(ours) == 24
         up = 2.038 - max(y for _, y, _, _ in pads)
         for x, y, wide, high in pads:
             theirs = box(x - wide / 2, y + up - high / 2, x + wide / 2, y + up + high / 2)
@@ -204,8 +206,9 @@ def test_either_cable_connector_fits_the_pads():
 @pytest.mark.parametrize(("part", "library", "name", "numbers"), [
     ("sn74lv1t34", "Package_TO_SOT_SMD", "SOT-23-5_HandSoldering", {"A": "2", "GND": "3", "Y": "4", "VCC": "5"}),
     ("sk6812-mini-e", "LED_SMD", "LED_SK6812MINI-E_3.2x2.8mm_P1.5mm_ReverseMount", {"VDD": "1", "DOUT": "2", "GND": "3", "DIN": "4"}),
-    ("vik-fpc-12", "Connector_FFC-FPC", "Hirose_FH12-12S-0.5SH_1x12-1MP_P0.50mm_Horizontal",
-     {name: str(n) for n, (name, _) in enumerate(contacts.FITTED["vik-fpc-12"].contacts, 1)}),
+    ("port-fpc-22", "Connector_FFC-FPC", "Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
+     {name: " ".join(str(n) for n, (other, _) in enumerate(contacts.FITTED["port-fpc-22"].contacts, 1) if other == name)
+      for name, _ in contacts.FITTED["port-fpc-22"].contacts}),
     ("usb-c-jack", "Connector_USB", "USB_C_Receptacle_GCT_USB4085",
      {"GND": "A1 A12 B1 B12", "5V": "A4 A9 B4 B9", "D+": "A6 B6", "D-": "A7 B7"}),
     ("slide-switch", "Button_Switch_THT", "SW_CK_JS202011AQN_DPDT_Angled", {"end": "1 6", "common": "2 5", "other end": "3 4"}),

@@ -4,7 +4,7 @@ Coordinates are the footprint's own, seen from face F: x to the right, y up, in 
 up, the rhs is the same board turned over with face B up. A through-hole part finds its nets either way when its holes
 are their own mirror image. A surface-mount part gets one set of pads per face, the second one mirrored.
 
-Sizes are from KiCad 10's libraries (named at each footprint), VIK's library and Compose's boards.
+Sizes are from KiCad 10's libraries (named at each footprint) and Compose's boards.
 """
 import math
 from collections.abc import Mapping
@@ -56,6 +56,9 @@ SK6812_MINI_E = Footprint(                          # shines up through its cuto
 )
 DIODE = replace(_two_ends("sod-123-both-faces", (3.3, 0.15), (1.2, 1.4), (3.9, 1.8), ("K", "A")),       # D_SOD-123
                 marks=tuple((face, ((-0.7, -0.7), (-0.7, 0.7))) for face in "FB"))                      # the cathode's stripe
+DIODE_BELOW = Footprint(                           # for boards that aren't turned over
+    "sod-123-below", tuple(Pad(end, (x, 0), (1.2, 1.4), "B") for end, x in (("K", -1.65), ("A", 1.65))),
+    bodies=(((-1.95, -0.9, 1.95, 0.9), "down"),), marks=(("B", DIODE.marks[1][1]),))
 
 # ---------------------------------------------------------------- the controller, USB end at +y
 _LEFT = ("D1", "D0", "GND", "GND", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9")
@@ -124,34 +127,31 @@ BUTTON_6MM = Footprint(                             # SW_PUSH_6mm
     tuple(Pad(name, (x, y), (2.0, 2.0), drill=(1.1, 1.1), round=True) for x in (-3.25, 3.25) for name, y in (("1", 2.25), ("2", -2.25))),
     bodies=(((-3.25, -3.0, 3.25, 3.0), "down"),),    # pressed through a hole in the bottom of the case
 )
-HEADER_2 = Footprint(                               # PinHeader_1x02_P2.54mm
-    "header-2",
-    tuple(Pad(name, (x, 0), (1.7, 1.7), drill=(1.0, 1.0), round=True) for name, x in (("1", -1.27), ("2", 1.27))),
-    bodies=(((-2.54, -1.27, 2.54, 1.27), "up"),),
+# The module port, docs/port.md: a 22-pin 0.5 mm FPC connector (Hirose FH12-22S-0.5SH), cable at -y. The pads are also right for its
+# low-cost equals. On the half board it is on both faces, contacts 1 to 22 from the left on each
+PORT_ORDER = ("AUX", "COL1", "ROW3", "ROW2", "ROW4", "SDA", "SCL", "LED", "3V3", "GND", "RAW",
+              "RAW", "GND", "3V3", "ROW0", "ROW1", "GPIO1", "MOSI", "GPIO2", "CS", "MISO", "SCLK")
+_PORT_PADS = (*((name, -5.25 + i * 0.5, 2.038, (0.28, 1.25)) for i, name in enumerate(PORT_ORDER)),
+              *(("", side * 7.1, -0.79, (1.9, 2.2)) for side in (-1, 1)))
+_PORT_BODY = (-8.0, -4.3, 8.0, 2.7)
+PORT = Footprint(
+    "port-both-faces",
+    tuple(Pad(name, (side * x, y), size, face) for face, side in (("F", 1), ("B", -1)) for name, x, y, size in _PORT_PADS),
+    bodies=((_PORT_BODY, "up"),),
 )
-# VIK's keyboard side, contacts 1 to 12 (github.com/sadekbaroudi/vik); vik-keyboard-connector-horizontal, cable at -y
-# The tabs' pads are a little larger than VIK's, drawn for the FPC05012-09200, so that Hirose's FH12-12S-0.5SH fits as well
-VIK_ORDER = ("3V3", "GND", "SDA", "SCL", "LED", "5V", "GPIO1", "MOSI", "GPIO2", "CS", "MISO", "SCLK")
-_VIK_TABS = tuple(("", side * 4.6, -0.79, (1.9, 2.2)) for side in (-1, 1))
-VIK = Footprint(
-    "vik-both-faces",
-    tuple(Pad(name, (side * x, y), size, face) for face, side in (("F", 1), ("B", -1))
-          for name, x, y, size in (*((n, -2.75 + i * 0.5, 2.038, (0.28, 1.25)) for i, n in enumerate(VIK_ORDER)),
-                                   *_VIK_TABS)),
-    bodies=(((-5.5, -4.3, 5.5, 2.7), "up"),),
+# a module's side: the same connector with the signals the other way round, as the cable turns them back. Here under the board,
+# contacts seen from above
+PORT_MODULE = Footprint(
+    "port-module-below", tuple(Pad(name, (x, y), size, "B") for name, x, y, size in _PORT_PADS),
+    bodies=((_PORT_BODY, "down"),),
 )
-# VIK's module side: the same connector with the signals the other way round, as the cable turns them back. Here under the board
-VIK_MODULE = Footprint(
-    "vik-module-below",
-    tuple(Pad(name, (-x, y), size, "B") for name, x, y, size in (
-        *((n, -2.75 + i * 0.5, 2.038, (0.28, 1.25)) for i, n in enumerate(reversed(VIK_ORDER))),
-        *_VIK_TABS)),
-    bodies=(((-5.5, -4.3, 5.5, 2.7), "down"),),
-)
-# the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice
-VIK_MODULE_ABOVE = Footprint(
-    "vik-module-above", tuple(replace(pad, at=(-pad.at[0], pad.at[1]), faces="F") for pad in VIK_MODULE.pads),
-    bodies=((VIK_MODULE.bodies[0][0], "up"),))
+# the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice. RAW's pads are
+# shorter, away from the sensor's pins that are soldered by hand beside them
+PORT_MODULE_ABOVE = Footprint(
+    "port-module-above", tuple(
+        replace(pad, at=(-pad.at[0], pad.at[1] - 0.25), faces="F", size=(0.28, 0.75)) if pad.name == "RAW" else
+        replace(pad, at=(-pad.at[0], pad.at[1]), faces="F") for pad in PORT_MODULE.pads),
+    bodies=((_PORT_BODY, "up"),))
 PMW3610 = Footprint(                                # PMW3610DM-SUDU with its lens, from the side it looks to, about its optical middle
     "pmw3610-below",
     tuple(Pad(name, (x, y + 1.78 * i), (1.1, 1.1), drill=(0.7, 0.7), round=True) for x, y, names in (
@@ -192,5 +192,5 @@ JUMPER = Footprint(                                 # two pads a blob of solder 
 )
 
 FOOTPRINTS: Mapping[str, Footprint] = {f.id: f for f in (
-    MX_HOTSWAP, SK6812_MINI_E, DIODE, PRO_MICRO, USB4085, CHIP_0805, FUSE_1812, JST_PH, SLIDE_SWITCH, BUTTON_6MM, HEADER_2,
-    VIK, VIK_MODULE, VIK_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}
+    MX_HOTSWAP, SK6812_MINI_E, DIODE, DIODE_BELOW, PRO_MICRO, USB4085, CHIP_0805, FUSE_1812, JST_PH, SLIDE_SWITCH, BUTTON_6MM,
+    PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}

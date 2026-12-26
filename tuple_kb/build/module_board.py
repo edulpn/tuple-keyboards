@@ -27,4 +27,4 @@ def lay_out(module: Plugin) -> Board:
                  tuple(Placed(ref, FOOTPRINTS[p.footprint], (p.x, p.y), p.turn, p.nets) for ref, p in carrier.parts.items()),
                  tracks=tuple(track for tracks, _ in copper for track in tracks), vias=tuple(via for _, vias in copper for via in vias),
                  areas=tuple(Area(schematic.GND, face, shape.buffer(-POUR_EDGE)) for face in FACES) + screw_rooms(carrier.screws),
-                 holes=screw_holes(carrier.screws), texts=carrier.texts, drawings=carrier.drawings)
+                 holes=screw_holes(carrier.screws), texts=carrier.texts)

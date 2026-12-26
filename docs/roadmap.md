@@ -16,7 +16,7 @@ Each is a small experiment with a pass mark, done before the design that depends
 | 4 | Does the [controller](controllers.md#how-it-sits-on-the-board) fit face down, USB port included, and do its extra pins meet their holes on the nice!nano and on the clone? | clearance in the model and the published hole positions, then a printed and soldered sample | taller sockets, a cutout under the port, moved holes. **Settled in the model:** on a 2.5 mm header the sunk port of every supported controller clears the half board, and the [case check](checks.md#the-case) passes on both halves. The sample is still to be made |
 | 5 | Do the holes under the [antenna](controllers.md#how-it-sits-on-the-board) and the trackpad next to it cost too much range? | on the bench, a controller with wires in those holes and a trackpad held 4 mm away: no missed keys in 500 presses, between the halves at 1 m and to a computer at 5 m, next to a bare controller for comparison. Repeated on the first half board, before the case | more distance between the bay and the controller |
 
-A PS/2 pointing stick on the nRF52840 is a known sixth: VIK's pointing-stick module puts its clock on the two GPIOs, which the nRF52840 rates for 10 kHz, the timing is hard to meet, and the [ZMK driver](https://github.com/infused-kim/kb_zmk_ps2_mouse_trackpoint_driver) is third-party. It is settled when that module is designed.
+A PS/2 pointing stick on the nRF52840 is a known sixth. Its clock runs at 10 kHz and more, which is too fast for the pins of the [module port's](port.md) two GPIOs, so it goes on one of the I2C lines. The timing is hard to meet, and the [ZMK driver](https://github.com/infused-kim/kb_zmk_ps2_mouse_trackpoint_driver) is third-party. It is settled when that module is designed.
 
 ## Phases
 
@@ -31,4 +31,4 @@ A PS/2 pointing stick on the nRF52840 is a known sixth: VIK's pointing-stick mod
 
 **1 to 7 are designed and pass their checks; the first build is next.**
 
-After that, in no fixed order: the pointing stick, a screen, the second trackpad, the Choc version, Tuple42.
+After that, in no fixed order: the pointing stick, firmware for [modules with a matrix](port.md#keys-on-a-module), a screen, the second trackpad, the Choc version, Tuple42.

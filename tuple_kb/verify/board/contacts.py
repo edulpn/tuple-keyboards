@@ -46,9 +46,10 @@ FITTED: Mapping[str, Fitted] = {
     "usb-c-jack": Fitted((
         *((name, (round(x - 2.975, 3), 0.0)) for name, x in _JACK_ROW), *((name, (round(2.975 - x, 3), -1.35)) for name, x in _JACK_ROW),
     ), "up", True),
-    # Hirose FH12, contacts down, from above with the cable at -y: 1 to 12 from the left
-    "vik-fpc-12": Fitted(_row(
-        ("3V3", "GND", "SDA", "SCL", "LED", "5V", "GPIO1", "MOSI", "GPIO2", "CS", "MISO", "SCLK"), -2.75, 0.5, 2.038), "up"),
+    # Hirose FH12, contacts down, from above with the cable at -y: 1 to 22 from the left
+    "port-fpc-22": Fitted(_row(
+        ("AUX", "COL1", "ROW3", "ROW2", "ROW4", "SDA", "SCL", "LED", "3V3", "GND", "RAW",
+         "RAW", "GND", "3V3", "ROW0", "ROW1", "GPIO1", "MOSI", "GPIO2", "CS", "MISO", "SCLK"), -5.25, 0.5, 2.038), "up"),
     # C&K JS202011AQN, from above with the lever at +y: two poles, each with its common in the middle
     "slide-switch": Fitted((*_row(("end", "common", "other end"), -2.5, 2.5, 0.0), *_row(("end", "common", "other end"), -2.5, 2.5, -3.3)),
                            "up", True),
@@ -59,8 +60,9 @@ FITTED: Mapping[str, Fitted] = {
 # What has to be where on a module's own board, seen from above, from the middle of the bay
 MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
     # Alps EC11E with a switch, from above: A, C and B on the left, C in the middle; the switch's two pins on the right
-    "knob-ec11": (("gpio1", (-7.5, 2.5)), ("GND", (-7.5, 0.0)), ("gpio2", (-7.5, -2.5)), ("BUTTON-1", (7.0, -2.5)),
-                  ("BUTTON-2", (7.0, 2.5)), ("BUTTON-2", (-7.47, -8.7)), ("BUTTON-1", (-4.93, -8.7))),
+    "knob-ec11": (("gpio1", (-7.5, 2.5)), ("GND", (-7.5, 0.0)), ("gpio2", (-7.5, -2.5)), ("col1", (7.0, -2.5)), ("BUTTON", (7.0, 2.5)),
+                  # and its diode under the board: the stripe, where the current leaves, at the row
+                  ("row4", (1.55, 8.2)), ("BUTTON", (4.85, 8.2))),
     # PixArt's datasheet r2.4, figures 1 and 5, turned over: pins 1 to 8 without 4 on the left, 16 to 9 on the right, from the front
     "trackball-34": (*(pin for pin in _down("+VCSEL miso sclk - module-cs 3V0 gpio2 gpio1".split(), -2.45, -3.18) if pin[0] != "-"),
                      *_down("-VCSEL -VCSEL 1V8 CN CP GND +VCSEL VCP".split(), 8.25, -2.29)),
