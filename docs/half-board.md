@@ -15,11 +15,28 @@ The controller, the LEDs' light, the keys and the connectors face up on both hal
 | [module connector](modules.md#connector) | one footprint per face, each with VIK's pin order as seen from that face |
 | [link jack](power-and-link.md#why-usb-c) | one set of holes: the USB-C jack's pattern is its own mirror image, with the two data lines swapped |
 | [battery socket](power-and-link.md#battery) | three holes, `+ − +`: the socket goes in the pair marked for the face that is up. In a plain two-hole footprint the battery would be reversed on one half. In the wrong pair it is reversed too, so check with a meter before the controller goes in |
-| battery switch | works either way round, but its on position changes sides, so both faces mark it |
+| battery switch | works either way round, but its on position changes sides. **The board doesn't mark it yet:** which way the lever has to point is still to be confirmed on the part |
 | diodes, resistors, capacitors, fuse | pads on both faces, joined through the board |
 | reset button, knob button header | work either way round |
 
-The [copper simulation](checks.md) checks this on both halves, battery polarity included.
+The [board check](checks.md#the-board) puts every part on both halves and compares what each contact touches with what the circuit needs, battery polarity included.
+
+What goes in one way round only is marked on both faces: a stripe at each diode's cathode, a corner at each LED's ground pad, a short line at the LED buffer's pin 1, and `+` and `-` at the battery socket's pair of holes.
+
+## Copper
+
+All of it is laid by hand, as code; there is no autorouter. That keeps the board the same every time it is generated, and a change shows its result in seconds.
+
+- **One pattern for every key,** turned with the key: the switch, its diode, the LED and its capacitor.
+- **A grid joins the keys.** Face F carries what runs sideways, the rows and each column's way to the controller. Face B carries what runs along the columns: the columns themselves, 5 V and the LEDs' data. So the two only meet at vias.
+- **The keyboard's own lines** are around the controller: link, battery, LED buffer, module connector, and the keys outside the grid.
+- **Ground** fills both faces, except under the nRF52840's antenna and round the screws.
+
+The LEDs' data runs down one column after the other, starting beside the controller.
+
+## Screws
+
+M2 screws hold the board to the plate, each with 2.3 mm round its centre free of copper and parts. The rest of the hold comes from the switches, which clip into the plate and plug into the sockets.
 
 ## Matrix
 

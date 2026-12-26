@@ -2,7 +2,7 @@
 
 [Home](../../README.md) › Keyboards › Tuple58
 
-58 keys in the Lily58 layout (29 per half), a knob on the `lhs` and a trackpad on the `rhs`, MX hotswap switches and a gasket-mount case. **Status: being designed.** Nothing has been built yet.
+58 keys in the Lily58 layout (29 per half), a knob on the `lhs` and a trackpad on the `rhs`, MX hotswap switches and a gasket-mount case. **Status: being designed.** The half board is laid out and passes its checks. Nothing has been ordered or built yet.
 
 ![Tuple58 from the front, a knob on the left half and a trackpad on the right one](images/sketch.png)
 
@@ -17,6 +17,19 @@
 | `wireless` | nice!nano v2 or SuperMini nRF52840, ZMK | Bluetooth | no | COL5 |
 
 All three use the same [half board](../../docs/half-board.md). It uses all 30 positions of the [matrix](../../docs/half-board.md#matrix): 29 for keys and one for the knob's push button.
+
+## The half board
+
+![the half board as the left half uses it](images/half-board-lhs.png)
+
+![the same board turned over, as the right half uses it](images/half-board-rhs.png)
+
+*One board, from either side. KiCad's rendering, without parts.*
+
+The keys, their copper and the parts around the controller are described in [Half board](../../docs/half-board.md). What is Tuple58's own is in this folder: the places in [`__init__.py`](__init__.py) and the copper around the controller in [`wires.py`](wires.py).
+
+- **The inner thumb key** sits apart from the others, beside the bay, so it takes the free matrix position in the first column.
+- **Five M2 screws** hold the board to the plate. None fits between the outer two columns, where the board hangs on its switches.
 
 ## The bay
 

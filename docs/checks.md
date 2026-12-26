@@ -8,8 +8,7 @@ What has to pass before anything is released. Each check reads the same [design 
 |---|---|
 | resolver tests | each of the [resolver's rules](code.md#the-resolver) accepts a good design and refuses a broken one |
 | layer test | the [import rules](code.md#layers) hold |
-| board | DRC clean, nothing unconnected, both ways up, the [antenna's keep-out](controllers.md#how-it-sits-on-the-board) free of copper |
-| copper simulation | from the copper alone, for both halves: every key at its position, no ghosting, every module and link signal at the right pin, with each build's parts fitted or left off, the battery the right way round on both halves, and reaching nothing but the controller on a wireless build |
+| [board](#the-board) | KiCad's design rules, both halves as built, and the copper's resistance |
 | [circuit simulation](#circuit-simulation) | the link's pins while it is plugged in and pulled out, its data, the LEDs' supply and data |
 | power budget | USB current with RGB at its cap; battery runtime per half |
 | case | no overlaps, clearances, assembly paths, printing without supports, every module in its bay |
@@ -17,12 +16,24 @@ What has to pass before anything is released. Each check reads the same [design 
 | same board | every build of a keyboard uses the same Gerbers |
 | documentation | the figures quoted on a page match what the checks returned |
 
+## The board
+
+Part of `python3 -m tuple_kb check`. The rhs is always the same board turned over.
+
+- **Design rules:** KiCad finds no violation and nothing unconnected. So all copper of one net is joined, and no two nets touch.
+- **Both halves as built:** every part of the build goes to its place, the right way up, and each of its contacts has to meet the net that the circuit needs: the controller's pins, every switch, diode and LED, the LED buffer, the module connector, the jack, the reset button, the battery socket and its switch. Where the contacts are is written down apart from our footprints, and a test compares most of them with KiCad's own library.
+- **The battery** is the right way round on both halves, and reaches nothing but the controller.
+- **The link crosses:** a straight cable joins one half's TX to the other one's RX.
+- **Resistance:** from the copper's real shape, ground pour included, at 60 °C: from the controller to the link's jack and back, and from the jack to the worst LED and back. The limits are the values that the [circuit simulation](#circuit-simulation) counts with.
+
+What it doesn't cover: how well the solder holds, and whether a part is on the market in the shape its drawing gives.
+
 ## Circuit simulation
 
 `python3 -m tuple_kb check` runs it in [ngspice](https://ngspice.sourceforge.io) and prints every figure with its limit. Each value is at its worst for the check at hand: USB at its highest and its lowest, a controller with and without a diode and a fuse before RAW, fuses that have tripped before, the longest cable. The values and where they come from are in [`tuple_kb/core/values.py`](../tuple_kb/core/values.py).
 
 - **[Link](power-and-link.md#link-between-the-halves), while plugging in and pulling out:** one half is on USB, the other has no power or was unplugged a moment ago. The cable is already in either one. Ground and 5 V touch together or one before the other, then the data lines. No pin of a running RP2040 may leave the range its datasheet gives, the running half may not restart, and hardly any current may flow into a pin of the half whose own supply is still rising, with a fast 3.3 V regulator and a slow one.
-- **Link wiring:** once joined, each half's RX follows the other one's TX. That turning the board over swaps the two at the jack is taken as given here.
+- **Link wiring:** once joined, each half's RX follows the other one's TX. That turning the board over swaps the two at the jack is what the [board check](#the-board) shows.
 - **Link data:** a one and a zero at the receiving pin, through a 2 m cable, at the link's speed.
 - **LED supply:** the voltage at the far half's last LED, with every LED at the [brightness cap](half-board.md#rgb).
 - **LED data:** how long a one and a zero last at the first LED, at both ends of the supply, against what the LED accepts.
