@@ -7,7 +7,7 @@ from shapely.geometry import Polygon, box
 from tuple_kb.build.case import outlines as o
 from tuple_kb.build.case import sizes as s
 from tuple_kb.core.resolver import Design
-from tuple_kb.core.solids import Cylinder, Prism, Shape, Solid, Step, cone
+from tuple_kb.core.solids import Bar, Cylinder, Prism, Shape, Solid, Step, Turned, cone
 
 
 def lid(design: Design, side: str) -> Solid:
@@ -53,4 +53,10 @@ def in_bay(design: Design, side: str, shape: Shape) -> Shape:
         return flat and affinity.translate(affinity.scale(flat, 1, flip, origin=(0, 0)), x, y)
     if isinstance(shape, Cylinder):
         return replace(shape, at=(x + shape.at[0], y + flip * shape.at[1]), z0=s.TOP + shape.z0, z1=s.TOP + shape.z1)
+    if isinstance(shape, Turned | Bar):
+        (ax, ay, az), (to_x, to_y, to_z) = shape.at, shape.axis
+        moved = replace(shape, at=(x + ax, y + flip * ay, s.TOP + az), axis=(to_x, flip * to_y, to_z))
+        if isinstance(shape, Bar):                              # its x is level, so it turns round with y
+            return replace(moved, shape=affinity.scale(shape.shape, flip, 1, origin=(0, 0)))
+        return replace(moved, arc=tuple(sorted(flip * angle for angle in shape.arc)))
     return replace(shape, shape=place(shape.shape), top=place(shape.top), z0=s.TOP + shape.z0, z1=s.TOP + shape.z1)

@@ -55,6 +55,7 @@ LED_CAPACITOR = _capacitor(values.LED_CAPACITOR, "X7R", "CC0805KRX7R9BB104", "C4
 USB_C_JACK = Part("usb-c-jack", "USB-C jack, through-hole (GCT USB4085)", "usb-c-gct-usb4085", 3.46, "USB4085-GF-A", "C7095263")
 LINK_RESISTOR = _resistor(values.LINK_OHMS, "0805W8F4700T5E", "C17710")
 LINK_CAPACITOR = _capacitor(values.LINK_CAPACITOR, "C0G", "C0805C681J5GACTU", "C2169158")
+SHARED_LINE = _resistor(values.ONE_LINE_OHMS, "0805W8F4701T5E", "C17673")
 PULL_UP = _resistor(4700, "0805W8F4701T5E", "C17673")
 FUSE = Part("mf-msmf075", "resettable fuse, 0.75 A, 1812 (Bourns MF-MSMF075)", "fuse-1812-both-faces", 1.9, "MF-MSMF075-2", "C84140")
 BATTERY_SOCKET = Part("jst-ph-2", "JST PH 2-pin socket, through-hole", "jst-ph-2-both-ways", 10.5,

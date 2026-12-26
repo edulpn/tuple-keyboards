@@ -9,7 +9,7 @@ import cadquery as cq
 from shapely.geometry import Polygon
 from shapely.geometry.polygon import orient
 
-from tuple_kb.core.solids import Cylinder, Prism, Shape, Solid, Tent, Tunnel, rectangle
+from tuple_kb.core.solids import XYZ, Bar, Cylinder, Prism, Shape, Solid, Tent, Tunnel, Turned, rectangle
 
 Body = cq.Shape
 MESH = (0.05, 0.2)                      # mm and radians a mesh may be off the real shape
@@ -56,6 +56,12 @@ def upside_down(body: cq.Shape) -> cq.Shape:
     return body.rotate(cq.Vector(0, 0, 0), cq.Vector(1, 0, 0), 180)
 
 
+def stood(body: cq.Shape, up: XYZ) -> cq.Shape:
+    """Turned so that `up` points up, and stood at height 0."""
+    turned = body.moved(_leaning((0, 0, 0), up).inverse)
+    return turned.translate(cq.Vector(0, 0, -turned.BoundingBox().zmin))
+
+
 def mirrored(body: cq.Shape) -> cq.Shape:
     """Left and right changed over."""
     return body.mirror("YZ")
@@ -99,6 +105,10 @@ def _shape(shape: Shape, tent: Tent) -> cq.Shape:
         return cq.Solid.makeCylinder(shape.radius, shape.z1 - shape.z0, cq.Vector(*shape.at, shape.z0))
     if isinstance(shape, Tunnel):
         return _tunnel(shape)
+    if isinstance(shape, Turned):
+        return _turned(shape)
+    if isinstance(shape, Bar):
+        return _extrude(shape.shape, shape.start, shape.stop).moved(_leaning(shape.at, shape.axis))
     body = _taper(shape) if shape.top else _extrude(shape.shape, shape.z0, shape.z1)
     if shape.within is not None:
         body = body.intersect(_extrude(shape.within, shape.z0, shape.z1))
@@ -133,6 +143,18 @@ def _tunnel(shape: Tunnel) -> cq.Shape:
     return cq.Solid.makeLoft(wires, True)
 
 
+def _turned(shape: Turned) -> cq.Shape:
+    start, stop = shape.arc
+    outline = cq.Wire.makePolygon([cq.Vector(r, 0, h) for r, h in orient(shape.shape).exterior.coords[:-1]], close=True)
+    body = cq.Solid.revolve(outline, [], stop - start, cq.Vector(0, 0, 0), cq.Vector(0, 0, 1))
+    return body.rotate(cq.Vector(0, 0, 0), cq.Vector(0, 0, 1), start).moved(_leaning(shape.at, shape.axis))
+
+
+def _leaning(at: XYZ, axis: XYZ) -> cq.Location:
+    """To a frame at `at` whose z is along the axis, and whose x is level."""
+    return cq.Location(cq.Plane(at, (1, 0, 0) if axis[:2] == (0, 0) else (-axis[1], axis[0], 0), axis))
+
+
 def _wire(coords, z: float) -> cq.Wire:
     return cq.Wire.makePolygon([cq.Vector(x, y, z) for x, y in list(coords)[:-1]], close=True)
 
@@ -158,7 +180,7 @@ def _reaches(body: cq.Shape, points: list[cq.Vector], layer: float) -> Iterator[
         z = round(at.z - layer, 1)
         if z not in below:
             sheet = cq.Face.makePlane(2000, 2000, cq.Vector(0, 0, z), cq.Vector(0, 0, 1))
-            below[z] = body.intersect(sheet)
+            below[z] = body.copy().intersect(sheet)     # each cut may change the body a little, until one comes out empty
         near = below[z].distance(cq.Vertex.makeVertex(at.x, at.y, z)) if below[z].Faces() else float("inf")
         yield near, at.toTuple()
 
