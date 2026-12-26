@@ -61,6 +61,16 @@ The [case](../../docs/case.md) tilts each half by 6°.
 | each half, width × depth | 183 × 148 |
 | height without keycaps, outer and inner side | 19 and 37 |
 
+## The keymap
+
+[`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand.
+
+| layer | left hand | right hand | knob |
+|---|---|---|---|
+| `base` | letters, modifiers, space on the thumb | letters, Enter and Backspace on the thumb | volume, press to mute |
+| `fn` | F-keys, mouse buttons for the trackpad, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, Delete, `=` and `\` | page up and down, press to play |
+| `system` | Bluetooth, RGB, bootloader | bootloader | screen brightness |
+
 ## Credits
 
 The key layout is the [Lily58](https://github.com/kata0510/Lily58)'s, by kata0510 (MIT; see [NOTICE.md](../../NOTICE.md)).

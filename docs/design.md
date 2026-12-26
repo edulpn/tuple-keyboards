@@ -11,6 +11,7 @@ What Tuple has to do, and where each part of the design is described. **Status: 
 | [Power and link](power-and-link.md) | 5 V, the cable or Bluetooth between the halves, the battery |
 | [Modules](modules.md) | the connector, the bays, the knob and the trackpad |
 | [Case](case.md) | the four printed parts, the tent, the openings, printing, screws |
+| [Firmware](firmware.md) | QMK and ZMK, the keymap, putting it on |
 | [Code](code.md) | layers, the design model, plugins, the resolver |
 | [Checks](checks.md) | what has to pass, and how each check is itself checked |
 | [Roadmap](roadmap.md) | the risks to settle first, and the phases |

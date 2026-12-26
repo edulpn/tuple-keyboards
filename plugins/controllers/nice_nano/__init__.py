@@ -1,4 +1,5 @@
 from tuple_kb.core import parts
+from tuple_kb.core.firmware import Zmk
 from tuple_kb.core.plugin import ChipPin, Kind, Needs, Plugin, Provides
 
 # hole: chip pin, from the nice!nano v2's pinout
@@ -21,7 +22,12 @@ PLUGIN = Plugin(
     id="nice-nano",
     kind=Kind.CONTROLLER,
     title="nice!nano v2, or its clone SuperMini nRF52840",
-    firmware=frozenset({"zmk"}),
+    firmware={"zmk": Zmk(both="""
+/* D16 and D10 are the chip's NFC pins, and here two of the matrix's rows */
+&uicr {
+    nfct-pins-as-gpios;
+};
+""")},
     needs=Needs(current_ma={"3V3": 20.0}),          # an allowance, radio on
     provides=Provides(
         pins={hole: ChipPin(pin, functions(pin)) for hole, pin in PINS.items()},

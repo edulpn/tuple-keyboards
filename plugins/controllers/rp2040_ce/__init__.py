@@ -1,4 +1,5 @@
 from tuple_kb.core import parts
+from tuple_kb.core.firmware import Qmk
 from tuple_kb.core.plugin import ChipPin, Kind, Needs, Plugin, Provides
 
 # hole: GPIO, the RP2040 Community Edition pinout with its bottom row
@@ -24,7 +25,10 @@ PLUGIN = Plugin(
     id="rp2040-ce",
     kind=Kind.CONTROLLER,
     title="RP2040 Community Edition board with the bottom row",
-    firmware=frozenset({"qmk"}),
+    firmware={"qmk": Qmk(
+        {"development_board": "promicro_rp2040"},       # I2C, and two presses of the reset button start the bootloader
+        rules={"SERIAL_DRIVER": "vendor"},
+    )},
     needs=Needs(current_ma={"3V3": 30.0}),          # an allowance, both cores busy
     provides=Provides(
         pins={hole: ChipPin(f"GP{gpio}", functions(gpio)) for hole, gpio in GPIO.items()},

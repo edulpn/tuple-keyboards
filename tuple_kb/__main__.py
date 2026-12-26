@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from tuple_kb import verify
-from tuple_kb.build import order
+from tuple_kb.build import firmware, order
 from tuple_kb.build.case import files as printed
 from tuple_kb.core.resolver import Design, ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
@@ -45,12 +45,13 @@ def main(argv: list[str] | None = None) -> int:
                        ("check", "run the simulations and checks on a keyboard's builds"),
                        ("order", "write the half board and its modules' boards, and the files to order them with"),
                        ("print", "write the case's parts for a 3D printer, each lying as it is printed"),
+                       ("firmware", "write each build's QMK or ZMK source files"),
                        ("render", "draw the pictures of the boards and the case")):
         step = steps.add_parser(name, help=what)
         step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
-        if name in SHARED:
+        if name in (*SHARED, "firmware"):
             step.add_argument("--out", type=Path, default=Path("out"), help="folder to write to")
-        else:
+        if name not in SHARED:
             step.add_argument("--build", help="only this one; all of them when left out")
     args = parser.parse_args(argv)
 
@@ -64,7 +65,10 @@ def main(argv: list[str] | None = None) -> int:
         for build in [args.build] if args.build else keyboard.builds:
             try:
                 design = resolve(keyboard, build, plugins)
-                text, passed = (describe(design), True) if args.step == "resolve" else check(design)
+                if args.step == "firmware":
+                    text, passed = "\n".join(map(str, firmware.files(design, args.out / keyboard.id / build / "firmware"))), True
+                else:
+                    text, passed = (describe(design), True) if args.step == "resolve" else check(design)
                 texts.append(text)
                 failed |= not passed
             except ResolveError as error:

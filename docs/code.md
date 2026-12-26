@@ -9,7 +9,7 @@ How the generator is organised: layers that import in one direction, a keyboard 
 ```
 tuple_kb/
   core/        units, geometry, parts, the design model, the plugin interface, the resolver
-  backends/    kicad, cad, qmk, zmk, spice: one folder per outside tool
+  backends/    kicad, cad, spice: one folder per outside tool
   build/       half board, module boards, case, firmware, parts list, order files
   verify/      the checks, each a function of a design and its outputs
   render/      pictures for the docs
@@ -76,13 +76,14 @@ class Plugin:
     outline: tuple[Point, ...]       # a module's shape, to fit its bay
     carrier: Carrier | None          # a module's own board: outline, parts, wires
     body: Body | None                # what a module adds to its lid and cuts out of it, and the room it takes
-    firmware: Mapping[str, Fragment] # "qmk" and/or "zmk"
+    firmware: Mapping[str, Fragment] # "qmk" and/or "zmk": what it adds there
+    encoder: Encoder | None          # a module's knob
     checks: tuple[Check, ...]        # its own, run with the platform's
 ```
 
 Its page is the `README.md` in its folder.
 
-A field is added in the phase that first uses it. So far a plugin has no `checks`, and its `firmware` is only the names.
+A field is added in the phase that first uses it. So far a plugin has no `checks`.
 
 - **A part** (`core/parts`) holds a component's body, footprint, pins, electrical limits, ratings and ordering names. Boards, case, [checks](checks.md), simulations and parts lists read the same object.
 - **Built-in features use the same interface** as modules. The controller, switch and lighting plugins are what prove it is enough.
@@ -117,9 +118,10 @@ It stops the build, naming the plugins involved, when:
 | step | what it does |
 |---|---|
 | `resolve` | works out the builds and shows what goes where |
-| `check` | runs the [board and case checks and the circuit simulation](checks.md) |
+| `check` | runs the [checks](checks.md): circuit, boards, firmware and case |
 | `order` | writes the KiCad files of the half board and its modules' boards, and for each the archive of Gerber and drill files to order it with |
 | `print` | writes the [case's parts](case.md#printing) as STL and STEP, each lying as it is printed |
+| `firmware` | writes each build's [QMK or ZMK sources](firmware.md) |
 | `render` | draws those boards from both sides, and the case |
 
-`firmware` follows. Outputs go to `out/<keyboard>/<build>/`; what the builds share, the boards and the case, goes to `out/<keyboard>/shared/` and has no `--build`.
+Outputs go to `out/<keyboard>/<build>/`; what the builds share, the boards and the case, goes to `out/<keyboard>/shared/` and has no `--build`.

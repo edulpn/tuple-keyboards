@@ -28,7 +28,7 @@ class TestEveryPlugin:
         assert page.read_text().splitlines()[0].lower() == f"# {plugin.title.lower()}"
 
     def test_names_firmwares_we_have(self, plugin):
-        assert plugin.firmware and plugin.firmware <= {"qmk", "zmk"}
+        assert plugin.firmware and set(plugin.firmware) <= {"qmk", "zmk"}
 
     def test_uses_catalogue_parts(self, plugin):
         catalogue = [p for p in vars(parts).values() if isinstance(p, parts.Part)]

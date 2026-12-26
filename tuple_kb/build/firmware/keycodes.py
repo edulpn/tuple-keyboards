@@ -1,0 +1,64 @@
+"""The names a keymap uses, and what QMK and ZMK call them. None: that firmware has no such thing, so the key does nothing."""
+from collections.abc import Collection, Mapping
+
+NOTHING, BELOW = "xxx", "___"
+_KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
+    **{letter: (letter, letter) for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"},
+    **{digit: (digit, f"N{digit}") for digit in "1234567890"},
+    **{f"F{n}": (f"F{n}", f"F{n}") for n in range(1, 25)},
+    "Esc": ("ESC", "ESC"), "Tab": ("TAB", "TAB"), "Caps": ("CAPS", "CAPS"), "Space": ("SPC", "SPACE"), "Enter": ("ENT", "RET"),
+    "Bksp": ("BSPC", "BSPC"), "Del": ("DEL", "DEL"), "Ins": ("INS", "INS"), "PrtSc": ("PSCR", "PSCRN"),
+    "`": ("GRV", "GRAVE"), "-": ("MINS", "MINUS"), "=": ("EQL", "EQUAL"), "[": ("LBRC", "LBKT"), "]": ("RBRC", "RBKT"),
+    "\\": ("BSLS", "BSLH"), ";": ("SCLN", "SEMI"), "'": ("QUOT", "SQT"), ",": ("COMM", "COMMA"), ".": ("DOT", "DOT"), "/": ("SLSH", "FSLH"),
+    "LShift": ("LSFT", "LSHFT"), "LCtrl": ("LCTL", "LCTRL"), "LAlt": ("LALT", "LALT"), "LGui": ("LGUI", "LGUI"),
+    "RShift": ("RSFT", "RSHFT"), "RCtrl": ("RCTL", "RCTRL"), "RAlt": ("RALT", "RALT"), "RGui": ("RGUI", "RGUI"),
+    "Left": ("LEFT", "LEFT"), "Down": ("DOWN", "DOWN"), "Up": ("UP", "UP"), "Right": ("RGHT", "RIGHT"),
+    "Home": ("HOME", "HOME"), "End": ("END", "END"), "PgUp": ("PGUP", "PG_UP"), "PgDn": ("PGDN", "PG_DN"),
+    "Mute": ("MUTE", "C_MUTE"), "VolUp": ("VOLU", "C_VOL_UP"), "VolDown": ("VOLD", "C_VOL_DN"),
+    "Play": ("MPLY", "C_PP"), "Next": ("MNXT", "C_NEXT"), "Prev": ("MPRV", "C_PREV"),
+    "ScreenUp": ("BRIU", "C_BRI_UP"), "ScreenDown": ("BRID", "C_BRI_DN"),
+}
+_OTHER: Mapping[str, tuple[str | None, str | None]] = {
+    BELOW: ("_______", "&trans"), NOTHING: ("XXXXXXX", "&none"),
+    "Mouse1": ("MS_BTN1", "&mkp LCLK"), "Mouse2": ("MS_BTN2", "&mkp RCLK"), "Mouse3": ("MS_BTN3", "&mkp MCLK"),
+    "Boot": ("QK_BOOT", "&bootloader"),
+    **{f"Bt{n + 1}": (None, f"&bt BT_SEL {n}") for n in range(5)}, "BtClear": (None, "&bt BT_CLR"),     # computers over Bluetooth
+    "Output": (None, "&out OUT_TOG"),                       # keys go to USB or to Bluetooth
+    "Unlock": (None, "&studio_unlock"),                     # lets ZMK Studio change the keymap
+    "RgbOn": ("RM_TOGG", None), "RgbNext": ("RM_NEXT", None), "RgbHue": ("RM_HUEU", None), "RgbSat": ("RM_SATU", None),
+    "RgbUp": ("RM_VALU", None), "RgbDown": ("RM_VALD", None), "RgbFast": ("RM_SPDU", None),
+}
+NAMES = frozenset({*_KEYS, *_OTHER})
+
+
+def qmk(name: str, layers: Collection[str], rgb: bool) -> str:
+    if name.startswith("@"):
+        return f"MO({layer(name[1:], layers)})"
+    if name in _KEYS:
+        return f"KC_{_KEYS[name][0]}"
+    return _OTHER[NOTHING][0] if name.startswith("Rgb") and not rgb else _known(name)[0] or _OTHER[NOTHING][0]
+
+
+def zmk(name: str, layers: Collection[str]) -> str:
+    if name.startswith("@"):
+        return f"&mo {layer(name[1:], layers)}"
+    return f"&kp {_KEYS[name][1]}" if name in _KEYS else _known(name)[1] or _OTHER[NOTHING][1]
+
+
+def zmk_key(name: str) -> str:
+    """For a knob: the key alone."""
+    if name not in _KEYS:
+        raise ValueError(f"a knob can't be turned for {name}: only for keys")
+    return _KEYS[name][1]
+
+
+def layer(name: str, layers: Collection[str]) -> str:
+    if name not in layers:
+        raise ValueError(f"no layer '{name}'; there are {', '.join(layers)}")
+    return f"L_{name.upper()}"
+
+
+def _known(name: str) -> tuple[str | None, str | None]:
+    if name not in _OTHER:
+        raise ValueError(f"no key is called '{name}': see build/firmware/keycodes.py")
+    return _OTHER[name]
