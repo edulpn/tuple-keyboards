@@ -1,0 +1,73 @@
+# Tuple58: parts
+
+[Home](../../README.md) › Keyboards › [Tuple58](README.md) › Parts
+
+For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts them from the design; it also writes a table for each build to upload to a shop's cart. [Ordering](../../docs/ordering.md) says what to look out for.
+
+## Boards
+
+| | `wired` | `wired-rgb` | `wireless` | maker's number | LCSC |
+|---|---|---|---|---|---|
+| half board, 1.6 mm: `tuple58-half-board-gerbers.zip` | 2 | 2 | 2 |  |  |
+| rotary knob with a push button (EC11), its board, 1.6 mm: `knob-ec11-gerbers.zip` | 1 | 1 | 1 |  |  |
+| Azoteq TPS43 trackpad, its board, 1.6 mm: `trackpad-tps43-gerbers.zip` | 1 | 1 | 1 |  |  |
+
+## Half boards
+
+| | `wired` | `wired-rgb` | `wireless` | maker's number | LCSC |
+|---|---|---|---|---|---|
+| MX hotswap socket | 58 | 58 | 58 | CPG151101S11-16 | [C41430893](https://www.lcsc.com/product-detail/C41430893.html) |
+| 1N4148W diode, SOD-123 | 59 | 59 | 59 | 1N4148W | [C81598](https://www.lcsc.com/product-detail/C81598.html) |
+| RP2040 Community Edition board with the bottom row | 2 | 2 |  |  |  |
+| 6 mm push button, through-hole | 2 | 2 | 2 | TS-1002-04326 | [C455089](https://www.lcsc.com/product-detail/C455089.html) |
+| resettable fuse, 0.75 A, 1812 (Bourns MF-MSMF075) | 2 | 2 |  | MF-MSMF075-2 | [C84140](https://www.lcsc.com/product-detail/C84140.html) |
+| USB-C jack, through-hole (GCT USB4085) | 2 | 2 |  | USB4085-GF-A | [C7095263](https://www.lcsc.com/product-detail/C7095263.html) |
+| 470 Ω resistor, 0805 | 4 | 4 |  | 0805W8F4700T5E | [C17710](https://www.lcsc.com/product-detail/C17710.html) |
+| 680 pF ceramic capacitor, C0G, 0805 | 4 | 4 |  | C0805C681J5GACTU | [C2169158](https://www.lcsc.com/product-detail/C2169158.html) |
+| VIK connector: 12-pin 0.5 mm FPC, contacts at the bottom (FPC05012-09200 or Hirose FH12-12S-0.5SH) | 2 | 2 | 2 | FH12-12S-0.5SH(55) | [C88360](https://www.lcsc.com/product-detail/C88360.html) |
+| two wires, soldered into a 2-pin header's holes | 1 | 1 | 1 |  |  |
+| SK6812 MINI-E LED |  | 58 |  | SK6812MINI-E | [C5149201](https://www.lcsc.com/product-detail/C5149201.html) |
+| 100 nF ceramic capacitor, X7R, 0805 |  | 60 |  | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
+| SN74LV1T34 buffer, SOT-23-5 |  | 2 |  | SN74LV1T34DBVR | [C100024](https://www.lcsc.com/product-detail/C100024.html) |
+| 330 Ω resistor, 0805 |  | 2 |  | 0805W8F3300T5E | [C17630](https://www.lcsc.com/product-detail/C17630.html) |
+| nice!nano v2 or SuperMini nRF52840 |  |  | 2 |  |  |
+| JST PH 2-pin socket, through-hole |  |  | 2 | B2B-PH-K-S | [C131337](https://www.lcsc.com/product-detail/C131337.html) |
+| slide switch, 0.3 A, through-hole (C&K JS202011AQN) |  |  | 2 | JS202011AQN | [C221662](https://www.lcsc.com/product-detail/C221662.html) |
+
+## Modules
+
+| | `wired` | `wired-rgb` | `wireless` | maker's number | LCSC |
+|---|---|---|---|---|---|
+| rotary encoder with a push button (Alps EC11E) | 1 | 1 | 1 | EC11E15244G1 | [C370970](https://www.lcsc.com/product-detail/C370970.html) |
+| VIK connector: 12-pin 0.5 mm FPC, contacts at the bottom (FPC05012-09200 or Hirose FH12-12S-0.5SH) | 2 | 2 | 2 | FH12-12S-0.5SH(55) | [C88360](https://www.lcsc.com/product-detail/C88360.html) |
+| two wires, soldered into a 2-pin header's holes | 1 | 1 | 1 |  |  |
+| flat cable, 12 contacts, 0.5 mm apart, on the same side at both ends (type A), 60 mm | 2 | 2 | 2 |  | [C18212923](https://www.lcsc.com/product-detail/C18212923.html) |
+| knob for a 6 mm shaft, 18 mm wide at most | 1 | 1 | 1 |  |  |
+| M2 × 5 pan head screw | 4 | 4 | 4 |  |  |
+| M2 heat-set insert, 3.2 mm wide, 3 mm long | 4 | 4 | 4 |  |  |
+| trackpad, Azoteq TPS43 | 1 | 1 | 1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |
+| 4700 Ω resistor, 0805 | 2 | 2 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | 1 | 1 | 1 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
+
+## Case
+
+| | `wired` | `wired-rgb` | `wireless` | maker's number | LCSC |
+|---|---|---|---|---|---|
+| M3 × 12 countersunk screw | 14 | 14 | 14 |  |  |
+| M3 heat-set insert, 5 mm wide, 4 mm long | 14 | 14 | 14 |  |  |
+| M2 × 6 countersunk screw | 8 | 8 | 8 |  |  |
+| M2 × 5 pan head screw | 8 | 8 | 8 |  |  |
+| M2 heat-set insert, 3.2 mm wide, 3 mm long | 16 | 16 | 16 |  |  |
+| closed-cell foam tape, 3 × 5 mm, sticky on one side, 1.0 m | 2 | 2 | 2 |  |  |
+| rubber foot, stick-on, 8 to 10 mm wide | 8 | 8 | 8 |  |  |
+
+## The rest
+
+| | `wired` | `wired-rgb` | `wireless` | maker's number | LCSC |
+|---|---|---|---|---|---|
+| pin header, 1 × 40, 2.54 mm, its plastic 2.5 mm high | 2 | 2 | 2 | 2.54-1*40P | [C2337](https://www.lcsc.com/product-detail/C2337.html) |
+| MX switch | 58 | 58 | 58 |  |  |
+| USB-C cable with data lines, 2 m at most | 1 | 1 |  |  |  |
+| 1u keycap for MX | 56 | 56 | 56 |  |  |
+| 1.5u keycap for MX | 2 | 2 | 2 |  |  |
+| lithium cell, 3.7 V, 500 mAh, with protection and a JST PH plug, 5.5 × 30 × 35 mm at most (503035) |  |  | 2 |  |  |

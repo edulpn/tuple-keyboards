@@ -60,4 +60,4 @@ def hardware(design: Design) -> list[Item]:
     return [Item("M3 × 12 countersunk screw", frame), Item("M3 heat-set insert, 5 mm wide, 4 mm long", frame),
             Item("M2 × 6 countersunk screw", len(keyboard.case.lid_screws)), Item("M2 × 5 pan head screw", len(keyboard.screws)),
             Item(small, len(keyboard.case.lid_screws) + len(keyboard.screws)),
-            Item(f"closed-cell foam tape, 3 mm thick, 5 mm wide, sticky on one side, {foam(design):.1f} m"), Item("rubber foot, stick-on, 8 to 10 mm wide", 4)]
+            Item(f"closed-cell foam tape, 3 × 5 mm, sticky on one side, {foam(design):.1f} m"), Item("rubber foot, stick-on, 8 to 10 mm wide", 4)]

@@ -1,6 +1,7 @@
 """The parts list against the boards it is for."""
 import csv
 import io
+from pathlib import Path
 
 import pytest
 
@@ -38,6 +39,11 @@ def test_a_cart_has_only_what_a_shop_can_find():
         rows = list(csv.DictReader(io.StringIO(parts_list.cart(design))))
         assert rows and all(row["LCSC Part Number"] or row["Manufacturer Part Number"] for row in rows)
         assert all(int(row["Quantity"]) > 0 for row in rows)
+
+
+def test_the_page_is_up_to_date():
+    page = Path(__file__).parents[1] / "keyboards" / KEYBOARD.id / "parts.md"
+    assert page.read_text() == parts_list.page(list(DESIGNS.values())), "copy it from out/, after: python3 -m tuple_kb parts"
 
 
 def test_one_number_is_one_part():

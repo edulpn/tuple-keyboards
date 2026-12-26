@@ -61,6 +61,10 @@ The [case](../../docs/case.md) tilts each half by 6°.
 | each half, width × depth | 183 × 148 |
 | height without keycaps, outer and inner side | 19 and 37 |
 
+## Building one
+
+[What to order](../../docs/ordering.md), [the parts](parts.md) and the [build guide](../../docs/building.md).
+
 ## The keymap
 
 [`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand.

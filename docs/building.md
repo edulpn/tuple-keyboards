@@ -1,0 +1,136 @@
+# Build guide
+
+[Home](../README.md) › Docs › [Platform design](design.md) › Build guide
+
+From loose parts to a keyboard. [Ordering](ordering.md) has what to get first.
+
+**Nobody has built one yet.** The steps follow from the design and its [checks](checks.md), and will change with the first build.
+
+**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw.
+
+**On this page:** [1 Sort the boards](#1-sort-the-boards) · [2 Small parts](#2-small-parts) · [3 Jumpers](#3-solder-jumpers) · [4 Large parts](#4-large-parts) · [5 Battery](#5-battery-wireless-only) · [6 Measure](#6-measure-before-the-controller) · [7 Controller](#7-controller) · [8 Try it](#8-try-it) · [9 Modules](#9-modules) · [10 Case](#10-case) · [If something doesn't work](#if-something-doesnt-work)
+
+## 1. Sort the boards
+
+Both half boards are the same. Lay them down with the thumb keys towards you:
+
+- **left half (`lhs`):** the controller's place is on the right;
+- **right half (`rhs`):** turned over, so that it is on the left.
+
+Write `L up` and `R up` on the faces you now see. **What faces you is the upper side from here on, and the other one the underside.** Nearly every part can be soldered on the wrong face, so look at those letters each time.
+
+## 2. Small parts
+
+All of these go on the **underside**, on both halves. They have pads on both faces; use only the underside's. Which of them a build has is in its [parts list](../keyboards/tuple58/parts.md).
+
+1. **Diodes:** the stripe on the part goes on the side with the printed stripe.
+2. **Resistors, capacitors, fuse:** either way round. The value is printed beside each place.
+3. **LED buffer** (RGB only): pin 1 at the short printed line.
+4. **LEDs** (RGB only): they lie in their cutouts and shine up through the board. One of its four legs is cut at a slant: that is [ground](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf), and goes to the pad with the printed corner. They don't stand much heat (the same data sheet allows 240 °C for ten seconds), so touch each leg briefly and let the LED cool before the next one.
+5. **Hotswap sockets:** press each one flat on the board before soldering, and give both pads plenty of solder. They take the force of every switch that goes in.
+
+## 3. Solder jumpers
+
+Close them with a drop of solder across the two pads, on either face:
+
+| build | left half | right half |
+|---|---|---|
+| wired, with or without RGB | 5 V | 5 V, RHS |
+| wireless | COL5 | COL5 |
+
+**Never close 5 V on a wireless build:** it puts the battery on lines that aren't made for it. [What each one does](half-board.md#solder-jumpers).
+
+## 4. Large parts
+
+| part | side | note |
+|---|---|---|
+| module connector | upper | pads 0.5 mm apart: flux, little solder, and check for bridges with a magnifier. Do it before the parts around it |
+| USB-C jack (wired) | upper | its mouth at the board's edge. It has to lie flat |
+| slide switch (wireless) | upper | the lever points out at the back |
+| battery socket (wireless) | underside | see the next step |
+| reset button | underside | either way round |
+
+## 5. Battery, wireless only
+
+A battery that is the wrong way round destroys the controller.
+
+1. **The socket** goes on the underside, in the two holes inside the outline printed there. The third hole stays empty.
+2. **The plug:** hold the battery's plug to the socket. Its red wire has to meet the `+` printed on the underside. If it doesn't, lift the two contacts out of the plug with a needle and swap them, one at a time so that they never touch.
+3. Don't plug it in yet.
+
+## 6. Measure before the controller
+
+With the multimeter, at the holes where the controller will be:
+
+| between | has to be |
+|---|---|
+| RAW and GND | no connection |
+| VCC and GND | no connection |
+| RAW and VCC | no connection |
+
+A capacitor can make the meter beep for a moment.
+
+**Wireless:** plug the battery in and slide the switch on. Between RAW and GND there have to be **3.0 to 4.2 V, plus on RAW**. With minus in front of the figure, stop and go back to step 5. Then unplug it again.
+
+**Wired:** connect the halves with the link cable. RAW is joined to the other half's RAW, D1 to the other half's D0, and D0 to its D1 (about 940 Ω, for the two resistors on the way).
+
+## 7. Controller
+
+1. [Test it](controllers.md), and [put the firmware on it](firmware.md#putting-it-on), while it is still loose.
+2. Break the header into two rows of 12, and a short one for the extra pins: five at the end of an RP2040 board, three in the middle of a nice!nano or its clone.
+3. **Left half:** the controller's components face up. **Right half:** they face down. On both, its USB port is at the back.
+4. Put the headers in the board, their plastic on the upper side, and the controller on top. Solder one pin at each end, check that it lies level, then the rest.
+
+The clone's three middle pins are 2 mm away from the nice!nano's. The board has holes for both; use those that line up.
+
+## 8. Try it
+
+Before the case: connect USB, and touch the two pads of each hotswap socket with tweezers. Each has to type its key. On a wired keyboard, connect the link cable first and USB second, and **only one half to USB**.
+
+A key that is dead: look at its diode and its socket. A whole row or column: look at the controller's pin.
+
+## 9. Modules
+
+Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md).
+
+1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top.
+2. **Knob:** solder its two wires between the holes marked `BUTTON` on both boards. Cut the encoder's pins short and tape them over.
+3. **Try it** with the flat cable. Its contacts face the board at both ends: down on the half board, up on the module.
+
+## 10. Case
+
+**Inserts,** with a soldering iron, straight and flush:
+
+| where | insert |
+|---|---|
+| the frame's seven holes, from below | M3 |
+| the plate's four holes, from below | M2 |
+| the frame's four holes round the lid, from above | M2, pushed on down to where the hole narrows, its top 3.6 mm below the frame's |
+| the knob's four posts under its lid | M2 |
+
+**Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, on the three pillars, and under the lid's edge along the keys, 35 mm long where that edge reaches down furthest.
+
+**Together,** each half:
+
+1. Screw the board under the plate with the four M2 × 5 screws.
+2. Push the switches in from above, straight. Each one clicks into the plate and into its socket. Support the socket with a finger from below.
+3. **Wireless:** lay the battery into its place on the tub's floor, lead its wires to the socket and plug it in, with the switch off.
+4. Lower the plate with the board into the tub.
+5. Put the frame on, hold both together and turn them over. Put in the seven M3 screws, first loosely, then crosswise until they are snug.
+6. Screw the knob's board to its lid, or stick the trackpad into its pocket.
+7. Plug the flat cable in, lay the lid in place without pinching it, and put in the four M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
+8. Stick the feet on, put the keycaps and the knob on.
+
+Press the plate at each corner: it has to give a little and come back everywhere.
+
+## If something doesn't work
+
+| what | look at |
+|---|---|
+| no drive after pressing reset twice | the cable, and the reset button's joints |
+| the right half types the left half's keys | the RHS jumper is open |
+| the other half is dead, wired | the 5 V jumpers, the fuse, and whether the link cable has data lines |
+| the last column is dead, wireless | the COL5 jumper is open |
+| the halves don't find each other, wireless | put `settings_reset` on both, then the firmware again ([ZMK's page](https://zmk.dev/docs/troubleshooting/connection-issues)) |
+| the battery doesn't charge | the switch has to be on |
+| the pointer or the knob goes the wrong way | [not proven yet](firmware.md#not-proven-yet): please open an issue |

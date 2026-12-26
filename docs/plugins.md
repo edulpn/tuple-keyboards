@@ -32,6 +32,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | field | what it says |
 |---|---|
 | `firmware` | which of `qmk` and `zmk` it works with, and [what it adds there](firmware.md#how-it-is-made). A controller names exactly one: that is the build's firmware |
+| `items` | what else to buy for it: a cable, screws, a battery |
 | `encoder` | a module's knob: its two signals, and its pulses and detents per turn |
 | `needs.signals` | the signals it uses, from `tuple_kb/core/signals.py`. I2C and SPI lines can be shared, any other belongs to one plugin per half |
 | `needs.fast` | those of its signals that change faster than 10 kHz. Some pins of the nRF52840 can't |
@@ -41,7 +42,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | `needs.features` | what another plugin has to provide, such as `battery` |
 | `needs.button` | whether it has a push button, which takes the bay's matrix position |
 | `provides` | what others can use: pins (a controller's, by hole: see `tuple_kb/core/signals.py`), rails and features (controllers, batteries), the matrix size, the key pitch |
-| `parts` | what it puts on the half board: a place, and a part from `tuple_kb/core/parts.py`. The same place needs the same footprint in every build |
+| `parts` | what it puts on the half board: a place, and a part from [`parts.py`](../tuple_kb/core/parts.py), which also has its order numbers. The same place needs the same footprint in every build |
 | `outline` | a module's shape in mm about its centre, which has to fit its bay |
 | `carrier` | a module's [own board](modules.md#a-modules-own-board), if it has one: outline, parts, wires, prints |
 

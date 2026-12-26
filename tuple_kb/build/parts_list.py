@@ -71,8 +71,11 @@ def cart(design: Design) -> str:
 
 
 def page(designs: Sequence[Design]) -> str:
-    counts = {design.build: count(design) for design in designs}
-    out = []
+    counts, keyboard = {design.build: count(design) for design in designs}, designs[0].keyboard
+    out = [f"# {keyboard.title}: parts", "",
+           f"[Home](../../README.md) › Keyboards › [{keyboard.title}](README.md) › Parts", "",
+           "For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts them from the design; it also writes a "
+           "table for each build to upload to a shop's cart. [Ordering](../../docs/ordering.md) says what to look out for.", ""]
     for section in SECTIONS:
         rows = dict.fromkeys(row for some in counts.values() for row in some if row[0] == section)
         out += [f"## {section}", "", f"| | {' | '.join(f'`{build}`' for build in counts)} | maker's number | LCSC |",
@@ -83,4 +86,4 @@ def page(designs: Sequence[Design]) -> str:
             link = f"[{lcsc}](https://www.lcsc.com/product-detail/{lcsc}.html)" if lcsc else ""
             out.append(f"| {what} | {numbers} | {maker} | {link} |")
         out.append("")
-    return "\n".join(out)
+    return "\n".join(out[:-1]) + "\n"
