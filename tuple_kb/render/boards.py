@@ -1,4 +1,5 @@
 """The boards from both sides, as KiCad draws them."""
+from collections.abc import Sequence
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -8,11 +9,11 @@ from tuple_kb.core.board import Board
 from tuple_kb.core.resolver import Design
 
 
-def pictures(design: Design, folder: Path) -> list[Path]:
+def pictures(designs: Sequence[Design], folder: Path) -> list[Path]:
     folder.mkdir(parents=True, exist_ok=True)
     halves = {"lhs": "F", "rhs": "B"}                           # the face that is up on that half
-    found = _of("half-board", half_board.lay_out(design), halves, folder)
-    for module in module_board.on_boards(design):
+    found = _of("half-board", half_board.lay_out(designs[0]), halves, folder)
+    for module in module_board.on_boards(designs):
         found += _of(module.id, module_board.lay_out(module), {"above": "F", "below": "B"}, folder)
     return found
 

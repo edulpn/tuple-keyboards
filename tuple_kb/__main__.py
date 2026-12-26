@@ -10,8 +10,8 @@ from tuple_kb.core.resolver import Design, ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
 from tuple_kb.render import boards, case
 
-SHARED = {"order": order.files, "print": printed.files,            # what every build of a keyboard has in common
-          "render": lambda design, folder: [*boards.pictures(design, folder), *case.pictures(design, folder)]}
+SHARED = {"order": order.files, "print": printed.files, "parts": parts_list.files,         # one set of files for all builds
+          "render": lambda designs, folder: [*boards.pictures(designs, folder), *case.pictures(designs, folder)]}
 
 
 def describe(design: Design) -> str:
@@ -50,22 +50,17 @@ def main(argv: list[str] | None = None) -> int:
                        ("render", "draw the pictures of the boards and the case")):
         step = steps.add_parser(name, help=what)
         step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
-        if name in (*SHARED, "parts", "firmware"):
+        if name in (*SHARED, "firmware"):
             step.add_argument("--out", type=Path, default=Path("out"), help="folder to write to")
-        if name not in (*SHARED, "parts"):
+        if name not in SHARED:
             step.add_argument("--build", help="only this one; all of them when left out")
     args = parser.parse_args(argv)
 
     plugins, texts, failed = load_plugins(), [], False
-    if args.step in SHARED:                     # one board for every build, so any build's design will do
-        for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
-            design = resolve(keyboard, next(iter(keyboard.builds)), plugins)
-            print(*SHARED[args.step](design, args.out / keyboard.id / "shared"), sep="\n")
-        return 0
-    if args.step == "parts":
+    if args.step in SHARED:
         for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
             designs = [resolve(keyboard, build, plugins) for build in keyboard.builds]
-            print(*parts_list.files(designs, args.out / keyboard.id / "shared"), sep="\n")
+            print(*SHARED[args.step](designs, args.out / keyboard.id / "shared"), sep="\n")
         return 0
     for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
         for build in [args.build] if args.build else keyboard.builds:

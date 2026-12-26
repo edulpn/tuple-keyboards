@@ -17,9 +17,9 @@ from tuple_kb.build.case.ports import tunnels
 from tuple_kb.build.case.tub import tub
 from tuple_kb.core.parts import M2_INSERT, Item
 from tuple_kb.core.resolver import Design
-from tuple_kb.core.solids import XY, Cylinder, Solid
+from tuple_kb.core.solids import XY, XYZ, Cylinder, Solid, Step
 
-__all__ = ["hardware", "inserts", "parts", "screws", "tent"]
+__all__ = ["hardware", "inserts", "parts", "prints", "screws", "tent"]
 
 
 def screws(design: Design) -> list[XY]:
@@ -32,6 +32,14 @@ def screws(design: Design) -> list[XY]:
 def parts(design: Design, side: str) -> dict[str, Solid]:
     at, ports = screws(design), list(tunnels(design).values())
     return {solid.name: solid for solid in (tub(design, at, ports), plate(design, at), frame(design, at, ports), lid(design, side))}
+
+
+def prints(design: Design, side: str) -> dict[str, tuple[Solid, XYZ]]:
+    """What a half's modules need printed besides its lid, each in its place, and its side that is up in the printer."""
+    flip = -1 if side == "rhs" else 1
+    return {f"{module.id}-{name}": (Solid(name, tuple(Step(step.do, tuple(in_bay(design, side, shape) for shape in step.shapes))
+                                                      for step in part.steps), tent(design)), (part.up[0], flip * part.up[1], part.up[2]))
+            for module in design.halves[side].modules.values() if module.body for name, part in module.body.prints.items()}
 
 
 def inserts(design: Design, side: str) -> dict[str, list[Cylinder]]:

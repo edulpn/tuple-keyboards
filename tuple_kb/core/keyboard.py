@@ -59,6 +59,7 @@ class Build:
     link: str
     lighting: str | None = None
     power: str | None = None
+    modules: Mapping[str, Mapping[str, str]] = field(default_factory=dict)     # side: bay: plugin
 
 
 @dataclass(frozen=True)
@@ -98,4 +99,3 @@ class Keyboard:
     case: Case
     builds: Mapping[str, Build]
     layers: tuple[Layer, ...]               # the default keymap, from the one that is always on
-    modules: Mapping[str, Mapping[str, str]] = field(default_factory=dict)     # side: bay: plugin

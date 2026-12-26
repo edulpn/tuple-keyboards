@@ -18,7 +18,7 @@ CARRIES = schematic.MODULE["module-connector"]     # the half's connector: the s
 
 
 def checks(design: Design) -> Iterator[Check]:
-    for module in on_boards(design):
+    for module in on_boards([design]):
         for found in of(module, lay_out(module)):
             yield Check(f"{module.id}: {found.what}", found.ok, found.found)
 

@@ -102,7 +102,7 @@ def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> De
         pins = _pins(on_side, controller)
         rails = _rails(on_side, controller, len(keyboard.keys))
         parts = {place: part for p in on_side for place, part in p.parts.items()}
-        modules = {bay: plugins[name] for bay, name in keyboard.modules.get(side, {}).items()}
+        modules = {bay: plugins[name] for bay, name in keyboard.builds[build].modules.get(side, {}).items()}
         jumpers = _jumpers(side, on_side, controller, pins)
         halves[side] = Half(on_side, *map(MappingProxyType, (pins, rails, parts, modules, jumpers)))
         found = (*_pin_problems(on_side, controller), *_part_problems(on_side), *_address_problems(on_side),
@@ -135,15 +135,21 @@ def _slots(keyboard: Keyboard, build: Build) -> Iterator[tuple[Kind, str]]:
         yield Kind.POWER, build.power
 
 
+def _modules(keyboard: Keyboard) -> Iterable[tuple[str, str, str]]:
+    """Side, bay and plugin of every build's modules, each once."""
+    return dict.fromkeys((side, bay, module) for b in keyboard.builds.values() for side, bays in b.modules.items()
+                         for bay, module in bays.items())
+
+
 def _unknown(keyboard: Keyboard, plugins: Mapping[str, Plugin]) -> Iterator[Problem]:
     wanted = [slot for b in keyboard.builds.values() for slot in _slots(keyboard, b)]
-    for side, bays in keyboard.modules.items():
+    for side in dict.fromkeys(side for b in keyboard.builds.values() for side in b.modules):
         if side not in SIDES:
             yield Problem(Rule.UNKNOWN, f"modules on '{side}'; the sides are {_names(SIDES)}")
-        for bay, module in bays.items():
-            wanted.append((Kind.MODULE, module))
-            if bay not in keyboard.bays:
-                yield Problem(Rule.UNKNOWN, f"{side}: {module} is in bay '{bay}'; the bays are {_names(keyboard.bays)}")
+    for side, bay, module in _modules(keyboard):
+        wanted.append((Kind.MODULE, module))
+        if bay not in keyboard.bays:
+            yield Problem(Rule.UNKNOWN, f"{side}: {module} is in bay '{bay}'; the bays are {_names(keyboard.bays)}")
     for kind, name in dict.fromkeys(wanted):
         if name not in plugins:
             yield Problem(Rule.UNKNOWN, f"there is no {kind} plugin '{name}'")
@@ -152,7 +158,7 @@ def _unknown(keyboard: Keyboard, plugins: Mapping[str, Plugin]) -> Iterator[Prob
 
 
 def _fitted(keyboard: Keyboard, build: Build, side: str, plugins: Mapping[str, Plugin]) -> tuple[Plugin, ...]:
-    names = [name for _, name in _slots(keyboard, build)] + list(keyboard.modules.get(side, {}).values())
+    names = [name for _, name in _slots(keyboard, build)] + list(build.modules.get(side, {}).values())
     return tuple(plugins[name] for name in names)
 
 
@@ -302,10 +308,9 @@ def _matrix_problems(keyboard: Keyboard, matrix: tuple[int, int], plugins: Mappi
             yield Problem(Rule.MATRIX, f"{names[0]} is at row {row}, column {col}, outside the {rows} x {cols} matrix")
         if len(names) > 1:
             yield Problem(Rule.MATRIX, f"{' and '.join(names)} share row {row}, column {col}")
-    for side, bays in keyboard.modules.items():
-        for name, module in bays.items():
-            if plugins[module].needs.button and not keyboard.bays[name].button:
-                yield Problem(Rule.MATRIX, f"{side}: {module} has a button, and bay '{name}' has no matrix position for it")
+    for side, name, module in _modules(keyboard):
+        if plugins[module].needs.button and not keyboard.bays[name].button:
+            yield Problem(Rule.MATRIX, f"{side}: {module} has a button, and bay '{name}' has no matrix position for it")
 
 
 def _firmware(controller: Plugin) -> str:

@@ -118,6 +118,9 @@ BODY = Body(
     fills=(Turned(_SPHERE, AT), *(_bar(BEARING, BALL, FOOT, turn) for turn in THIRDS),
            Prism(rectangle((8.6, 13.65), at=(BALL_X, 1.175)), _BOARD, MIDDLE + SEAT),                  # the lens
            *(Cylinder(at, 1.9, _BOARD - 3.2, _BOARD - 1.6) for at in CARRIER.screws)),                  # the screws' heads
+    # out of the half board's connector to the right, down through the opening, and under the board to the left and back again
+    cable=(Prism(box(-12.9, -3.25, -10.8, 3.25), -11.0, -10.0), Prism(box(-11.2, -3.25, -10.0, 3.25), -15.2, -11.0),
+           Prism(box(-31.0, -3.25, -10.3, 3.25), -19.0, -15.2)),
     prints={
         "bearing": _bearing(_DISH_TOP, DISH, 0.4),
         "bearing-for-2mm-ball": _bearing(BALL + 0.6, BEAD + 0.05, 2 * BEAD - 0.6),

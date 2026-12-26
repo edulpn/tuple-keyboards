@@ -117,10 +117,11 @@ KEYBOARD = Keyboard(
     ),
     bays={"inner": Bay(BAY, button=(4, 1), opening=OPENING)},
     builds={
-        "wired": Build(controller="rp2040-ce", link="usb-c"),
-        "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e"),
-        "wireless": Build(controller="nice-nano", link="ble", power="lipo-500"),
+        f"{name}{suffix}": Build(**parts, modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": module}})
+        for suffix, module in (("", "trackpad-tps43"), ("-trackball", "trackball-34"))
+        for name, parts in (("wired", dict(controller="rp2040-ce", link="usb-c")),
+                            ("wired-rgb", dict(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e")),
+                            ("wireless", dict(controller="nice-nano", link="ble", power="lipo-500")))
     },
     layers=LAYERS,
-    modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}},
 )
