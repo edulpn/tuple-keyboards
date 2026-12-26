@@ -3,6 +3,7 @@ import csv
 import io
 from collections import Counter
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from tuple_kb.build.case import hardware
@@ -47,6 +48,32 @@ def part_of(parts: Mapping[str, Part], ref: str) -> Part | None:
     return parts.get(ref) or parts.get(ref.rsplit("-", 1)[0])
 
 
+def _modules(design: Design) -> tuple[str, ...]:
+    return tuple(f"{side} {module.id}" for side, half in design.halves.items() for module in half.modules.values())
+
+
+def _instead(designs: Sequence[Design], same: Sequence[Design]) -> list[str]:
+    """What these builds need more and less than those that differ from them in their modules only."""
+    changes = []
+    for design in designs:
+        build = design.keyboard.builds[design.build]
+        like = next(one for one in same if replace(design.keyboard.builds[one.build], modules=build.modules) == build)
+        more, less = count(design), count(like)
+        changes.append({row: more[row] - less[row] for row in (*more, *less) if more[row] != less[row]})
+    if any(change != changes[0] for change in changes):
+        raise ValueError(f"the builds {', '.join(design.build for design in designs)} don't all change the same parts")
+    builds = [f"`{design.build}`" for design in designs]
+    out = [f"## {', '.join(builds[:-1])} and {builds[-1]}" if len(builds) > 1 else f"## {builds[0]}", "",
+           "As above, with these more or fewer:", "", "| | | maker's number | LCSC |", "|---|---|---|---|"]
+    for (_, what, maker, lcsc), n in sorted(changes[0].items(), key=lambda change: change[1] < 0):
+        out.append(f"| {what} | {n:+d} | {maker} | {_link(lcsc)} |".replace("| -", "| −"))
+    return [*out, ""]
+
+
+def _link(lcsc: str) -> str:
+    return f"[{lcsc}](https://www.lcsc.com/product-detail/{lcsc}.html)" if lcsc else ""
+
+
 def _row(section: str, thing: Part | Item) -> Row:
     return section, thing.title if isinstance(thing, Part) else thing.what, thing.maker, thing.lcsc
 
@@ -71,7 +98,10 @@ def cart(design: Design) -> str:
 
 
 def page(designs: Sequence[Design]) -> str:
-    counts, keyboard = {design.build: count(design) for design in designs}, designs[0].keyboard
+    """The builds with the first one's modules side by side, and after that what is different with other modules."""
+    keyboard = designs[0].keyboard
+    same = [design for design in designs if _modules(design) == _modules(designs[0])]
+    counts = {design.build: count(design) for design in same}
     out = [f"# {keyboard.title}: parts", "",
            f"[Home](../../README.md) › Keyboards › [{keyboard.title}](README.md) › Parts", "",
            "For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts them from the design; it also writes a "
@@ -83,7 +113,12 @@ def page(designs: Sequence[Design]) -> str:
         for row in rows:
             _, what, maker, lcsc = row
             numbers = " | ".join(str(some[row] or "") for some in counts.values())
-            link = f"[{lcsc}](https://www.lcsc.com/product-detail/{lcsc}.html)" if lcsc else ""
-            out.append(f"| {what} | {numbers} | {maker} | {link} |")
+            out.append(f"| {what} | {numbers} | {maker} | {_link(lcsc)} |")
         out.append("")
+    others: dict[tuple, list[Design]] = {}
+    for design in designs:
+        if design not in same:
+            others.setdefault(_modules(design), []).append(design)
+    for some in others.values():
+        out += _instead(some, same)
     return "\n".join(out[:-1]) + "\n"

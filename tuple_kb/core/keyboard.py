@@ -2,7 +2,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from tuple_kb.core.board import Text, Wire
+from tuple_kb.core.board import Hole, Text, Wire
 from tuple_kb.core.firmware import Layer
 
 SIDES = ("lhs", "rhs")
@@ -50,6 +50,7 @@ class Exit:
 class Bay:
     box: Box
     button: tuple[int, int] | None = None       # matrix position of its module's push button
+    opening: Hole | None = None                 # through the half board, for modules that reach down past it
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,7 @@ class Build:
     link: str
     lighting: str | None = None
     power: str | None = None
+    modules: Mapping[str, Mapping[str, str]] = field(default_factory=dict)     # side: bay: plugin
 
 
 @dataclass(frozen=True)
@@ -97,4 +99,3 @@ class Keyboard:
     case: Case
     builds: Mapping[str, Build]
     layers: tuple[Layer, ...]               # the default keymap, from the one that is always on
-    modules: Mapping[str, Mapping[str, str]] = field(default_factory=dict)     # side: bay: plugin

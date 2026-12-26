@@ -1,7 +1,7 @@
 """Tuple58: the Lily58 key layout (by kata0510, MIT; see NOTICE.md) with a module bay on each half."""
 from keyboards.tuple58.keymap import LAYERS
 from keyboards.tuple58.wires import WIRES
-from tuple_kb.core.board import Text
+from tuple_kb.core.board import Hole, Text
 from tuple_kb.core.keyboard import Bay, Box, Build, Case, Exit, Key, Keyboard, LidScrew, Place
 
 STAGGER = (0.0, 0.0, 0.25, 0.375, 0.25, 0.125)          # pinky, pinky, ring, middle, index, inner
@@ -18,6 +18,9 @@ KEYS = tuple(Key(x=c, y=STAGGER[c] - r, row=r, col=c) for c in range(6) for r in
 # thumb key; the controller is 2 mm behind it, on the same centre line.
 BAY = Box(105.8, -53.2, 152.8, -9.2)
 CONTROLLER = Box(120.15, -7.2, 138.45, 26.3)
+# through the board under the bay, for a module that is deeper than the room above it, like the trackball. The plate, with the board, can
+# move by 0.6 mm to any side
+OPENING = Hole((132.2, -31.2), (28.4, 28.8), corner=8.0)
 
 # mm. The strip on the controller's left has the battery's parts at the back and the LED buffer near D8. The one on its
 # right has the link, with the jack's mouth at the edge that faces the other half.
@@ -48,13 +51,11 @@ OUTLINE = (Box(95.0, -55.0, 152.8, 26.8),)
 
 
 # rows go round the controller's right side, the first one outermost; columns come up below their pins. The upper three first
-# go down, clear of the nRF52840's antenna; the next three go up, over the module connector
+# go down, clear of the nRF52840's antenna; the next three go up, over the bay's opening. The rest go round it, in `wires`
 EXITS = {
-    "row0": Exit("D21", 140.9, 106.5, -10.8), "row1": Exit("D18", 140.25, 105.3, -23.6), "row2": Exit("D15", 139.6),
-    "row3": Exit("D16", 138.3, 105.3, -51.7),
+    "row0": Exit("D21", 140.9, 106.5, -10.8), "row1": Exit("D18", 140.25, 105.3, -14.48),
     "col0": Exit("D14", 138.95, 105.9, -11.45), "col1": Exit("D9", 121.68, 105.3, -12.1),
-    "col2": Exit("B1", 124.22, 105.78, -24.25), "col3": Exit("B2", 126.76, 106.26, -24.9),
-    "col4": Exit("B3", 129.3), "col5": Exit("B4", 131.84, 105.9, -52.4),
+    "col2": Exit("B1", 124.22, 105.78, -15.11), "col3": Exit("B2", 126.76, 106.26, -15.74),
 }
 
 # M2 screws into the plate, which ends at the bay. The outer columns have no room for one
@@ -68,8 +69,8 @@ def _both(text: str, x: float, y: float, size: float = 1.0, turn: float = 0.0) -
 
 
 TEXTS = (
-    Text("(tuple)", (146.0, -34.0), "F", 4.5, 90, bare=True),
-    Text("(tuple)", (146.0, -34.0), "B", 4.5, 90, bare=True),
+    Text("(tuple)", (150.1, -34.0), "F", 2.6, 90, bare=True),
+    Text("(tuple)", (150.1, -34.0), "B", 2.6, 90, bare=True),
     # each beside its part, and clearly nearer to it than to any other: a check compares them
     *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.6), *_both("COL5", 116.6, 11.4),
     *_both("680p", 143.4, 19.9), *_both("470", 143.4, 16.25), *_both("470", 143.4, 12.3), *_both("680p", 143.1, 8.45),
@@ -114,12 +115,13 @@ KEYBOARD = Keyboard(
         pillars=((107.0, -20.0), (147.0, -46.0), (145.9, 2.7)),
         battery=(127.0, -31.2),
     ),
-    bays={"inner": Bay(BAY, button=(4, 1))},
+    bays={"inner": Bay(BAY, button=(4, 1), opening=OPENING)},
     builds={
-        "wired": Build(controller="rp2040-ce", link="usb-c"),
-        "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e"),
-        "wireless": Build(controller="nice-nano", link="ble", power="lipo-500"),
+        f"{name}{suffix}": Build(**parts, modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": module}})
+        for suffix, module in (("", "trackpad-tps43"), ("-trackball", "trackball-34"))
+        for name, parts in (("wired", dict(controller="rp2040-ce", link="usb-c")),
+                            ("wired-rgb", dict(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e")),
+                            ("wireless", dict(controller="nice-nano", link="ble", power="lipo-500")))
     },
     layers=LAYERS,
-    modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}},
 )

@@ -3,6 +3,7 @@ talks to the computer."""
 from collections.abc import Iterable, Mapping
 
 from tuple_kb.build.firmware import common, keycodes
+from tuple_kb.core.firmware import Zmk
 from tuple_kb.core.resolver import Design
 
 REVISION = "603bc3c75759ae59ead26d7e772f91157833a2e8"       # ZMK's main on 2026-12-26: Zephyr 4.1
@@ -18,11 +19,12 @@ def sources(design: Design) -> dict[str, str]:
     shield, sides = f"boards/shields/{name}", list(design.halves)
     adds = {side: [(plugin, plugin.firmware["zmk"]) for plugin in half.plugins] for side, half in design.halves.items()}
     every = {plugin.id: added for some in adds.values() for plugin, added in some}
-    pointers = {side: added.pointer for side, some in adds.items() for _, added in some if added.pointer}
+    pointers = {side: added for side, some in adds.items() for _, added in some if added.pointer}
     config = {key: value for added in every.values() for key, value in added.config.items()}
     main = {key: value for added in every.values() for key, value in added.main.items()}
     knob = {"CONFIG_EC11": "y", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD": "y"}
-    own = {side: (main if side == CENTRAL else {}) | (knob if side in common.encoders(design) else {}) for side in sides}
+    own = {side: (main if side == CENTRAL else {}) | (knob if side in common.encoders(design) else {})
+           | {key: value for _, added in adds[side] for key, value in added.own.items()} for side in sides}
     return {
         "zephyr/module.yml": f"# {NOTE}\nname: {name}\nbuild:\n  settings:\n    board_root: .\n",
         "build.yaml": _build(name, sides),
@@ -122,7 +124,16 @@ def _layout(design: Design) -> str:
 '''
 
 
-def _shared(design: Design, added: str, pointers: dict[str, str]) -> str:
+def _words(design: Design, side: str) -> dict[str, str]:
+    out = common.words(design, side, pin)
+    for signal, use in design.halves[side].pins.items():
+        port, number = use.chip.removeprefix("P").split(".")
+        name = signal.value.replace("-", "_")
+        out |= {f"{name}_port": port, f"{name}_number": str(int(number))}
+    return out
+
+
+def _shared(design: Design, added: str, pointers: Mapping[str, Zmk]) -> str:
     rows, columns = design.matrix
     where = [f"RC({p.row},{p.col + (columns if p.side == 'rhs' else 0)})" for p in common.positions(design)]
     out = f'''// {NOTE}
@@ -197,11 +208,13 @@ def _shared(design: Design, added: str, pointers: dict[str, str]) -> str:
     return out + added
 
 
-def _half(design: Design, side: str, adds: list, pointers: dict[str, str]) -> str:
+def _half(design: Design, side: str, adds: list, pointers: Mapping[str, Zmk]) -> str:
     half = design.halves[side]
-    words = common.words(half, side, pin)
-    includes = sorted({include for _, added in adds for include in added.includes})
-    out = f"// {NOTE}\n" + "".join(f"#include <{include}>\n" for include in includes)
+    words = _words(design, side)
+    includes = {include for _, added in adds for include in added.includes}
+    if side == CENTRAL and any(pointer.listens for pointer in pointers.values()):
+        includes |= {"dt-bindings/zmk/input_transform.h", "input/processors.dtsi"}
+    out = f"// {NOTE}\n" + "".join(f"#include <{include}>\n" for include in sorted(includes))
     out += f'''#include "{design.keyboard.id}.dtsi"
 
 &kscan {{
@@ -229,12 +242,16 @@ def _half(design: Design, side: str, adds: list, pointers: dict[str, str]) -> st
         if side == "rhs" and common.is_module(plugin, half):
             out += common.filled(added.turned, words)
     if side == CENTRAL:
-        for other, node in pointers.items():
-            out += (f"\n&listener_{other} {{\n    status = \"okay\";\n}};\n" if other != CENTRAL else
-                    f'\n/ {{\n    listener_{other}: listener_{other} {{\n        compatible = "zmk,input-listener";\n'
-                    f"        device = <&{node}>;\n    }};\n}};\n")
+        for other, pointer in pointers.items():
+            if other == CENTRAL:
+                out += (f'\n/ {{\n    listener_{other}: listener_{other} {{\n        compatible = "zmk,input-listener";\n'
+                        f"        device = <&{pointer.pointer}>;\n    }};\n}};\n")
+            does = common.filled(pointer.listens, words)
+            if does or other != CENTRAL:
+                out += f'\n&listener_{other} {{\n    status = "okay";\n{does.removeprefix(chr(10))}}};\n'
+            out += common.filled(pointer.listener, words)
     elif side in pointers:
-        out += f"\n&pointer_{side} {{\n    device = <&{pointers[side]}>;\n}};\n"
+        out += f"\n&pointer_{side} {{\n    device = <&{pointers[side].pointer}>;\n}};\n"
     return out
 
 
@@ -243,7 +260,7 @@ def _pins(pins: list[str], flags: str) -> str:
 
 
 def _keymap(design: Design) -> str:
-    layers, knobs = design.keyboard.layers, common.encoders(design)
+    layers, knobs = common.layers(design), common.encoders(design)
     known = [layer.name for layer in layers]
     out = f"// {NOTE}\n#include <behaviors.dtsi>\n"
     out += "".join(f"#include <dt-bindings/zmk/{name}.h>\n" for name in ("bt", "keys", "outputs", "pointing"))

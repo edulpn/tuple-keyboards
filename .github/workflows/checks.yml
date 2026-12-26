@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [wired, wired-rgb, wireless]
+        build: [wired, wired-rgb, wireless, wired-trackball, wired-rgb-trackball, wireless-trackball]
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -122,6 +122,7 @@ jobs:
           mkdir -p files
           for module in "$PWD"/sources/*/*/firmware; do
             [ -d "$module/zephyr" ] || continue
+            build=$(basename "$(dirname "$module")" | tr - _)
             work=$(mktemp -d); cp -r "$module/config" "$work/config"; cd "$work"
             west init -l config
             west update --fetch-opt=--filter=tree:0
@@ -132,7 +133,7 @@ jobs:
               case $shield in *_lhs) set -- -DSNIPPET=studio-rpc-usb-uart -DCONFIG_ZMK_STUDIO=y;; esac
               west build -s zmk/app -d "build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$work/config" \
                 -DZMK_EXTRA_MODULES="$module" "$@"
-              cp "build/$shield/zephyr/zmk.uf2" "$OLDPWD/files/$shield.uf2"
+              cp "build/$shield/zephyr/zmk.uf2" "$OLDPWD/files/${shield%_*}_${build}_${shield##*_}.uf2"
             done
             cd "$OLDPWD"
           done

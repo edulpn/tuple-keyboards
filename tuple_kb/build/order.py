@@ -1,5 +1,6 @@
 """What a board maker needs: one archive of Gerber and drill files per board, the same bytes every time."""
 import re
+from collections.abc import Sequence
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -13,11 +14,11 @@ DATED = re.compile(r"^(%TF\.CreationDate|; #@! TF\.CreationDate|; DRILL file|G04
 LONG_AGO = (2000, 1, 1, 0, 0, 0)
 
 
-def files(design: Design, folder: Path) -> list[Path]:
+def files(designs: Sequence[Design], folder: Path) -> list[Path]:
     """For the half board and for each module's board: its KiCad file and the archive to order it with."""
     folder.mkdir(parents=True, exist_ok=True)
-    boards = {f"{design.keyboard.id}-half-board": half_board.lay_out(design)}
-    boards |= {module.id: module_board.lay_out(module) for module in module_board.on_boards(design)}
+    boards = {f"{designs[0].keyboard.id}-half-board": half_board.lay_out(designs[0])}      # the same for all
+    boards |= {module.id: module_board.lay_out(module) for module in module_board.on_boards(designs)}
     return [file for name, laid_out in boards.items() for file in _for_one(name, laid_out, folder)]
 
 

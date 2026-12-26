@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from shapely.geometry import Point, Polygon, box
 
 XY = tuple[float, float]
+XYZ = tuple[float, float, float]
 
 
 @dataclass(frozen=True)
@@ -40,7 +41,26 @@ class Tunnel:
     corner: float = 1.0
 
 
-Shape = Prism | Cylinder | Tunnel
+@dataclass(frozen=True)
+class Turned:
+    """A flat shape turned about an axis: its x is the distance from that axis, its y the height along it, from `at`."""
+    shape: Polygon
+    at: XYZ = (0.0, 0.0, 0.0)
+    axis: XYZ = (0.0, 0.0, 1.0)
+    arc: XY = (0.0, 360.0)              # degrees, from x towards y: only this part of the turn, about an upright axis
+
+
+@dataclass(frozen=True)
+class Bar:
+    """A flat shape drawn out along a leaning axis, between two distances from `at`. Its x is level, and its y as upright as can be."""
+    shape: Polygon
+    start: float
+    stop: float
+    at: XYZ
+    axis: XYZ
+
+
+Shape = Prism | Cylinder | Tunnel | Turned | Bar
 
 
 @dataclass(frozen=True)

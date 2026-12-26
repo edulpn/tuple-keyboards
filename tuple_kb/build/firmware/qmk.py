@@ -38,7 +38,7 @@ class _Parts:
         self.code = ""
         seen = set()
         for side, half in design.halves.items():
-            words = common.words(half, side, str)
+            words = common.words(design, side, str)
             for plugin in half.plugins:
                 adds = plugin.firmware["qmk"]
                 _merge(self.keyboard, common.filled(adds.keyboard, words))
@@ -114,7 +114,7 @@ def _setup(by_side: Mapping[str, str]) -> str:
 
 
 def _keymap(design: Design, rgb: bool) -> str:
-    layers = design.keyboard.layers
+    layers = common.layers(design)
     known = [layer.name for layer in layers]
     out = f"// {NOTE}\n#include QMK_KEYBOARD_H\n\nenum layers {{ {', '.join(keycodes.layer(name, known) for name in known)} }};\n\n"
     out += "const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {\n"

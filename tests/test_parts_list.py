@@ -48,6 +48,11 @@ def test_the_page_is_up_to_date():
     assert page.read_text() == parts_list.page(list(DESIGNS.values())), "copy it from out/, after: python3 -m tuple_kb parts"
 
 
+def test_builds_with_another_module_say_only_what_is_different():
+    instead = parts_list.page(list(DESIGNS.values())).split("## `wired-trackball`")[1]
+    assert "| 34 mm ball" in instead and "| +1 |" in instead and "| −1 |" in instead and "MX switch" not in instead
+
+
 def test_one_number_is_one_part():
     numbers = {}
     for design in DESIGNS.values():

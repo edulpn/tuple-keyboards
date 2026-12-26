@@ -39,7 +39,7 @@ Every opening crosses the line where tub and frame meet, so neither part has a r
 | tub | its floor | none |
 | plate, frame, lid | their upper face | none |
 
-`python3 -m tuple_kb print` writes them the way they lie, as STL and STEP. The rhs's parts are mirror images of the lhs's, except that each lid is made for the module on its side.
+`python3 -m tuple_kb print` writes them the way they lie, as STL and STEP. The rhs's parts are mirror images of the lhs's, except that each lid is made for the module on its side. The [trackball](../plugins/modules/trackball_34/README.md#printed-parts) has a few parts of its own.
 
 **Round the lid's screws** the lid has tabs whose edge slopes by 45° all the way down to a line. They lie in grooves of the same shape in the frame, so the frame's inserts, which sit below the grooves, are printed without anything hanging in the air.
 

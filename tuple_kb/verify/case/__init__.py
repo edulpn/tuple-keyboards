@@ -29,10 +29,13 @@ def checks(design: Design) -> Iterator[Check]:
     solids = {side: case.parts(design, side) for side in design.halves}
     lids = {f"{side} lid": solids[side]["lid"] for side in solids}
     built = dict(zip([*solids["lhs"], *lids], cad.build_all([*solids["lhs"].values(), *lids.values()]), strict=True))
+    prints = [case.prints(design, side) for side in design.halves]
     bodies = [{name: built[name] for name in solids["lhs"]} | {"lid": built[f"{side} lid"]} for side in solids]
     inserts, inside = ([of(design, side) for side in solids] for of in (case.inserts, contents.of))
     for found in cad.side_by_side(_one_side, bodies, inserts, inside, [case.tent(design)] * len(solids), solids):
         yield from found
+    for side, some in zip(design.halves, prints, strict=True):
+        yield from printed({name: cad.stood(cad.build(solid), up) for name, (solid, up) in some.items()}, None, side) if some else ()
 
 
 def _one_side(bodies: Bodies, inserts: Inserts, inside: list[Solid], tent: Tent, side: str) -> list[Check]:
@@ -41,12 +44,12 @@ def _one_side(bodies: Bodies, inserts: Inserts, inside: list[Solid], tent: Tent,
             *fits(bodies, {solid.name: cad.gather(solid) for solid in inside}, side)]
 
 
-def printed(bodies: Bodies, tent: Tent, side: str) -> Iterator[Check]:
-    """The tub stands on its floor, the other parts lie on their upper face."""
+def printed(bodies: Bodies, tent: Tent | None, side: str) -> Iterator[Check]:
+    """The tub stands on its floor, the other parts lie on their upper face. Without a tent they lie as they are."""
     broken = [name for name, body in bodies.items() if not (body.isValid() and len(body.Solids()) == 1)]
     yield _none(f"{side}: each part is one whole piece", broken, ", ".join(bodies))
     for name, body in bodies.items():
-        standing = cad.on_desk(body, tent) if name == "tub" else cad.upside_down(body)
+        standing = body if tent is None else cad.on_desk(body, tent) if name == "tub" else cad.upside_down(body)
         over = [f"{area:.1f} mm2 at {', '.join(f'{v:.1f}' for v in at)}"
                 for area, reach, at in cad.overhangs(standing, STEEPEST) if reach > REACH]
         yield _none(f"{side}: {name} prints without supports", over, f"nothing reaches more than {REACH:g} mm past the layer before")
@@ -74,6 +77,7 @@ def fits(bodies: Bodies, inside: Bodies, side: str) -> Iterator[Check]:
     hangs = {name: body for name, body in {**bodies, **inside}.items() if name in HANGS}
     fixed = {name: body for name, body in {**bodies, **inside}.items() if name not in hangs}
     yield _apart(f"{side}: nothing overlaps", combinations({**fixed, **hangs}.items(), 2))
+    fixed.pop("cable", None)                                    # one below the board gives way to it
     for way, by in WAYS.items():
         moved = {name: cad.moved(body, *by) for name, body in hangs.items()}
         yield _apart(f"{side}: the plate is free to move {way} by {max(map(abs, by)):.2f} mm", _pairs(moved, fixed))

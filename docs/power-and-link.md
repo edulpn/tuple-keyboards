@@ -41,4 +41,4 @@ For wireless builds only.
 | 500 mAh | 31 days | 62 days |
 | 1000 mAh | 58 days | 110 days |
 
-The trackpad column takes 2.23 mA while tracking and 23 µA in low power, from [Azoteq's datasheet](https://www.azoteq.com/images/stories/pdf/proxsense_i2c_trackpad_datasheet.pdf), which measured them on the larger TPS65. If the trackpad never entered low power, 500 mAh would last about 8 days, so that is measured on a real one ([risk 3](roadmap.md#risks-to-settle-first)).
+The trackpad column takes 2.23 mA while tracking and 23 µA in low power, from [Azoteq's datasheet](https://www.azoteq.com/images/stories/pdf/proxsense_i2c_trackpad_datasheet.pdf), which measured them on the larger TPS65. If the trackpad never entered low power, 500 mAh would last about 8 days, so that is measured on a real one ([risk 3](roadmap.md#risks-to-settle-first)). The [trackball's](../plugins/modules/trackball_34/README.md) sensor draws 0.6 mA while the ball moves, about a quarter as much.

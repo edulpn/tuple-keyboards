@@ -94,7 +94,7 @@ report_mouse_t pointing_device_task_kb(report_mouse_t report) {
             turned={"AZOTEQ_IQS5XX_ROTATION_180": ""},          # the pointer and the scrolling; QMK's own rotation leaves out the latter
         ),
         "zmk": Zmk(
-            {"CONFIG_ZMK_POINTING": "y", "CONFIG_I2C": "y"}, main={"CONFIG_ZMK_POINTING_SMOOTH_SCROLLING": "y"},
+            {"CONFIG_ZMK_POINTING": "y", "CONFIG_I2C": "y"},
             half="""
 &pro_micro_i2c {
     status = "okay";
@@ -117,6 +117,11 @@ report_mouse_t pointing_device_task_kb(report_mouse_t report) {
     flip-x;
     flip-y;
 };
+""",
+            # The driver scrolls by one notch per 32 counts, 0.7 mm: here it takes 2 mm. ZMK's smooth scrolling isn't on, as at this
+            # commit it is too fast on a computer that doesn't ask for it
+            listens="""
+    input-processors = <&zip_scroll_scaler 1 3>;
 """,
             includes=("zephyr/dt-bindings/i2c/i2c.h",),
             pointer="trackpad",

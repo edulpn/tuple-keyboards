@@ -160,7 +160,7 @@ def test_a_solder_jumper_gets_no_paste(tmp_path):
 
 
 def test_the_order_files_repeat(tmp_path):
-    archives = [order.files(design("wired"), tmp_path / n)[1] for n in "ab"]
+    archives = [order.files([design("wired")], tmp_path / n)[1] for n in "ab"]
     first, second = (sha256(archive.read_bytes()).hexdigest() for archive in archives)      # a diff of them would take minutes
     assert first == second
     names = ZipFile(archives[0]).namelist()

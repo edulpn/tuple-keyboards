@@ -7,7 +7,7 @@ from tuple_kb.core.carrier import Carrier
 from tuple_kb.core.firmware import Encoder, Fragment
 from tuple_kb.core.parts import Item, Part
 from tuple_kb.core.signals import Signal
-from tuple_kb.core.solids import Cylinder, Shape
+from tuple_kb.core.solids import XYZ, Cylinder, Shape, Step
 
 
 class Kind(StrEnum):
@@ -50,6 +50,14 @@ class Provides:
 
 
 @dataclass(frozen=True)
+class Print:
+    """A printed part of a module besides the lid, where it goes in the module's frame, and the side of it that is up in the printer."""
+    steps: tuple[Step, ...]
+    up: XYZ = (0.0, 0.0, 1.0)
+    count: int = 1
+
+
+@dataclass(frozen=True)
 class Body:
     """What a module needs from the lid it hangs under, from the bay's middle and up from the lid's top, in mm. The lid is 2 mm."""
     lid_add: tuple[Shape, ...] = ()
@@ -57,6 +65,8 @@ class Body:
     inserts: tuple[Cylinder, ...] = ()                                  # the holes for heat-set inserts in what it adds
     board: float = 0.0                                                  # the top of its own board
     fills: tuple[Shape, ...] = ()                                       # what else it takes up
+    prints: Mapping[str, Print] = field(default_factory=dict)           # by name
+    cable: tuple[Shape, ...] = ()                                       # where its cable runs, if not on top of the half board
     seen: tuple[Shape, ...] = ()                                        # what stands on top of the lid, for the pictures
 
 

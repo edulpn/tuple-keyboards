@@ -8,9 +8,7 @@ from tuple_kb.build.case.outlines import tent
 from tuple_kb.build.case.ports import tunnels
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.build.module_board import lay_out as lay_out_module
-from tuple_kb.core.footprints import FOOTPRINTS
 from tuple_kb.core.geometry import key_centre
-from tuple_kb.core.parts import VIK_CONNECTOR
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import Prism, Shape, Solid, Step, Tunnel, rectangle
 
@@ -25,14 +23,14 @@ def of(design: Design, side: str) -> list[Solid]:
 def half_board(design: Design, side: str) -> Solid:
     """With every part this half has, except the switches: they fill their holes in the plate."""
     board, fitted = lay_out(design), design.halves[side].parts
-    shapes: list[Shape] = [Prism(board.outline, -s.BOARD, 0)]
+    shapes: list[Shape] = [Prism(board.whole(), -s.BOARD, 0)]
     for part in board.parts:
         kind = fitted.get(part.ref) or fitted.get(part.ref.rsplit("-", 1)[0])
         if kind:
             up = [] if part.ref.startswith("key-switches") else part.bodies("up")
             shapes += [Prism(body, 0, kind.height) for body in up]
             shapes += [Prism(body, -s.BOARD - kind.height, -s.BOARD) for body in part.bodies("down")]
-    if any(module.carrier for module in design.halves[side].modules.values()):
+    if any(module.carrier and not (module.body and module.body.cable) for module in design.halves[side].modules.values()):
         shapes.append(_cable(design))
     return _solid(design, "half board", shapes)
 
@@ -59,11 +57,14 @@ def modules(design: Design, side: str) -> list[Solid]:
     for module in design.halves[side].modules.values():
         if not module.body or not module.carrier:
             continue
+        if module.body.cable:
+            out.append(_solid(design, "cable", [in_bay(design, side, shape) for shape in module.body.cable]))
         board, top = lay_out_module(module), module.body.board
         shapes = [*module.body.fills, Prism(board.outline, top - s.BOARD, top)]
         for part in board.parts:
-            tall = VIK_CONNECTOR.height if part.footprint is FOOTPRINTS["vik-module-below"] else 1.4
+            tall = module.carrier.parts[part.ref].part.height
             shapes += [Prism(body, top - s.BOARD - tall, top - s.BOARD) for body in part.bodies("down")]
+            shapes += [Prism(body, top, top + tall) for body in part.bodies("up")]
         out.append(_solid(design, module.id, [in_bay(design, side, shape) for shape in shapes]))
     return out
 

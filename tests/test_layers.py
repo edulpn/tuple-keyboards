@@ -24,7 +24,11 @@ def test_the_import_rules_hold():
     ("tuple_kb/__main__.py", "import pcbnew"),
     ("tuple_kb/utils/a.py", "import json"),
     ("tuple_kb/a.py", "import json"),
-    ("plugins/modules/a/__init__.py", "import shapely"),
+    ("plugins/modules/a/__init__.py", "import numpy"),
+    ("plugins/modules/a/__init__.py", "import cadquery"),
+    ("plugins/modules/a/__init__.py", "from plugins.modules.b.board import CARRIER"),
+    ("plugins/modules/a/__init__.py", "from plugins.links.a.board import CARRIER"),
+    ("plugins/modules/a/__init__.py", "from tuple_kb.build import case"),
     ("plugins/modules/a/__init__.py", "from plugins.modules import b"),
     ("keyboards/a/__init__.py", "from plugins.modules.knob_ec11 import PLUGIN"),
     ("keyboards/a/__init__.py", "from keyboards.b.wires import WIRES"),
@@ -44,6 +48,7 @@ def test_a_forbidden_import_is_found(tmp_path, name, source):
     ("keyboards/a/__init__.py", "from keyboards.a.wires import WIRES"),
     ("tuple_kb/registry.py", "from tuple_kb.core.plugin import Plugin"),
     ("plugins/modules/a/__init__.py", "from tuple_kb.core import parts"),
+    ("plugins/modules/a/__init__.py", "from shapely.geometry import box\nfrom plugins.modules.a.board import CARRIER"),
 ])
 def test_an_allowed_import_is_not(tmp_path, name, source):
     path = tmp_path / name

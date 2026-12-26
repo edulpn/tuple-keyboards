@@ -2,13 +2,13 @@
 
 `let keyboard: (lhs: Half, rhs: Half)`
 
-Split keyboards generated entirely from Python, wired or wireless from the same board, with modules (trackpads, knobs, pointing sticks, screens) as plugins. By [edulpn](https://github.com/edulpn).
+Split keyboards generated entirely from Python, wired or wireless from the same board, with modules (trackpads, trackballs, knobs, pointing sticks, screens) as plugins. By [edulpn](https://github.com/edulpn).
 
 **Status: the first keyboard is designed, and nobody has built one yet.** Its boards, [case](docs/case.md) and [firmware](docs/firmware.md) pass the [checks](docs/checks.md), and there is a [build guide](docs/building.md). What only a real one can show is in the [roadmap](docs/roadmap.md).
 
 ## Keyboards
 
-- **[Tuple58](keyboards/tuple58/README.md):** the Lily58 layout (58 keys), by kata0510, with a knob and a trackpad.
+- **[Tuple58](keyboards/tuple58/README.md):** the Lily58 layout (58 keys), by kata0510, with a knob and a trackpad or a trackball.
 
 ## Docs
 
@@ -16,7 +16,7 @@ Split keyboards generated entirely from Python, wired or wireless from the same 
   - **[Controllers](docs/controllers.md):** which boards fit, and what every pin does.
   - **[Half board](docs/half-board.md):** one reversible board, the key matrix, RGB, the solder jumpers.
   - **[Power and link](docs/power-and-link.md):** 5 V, the cable or Bluetooth between the halves, the battery.
-  - **[Modules](docs/modules.md):** the connector, the bays, the knob and the trackpad.
+  - **[Modules](docs/modules.md):** the connector, the bays, the knob, the trackpad and the trackball.
   - **[Case](docs/case.md):** the four printed parts, the tent, the openings, printing, screws.
   - **[Firmware](docs/firmware.md):** QMK and ZMK, the keymap, putting it on.
   - **[Ordering](docs/ordering.md)** and the **[build guide](docs/building.md):** from an empty desk to a keyboard.

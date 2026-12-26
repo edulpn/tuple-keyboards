@@ -23,6 +23,10 @@ The [board check](checks.md#the-board) puts every part on both halves and compar
 
 What goes in one way round only is marked on both faces: a stripe at each diode's cathode, a corner at each LED's ground pad, a short line at the LED buffer's pin 1, and the battery socket's outline with `+` and `-`. The solder jumpers and the parts that look alike have their name or value beside them.
 
+## The opening
+
+Under the [bay](modules.md#bays) the board has a round opening, in which the [trackball](../plugins/modules/trackball_34/README.md) sits. The other modules lie above it. The rows and columns that pass there go round it.
+
 ## Copper
 
 All of it is laid by hand, as code; there is no autorouter. That keeps the board the same every time it is generated, and a change shows its result in seconds.
