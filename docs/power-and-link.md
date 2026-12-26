@@ -13,17 +13,17 @@ The jumper is open as delivered and closed on wired builds only. Left open on a 
 ## Link between the halves
 
 - **Wireless:** Bluetooth, through [ZMK](https://zmk.dev/docs/features/split-keyboards). No cable, and the jack is not fitted.
-- **Wired:** a through-hole TRRS jack and cable carrying 5 V, ground, TX and RX, with [QMK's split support](https://docs.qmk.fm/features/split_keyboard). Both halves are the same board, so a straight cable joins TX to TX, and the firmware swaps the pins on the half that is on USB. On the RP2040 QMK does that with its [PIO serial driver](https://docs.qmk.fm/platformdev_rp2040), at full duplex; the chip's own UART can't swap these two pins.
+- **Wired:** a USB-C jack on each half and any USB-C cable with data lines between them, carrying 5 V, ground and a serial link in each direction, with [QMK's split support](https://docs.qmk.fm/features/split_keyboard). It isn't USB; only the plugs and the cable are.
 - **Only one half goes on USB.** With both plugged in, the cable joins two USB supplies.
 
-### Plugging in while powered
+### Why USB-C
 
-A TRRS plug joins neighbouring contacts for a moment as it goes in, which can put 5 V on a data line and destroy a controller.
+- **It can be plugged in while powered.** Each contact of the plug slides along its own partner only, and the [USB-C specification](https://www.usb.org/sites/default/files/USB%20Type-C%20Spec%20R2.0%20-%20August%202019.pdf) (table 3-5) has ground and 5 V touch before the data lines. The rest takes a few through-hole parts: a 100 Ω resistor in each data line, a 1 nF capacitor at the receiving pin and a 0.75 A resettable fuse in the 5 V line. The capacitor is there for the rush of current into an empty half, which lifts the cable's ground for a few microseconds; without it the running half's pin would reach 4.7 V. The [circuit simulation](checks.md#circuit-simulation) holds every pin of the RP2040 within [what it takes without power](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf), −0.5 to 3.63 V.
+- **One set of holes fits both halves.** The through-hole jack ([GCT USB4085](https://gct.co/connector/usb4085)) has a mirror image of itself in its 16 holes. Turning the board over also swaps its two data contacts, so an ordinary cable joins one half's TX to the other's RX, and the firmware has nothing to swap.
+- **It drops less voltage** than a thin audio cable, which the [LEDs](half-board.md#rgb) on the far half need.
+- **The wrong port does no harm.** From a computer's USB-A port the link jack only powers the keyboard; a USB-C port doesn't even switch its 5 V on, because the jack has none of the resistors it looks for. Computers' data lines [stand being driven](https://ryanis.cool/cosmos/blog/dual-usb-c-on-split-keyboards-is-hard/), and give 3.6 V at most.
 
-- **The limits**, from the [RP2040's datasheet](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf): a pin may be at most 0.5 V above the chip's supply, and 3.63 V while the chip is unpowered. The 3.3 V supply itself may not go above 3.63 V either.
-- **The protection:** a series resistor and a clamp on each data line, and a fuse in the 5 V line. A resistor alone limits the current but not the voltage. The clamp is a part on the board: the datasheet promises none inside the chip, so the simulation may not assume one. A clamp to 3.3 V pushes current into that supply, so the simulation watches the supply too.
-- The circuit simulation covers every plug position, with each half powered and unpowered ([risk 1](roadmap.md#risks-to-settle-first)). If no values are safe in all of them, the connector changes.
-- The docs still tell people to unplug USB first.
+**TRRS**, the usual audio jack, was the first choice and didn't pass. On its way in, the plug joins neighbouring contacts, up to all four at once, which puts 5 V on data lines and shorts it to ground. Series resistors with Zener and Schottky diodes were simulated at each of 155 ways the contacts can touch. Values that kept the pins below 3.7 V left the data at 0.3 V, where the other half needs 2.0 V to read a one; values that got the data to 1.2 V let the pins rise to 4.7 V.
 
 ## Battery
 

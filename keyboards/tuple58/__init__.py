@@ -25,8 +25,8 @@ KEYBOARD = Keyboard(
     controller=CONTROLLER,
     bays={"inner": Bay(BAY, button=(4, 1))},
     builds={
-        "wired": Build(controller="rp2040-ce", link="trrs"),
-        "wired-rgb": Build(controller="rp2040-ce", link="trrs", lighting="sk6812-mini-e"),
+        "wired": Build(controller="rp2040-ce", link="usb-c"),
+        "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e"),
         "wireless": Build(controller="nice-nano", link="ble", power="lipo-500"),
     },
     modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}},

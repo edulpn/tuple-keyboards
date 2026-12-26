@@ -13,7 +13,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | matrices | [5 rows by 6 columns, straight to the controller](../plugins/matrices/direct_5x6/README.md) | `direct-5x6` |
 | switches | [MX switches in hotswap sockets](../plugins/switches/mx_hotswap/README.md) | `mx-hotswap` |
 | lighting | [One SK6812 MINI-E per key](../plugins/lighting/sk6812_mini_e/README.md) | `sk6812-mini-e` |
-| links | [A TRRS cable: 5 V, ground, TX and RX](../plugins/links/trrs/README.md) | `trrs` |
+| links | [A USB-C cable: 5 V, ground, TX and RX](../plugins/links/usb_c/README.md) | `usb-c` |
 | links | [Bluetooth, no cable](../plugins/links/ble/README.md) | `ble` |
 | power | [One 500 mAh lithium battery per half](../plugins/power/lipo_500/README.md) | `lipo-500` |
 | modules | [Azoteq TPS43 trackpad](../plugins/modules/trackpad_tps43/README.md) | `trackpad-tps43` |

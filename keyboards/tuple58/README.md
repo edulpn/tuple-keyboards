@@ -12,8 +12,8 @@
 
 | build | [controller](../../docs/controllers.md) | halves joined by | RGB | solder jumpers to close |
 |---|---|---|---|---|
-| `wired` | RP2040 with the bottom row of pins, QMK | TRRS cable | no | 5 V, and RHS on the right half |
-| `wired-rgb` | the same | TRRS cable | one LED per key | the same |
+| `wired` | RP2040 with the bottom row of pins, QMK | USB-C cable | no | 5 V, and RHS on the right half |
+| `wired-rgb` | the same | USB-C cable | one LED per key | the same |
 | `wireless` | nice!nano v2 or SuperMini nRF52840, ZMK | Bluetooth | no | COL5 |
 
 All three use the same [half board](../../docs/half-board.md). It uses all 30 positions of the [matrix](../../docs/half-board.md#matrix): 29 for keys and one for the knob's push button.

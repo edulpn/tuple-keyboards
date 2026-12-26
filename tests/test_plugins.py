@@ -71,7 +71,7 @@ class TestEveryController:
         assert {h for h in holes if h.startswith("D")} <= set(pins) <= holes
         assert len({p.name for p in pins.values()}) == len(pins)
 
-    @pytest.mark.parametrize("bus", ["i2c", "spi"])
+    @pytest.mark.parametrize("bus", ["i2c", "spi", "uart"])
     def test_has_each_bus_on_one_hardware_block(self, controller, bus):
         pins = controller.provides.pins
         roles = [bus_instances(pins[own[0]].functions, f) for own, f in SOCKET.values() if f.startswith(bus + ".")]
@@ -117,7 +117,8 @@ def test_what_each_signal_asks_of_its_pin():
     asked = {}
     for signal, (_, function) in SOCKET.items():
         asked.setdefault(function, set()).add(signal)
-    assert asked["fast"] == {Signal.LINK_TX, Signal.LINK_RX, Signal.LED_DATA}
+    assert asked["fast"] == {Signal.LED_DATA}
+    assert (asked["uart.tx"], asked["uart.rx"]) == ({Signal.LINK_TX}, {Signal.LINK_RX})
     assert asked["analog"] == {Signal.GPIO1, Signal.GPIO2}
     assert asked["digital"] == {s for s in Signal if s.name[:3] in ("ROW", "COL")} | {Signal.MODULE_CS, Signal.HAND}
 

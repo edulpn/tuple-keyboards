@@ -10,12 +10,25 @@ What has to pass before anything is released. Each check reads the same [design 
 | layer test | the [import rules](code.md#layers) hold |
 | board | DRC clean, nothing unconnected, both ways up, the [antenna's keep-out](controllers.md#how-it-sits-on-the-board) free of copper |
 | copper simulation | from the copper alone, for both halves: every key at its position, no ghosting, every module and link signal at the right pin, with each build's parts fitted or left off, the battery the right way round on both halves, and reaching nothing but the controller on a wireless build |
-| circuit simulation | LED data margin and supply, link signals and hot plugging, supply drops |
+| [circuit simulation](#circuit-simulation) | the link's pins while it is plugged in and pulled out, its data, the LEDs' supply and data |
 | power budget | USB current with RGB at its cap; battery runtime per half |
 | case | no overlaps, clearances, assembly paths, printing without supports, every module in its bay |
 | firmware | QMK and ZMK compile for every build; pins and key positions match the copper; each half knows its side; the nRF52840's NFC pins are freed, and its matrix can wake it from deep sleep |
 | same board | every build of a keyboard uses the same Gerbers |
 | documentation | the figures quoted on a page match what the checks returned |
+
+## Circuit simulation
+
+`python3 -m tuple_kb check` runs it in [ngspice](https://ngspice.sourceforge.io) and prints every figure with its limit. Each value is at its worst: the lowest USB voltage for the supply and the highest for the pins, fuses that have tripped before, the longest cable. The values and where they come from are in [`tuple_kb/core/values.py`](../tuple_kb/core/values.py).
+
+- **[Link](power-and-link.md#link-between-the-halves), while plugging in and pulling out:** one half is on USB, the other has no power or was unplugged a moment ago. Ground and 5 V touch together or one before the other, then the data lines. No pin may leave the range the RP2040 takes without power, and the running half may not restart.
+- **Link data:** a one and a zero at the receiving pin, through a 2 m cable, at the link's speed.
+- **LED supply:** the voltage at the far half's last LED, with every LED at the [brightness cap](half-board.md#rgb).
+- **LED data:** how long a one and a zero last at the first LED, at both ends of the supply, against what the LED accepts.
+
+What it doesn't cover: static discharge, interference, and a damaged plug or cable.
+
+## Rules for every check
 
 - **Negative controls:** every check is also run on an input broken on purpose, and has to fail.
 - **CI** runs all of it on pull requests, skips what a change can't reach, and compares the outputs with the base. A change that is not a design change must leave them identical.

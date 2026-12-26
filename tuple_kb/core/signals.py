@@ -40,8 +40,8 @@ class Signal(StrEnum):
 #   analog   digital, and readable as a voltage: VIK asks for it on both its GPIOs
 #   bus.role one role on a hardware bus
 SOCKET: Mapping[Signal, tuple[tuple[str, ...], str]] = {
-    Signal.LINK_TX: (("D1",), "fast"),           # not a UART's pins: QMK swaps the two on one half, in PIO
-    Signal.LINK_RX: (("D0",), "fast"),
+    Signal.LINK_TX: (("D1",), "uart.tx"),
+    Signal.LINK_RX: (("D0",), "uart.rx"),
     Signal.SDA: (("D2",), "i2c.sda"),
     Signal.SCL: (("D3",), "i2c.scl"),
     Signal.MISO: (("D4",), "spi.miso"),

@@ -11,5 +11,5 @@ PLUGIN = Plugin(
     title="one SK6812 MINI-E per key",
     firmware=frozenset({"qmk"}),
     needs=Needs(signals=(S.LED_DATA,), key_current_ma={"5V": DARK_MA + WHITE_MA * BRIGHTNESS_CAP / 255}),
-    parts={"key-leds": parts.LED},
+    parts={"key-leds": parts.LED, "led-buffer": parts.LED_BUFFER},
 )

@@ -29,8 +29,9 @@ def test_the_builds_their_controllers_and_firmware():
 def test_the_parts_fitted_on_each_half():
     always = {"key-switches": "mx-hotswap-socket", "key-diodes": "1n4148", "reset-button": "button-6mm",
               "module-connector": "vik-fpc-12"}
-    builds = {"wired": {"controller": "rp2040-ce", "link-jack": "trrs-jack"},
-              "wired-rgb": {"controller": "rp2040-ce", "link-jack": "trrs-jack", "key-leds": "sk6812-mini-e"},
+    cable = {"controller": "rp2040-ce", "link-jack": "usb-c-jack", "link-resistors": "resistor-100",
+             "link-capacitor": "capacitor-1n", "link-fuse": "mf-r075"}
+    builds = {"wired": cable, "wired-rgb": cable | {"key-leds": "sk6812-mini-e", "led-buffer": "sn74lv1t34"},
               "wireless": {"controller": "nice-nano-v2", "battery-socket": "jst-ph-2", "battery-switch": "slide-switch"}}
     sides = {"lhs": {"module-button": "header-2"}, "rhs": {}}
     fitted = {(build, side): {place: part.id for place, part in half.parts.items()}

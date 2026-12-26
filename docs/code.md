@@ -26,6 +26,7 @@ Allowed imports, enforced by a test:
 - `verify` and `render` import `core`, `backends` and `build`.
 - `plugins` import `core` only.
 - `keyboards` import `core` only, and name their plugins by id.
+- A check in `verify` takes a design and yields `Check`s: what was looked at, whether it passed, and the figure next to its limit.
 - Only `backends/kicad` may import KiCad's Python module, and the same holds for every other outside tool. `core` uses numpy and shapely; it describes solids as plain shapes (extrusions, cylinders, cuts) that `backends/cad` turns into CAD, so a plugin needs no CAD code of its own.
 
 ## The design model
@@ -43,8 +44,8 @@ TUPLE58 = Keyboard(
     bays={"inner": Bay(BAY, button=(4, 1))},     # where, and its button's matrix position
     copper=hand_laid,                # optional: nets laid by hand before the router
     builds={
-        "wired": Build(controller="rp2040-ce", link="trrs"),
-        "wired-rgb": Build(controller="rp2040-ce", link="trrs", lighting="sk6812-mini-e"),
+        "wired": Build(controller="rp2040-ce", link="usb-c"),
+        "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e"),
         "wireless": Build(controller="nice-nano", link="ble", power="lipo-500"),
     },
     modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}},
