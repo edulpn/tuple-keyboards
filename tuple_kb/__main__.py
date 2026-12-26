@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from tuple_kb import verify
-from tuple_kb.build import firmware, order
+from tuple_kb.build import firmware, order, parts_list
 from tuple_kb.build.case import files as printed
 from tuple_kb.core.resolver import Design, ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
@@ -46,12 +46,13 @@ def main(argv: list[str] | None = None) -> int:
                        ("order", "write the half board and its modules' boards, and the files to order them with"),
                        ("print", "write the case's parts for a 3D printer, each lying as it is printed"),
                        ("firmware", "write each build's QMK or ZMK source files"),
+                       ("parts", "list what to buy for all its builds"),
                        ("render", "draw the pictures of the boards and the case")):
         step = steps.add_parser(name, help=what)
         step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
-        if name in (*SHARED, "firmware"):
+        if name in (*SHARED, "parts", "firmware"):
             step.add_argument("--out", type=Path, default=Path("out"), help="folder to write to")
-        if name not in SHARED:
+        if name not in (*SHARED, "parts"):
             step.add_argument("--build", help="only this one; all of them when left out")
     args = parser.parse_args(argv)
 
@@ -60,6 +61,11 @@ def main(argv: list[str] | None = None) -> int:
         for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
             design = resolve(keyboard, next(iter(keyboard.builds)), plugins)
             print(*SHARED[args.step](design, args.out / keyboard.id / "shared"), sep="\n")
+        return 0
+    if args.step == "parts":
+        for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
+            designs = [resolve(keyboard, build, plugins) for build in keyboard.builds]
+            print(*parts_list.files(designs, args.out / keyboard.id / "shared"), sep="\n")
         return 0
     for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
         for build in [args.build] if args.build else keyboard.builds:

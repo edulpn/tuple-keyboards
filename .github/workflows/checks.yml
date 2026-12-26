@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:                # for a release
 
 permissions:
   contents: read
@@ -10,6 +11,9 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOCKER_BUILD_RECORD_UPLOAD: false     # they would end up among the files to download
 
 jobs:
   tests:
@@ -64,7 +68,7 @@ jobs:
           tags: tuple
           cache-from: type=gha
       - run: |
-          for step in order print firmware; do
+          for step in order print parts firmware; do
             docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb "$step"
           done
       - id: pins

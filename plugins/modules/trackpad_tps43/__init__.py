@@ -15,12 +15,12 @@ CARRIER = Carrier(
     outline=(5.0, -16.0, 19.0, 7.0),
     parts={
         "trackpad": OnBoard("tps43-pads", 11.7, -14.4, {"RDY": S.GPIO1, "NRST": S.GPIO2, "GND": "GND", "VDDHI": "3V3",
-                                                         "SCL": S.SCL, "SDA": S.SDA}),
+                                                         "SCL": S.SCL, "SDA": S.SDA}, parts.TPS43),
         "connector": OnBoard("vik-module-below", 11.7, 0.0, {"GND": "GND", "3V3": "3V3", "SDA": S.SDA, "SCL": S.SCL,
-                                                              "GPIO1": S.GPIO1, "GPIO2": S.GPIO2}, turn=90),
-        "pull-up-scl": OnBoard("0805-below", 14.7, -7.9, {"1": S.SCL, "2": "3V3"}, turn=90),
-        "pull-up-sda": OnBoard("0805-below", 16.7, -7.9, {"1": S.SDA, "2": "3V3"}, turn=90),
-        "capacitor": OnBoard("0805-below", 12.5, -7.9, {"1": "GND", "2": "3V3"}, turn=90),
+                                                              "GPIO1": S.GPIO1, "GPIO2": S.GPIO2}, parts.VIK_CONNECTOR, turn=90),
+        "pull-up-scl": OnBoard("0805-below", 14.7, -7.9, {"1": S.SCL, "2": "3V3"}, parts.PULL_UP, turn=90),
+        "pull-up-sda": OnBoard("0805-below", 16.7, -7.9, {"1": S.SDA, "2": "3V3"}, parts.PULL_UP, turn=90),
+        "capacitor": OnBoard("0805-below", 12.5, -7.9, {"1": "GND", "2": "3V3"}, parts.LED_CAPACITOR, turn=90),
     },
     wires=(
         Wire(S.GPIO1, TRACK, ("B", (9.66, 0.25), (8.4, 0.25), "F", (6.7, -1.45), (6.7, -14.4))),
@@ -57,6 +57,7 @@ PLUGIN = Plugin(
         "qmk": Qmk(
             rules={"POINTING_DEVICE_ENABLE": "yes", "POINTING_DEVICE_DRIVER": "azoteq_iqs5xx"},
             defines={"SPLIT_POINTING_ENABLE": "", "POINTING_DEVICE_$SIDE": "", "AZOTEQ_IQS5XX_TPS43": "",
+                     "AZOTEQ_IQS5XX_PRESS_AND_HOLD_ENABLE": "true",
                      "I2C1_SDA_PIN": "$sda", "I2C1_SCL_PIN": "$scl"},
             # QMK's driver doesn't know the reset pin, which the RP2040 pulls low when it starts. And the turn is a setting in the
             # trackpad that the driver flips: without a reset, every restart of the half would flip it back
@@ -127,4 +128,5 @@ report_mouse_t pointing_device_task_kb(report_mouse_t report) {
     carrier=CARRIER,
     body=BODY,
     outline=((-W / 2, -H / 2), (W / 2, -H / 2), (W / 2, H / 2), (-W / 2, H / 2)),
+    items=(parts.MODULE_CABLE, parts.Item("stiff bare wire, 0.5 to 0.8 mm thick, 15 mm", 6)),
 )

@@ -79,6 +79,9 @@ TEXTS = (
     Text("+", (110.4, 19.1), "F", 1.2), Text("-", (112.4, 19.1), "F", 1.2),
     Text("+", (114.4, 19.1), "B", 1.2), Text("-", (112.4, 19.1), "B", 1.2),
     *_both("ON", 106.2, 24.0),                  # where the battery switch's lever points to
+    # inside the controller's outline, for whoever measures there before it goes in
+    *_both("D1", 123.9, 22.24), *_both("D0", 123.9, 19.7), *_both("GND", 124.4, 17.16),
+    *_both("RAW", 134.2, 22.24), *_both("GND", 134.2, 19.7), *_both("VCC", 134.2, 14.62),
 )
 
 
@@ -107,9 +110,8 @@ KEYBOARD = Keyboard(
         tent=6.0,
         plate_ends=104.8,
         lid_screws=(LidScrew((117.0, 27.3), lid=-90), LidScrew((151.5, 26.5), lid=-135), LidScrew((153.3, -3.0), lid=180),
-                    LidScrew((153.0, -53.4), lid=135, corner=True)),
-        lid_foot=(-49.0, -14.0),
-        pillars=((107.0, -20.0), (147.0, -46.0), (146.5, 3.0)),
+                    LidScrew((153.0, -53.4), lid=135, notch=False), LidScrew((134.0, -55.5), lid=90, notch=False)),
+        pillars=((107.0, -20.0), (147.0, -46.0), (145.9, 2.7)),
         battery=(127.0, -31.2),
     ),
     bays={"inner": Bay(BAY, button=(4, 1))},

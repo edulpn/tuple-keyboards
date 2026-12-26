@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from tuple_kb.core import parts
 from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
@@ -14,9 +16,11 @@ SIZE = 25.0                         # mm: the knob with room for fingers around 
 CARRIER = Carrier(
     outline=(-14.8, -10.8, 17.5, 10.8),
     parts={
-        "encoder": OnBoard("ec11-switch", 0.0, 0.0, {"A": S.GPIO1, "B": S.GPIO2, "C": "GND", "S1": "BUTTON-1", "S2": "BUTTON-2"}),
-        "connector": OnBoard("vik-module-below", 12.5, 0.0, {"GND": "GND", "GPIO1": S.GPIO1, "GPIO2": S.GPIO2}, turn=90),
-        "button": OnBoard("header-2", -6.2, -8.7, {"1": "BUTTON-2", "2": "BUTTON-1"}),
+        "encoder": OnBoard("ec11-switch", 0.0, 0.0,
+                           {"A": S.GPIO1, "B": S.GPIO2, "C": "GND", "S1": "BUTTON-1", "S2": "BUTTON-2"}, parts.ENCODER),
+        "connector": OnBoard("vik-module-below", 12.5, 0.0, {"GND": "GND", "GPIO1": S.GPIO1, "GPIO2": S.GPIO2},
+                             parts.VIK_CONNECTOR, turn=90),
+        "button": OnBoard("header-2", -6.2, -8.7, {"1": "BUTTON-2", "2": "BUTTON-1"}, parts.BUTTON_HEADER),
     },
     wires=(
         Wire(S.GPIO1, TRACK, ("F", (-7.5, 2.5), (-5.25, 0.25), (8.9, 0.25), "B", (10.46, 0.25))),
@@ -58,4 +62,8 @@ PLUGIN = Plugin(
     carrier=CARRIER,
     body=BODY,
     outline=((-SIZE / 2, -SIZE / 2), (SIZE / 2, -SIZE / 2), (SIZE / 2, SIZE / 2), (-SIZE / 2, SIZE / 2)),
+    items=(parts.MODULE_CABLE, parts.Item("thin stranded wire for the push button, 80 mm", 2),
+           parts.Item("knob for a 6 mm shaft, 18 mm wide at most"),
+           parts.Item("M2 × 5 pan head screw", len(CARRIER.screws)),
+           replace(parts.M2_INSERT, count=len(CARRIER.screws))),
 )

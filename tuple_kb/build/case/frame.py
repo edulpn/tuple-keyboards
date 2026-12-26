@@ -10,6 +10,7 @@ def frame(design: Design, screws: list[XY], ports: list[Tunnel]) -> Solid:
     whole = (Prism(outer, s.SEAM, s.PLATE), Prism(outer, s.PLATE, s.TOP, top=o.inset(outer, s.BEVEL)))
     lip = inside.buffer(s.LIP).difference(inside)
     under, bottom = s.TOP - s.LID, s.LID_INSERT_TOP - s.SMALL_INSERT_LONG
+    below = o.lid_bottom(design).intersection(o.lid_side(design, s.FIT))
     return (Solid("frame", (Step("add", whole),), o.tent(design))
             .cut(Prism(inside, s.SEAM - 1, s.PLATE + s.PAD))
             .cut(Prism(o.opening(design), s.SEAM - 1, s.TOP + 1))
@@ -18,6 +19,7 @@ def frame(design: Design, screws: list[XY], ports: list[Tunnel]) -> Solid:
             .cut(*(Cylinder(at, s.INSERT, s.SEAM - 1, s.SEAM + s.INSERT_DEEP) for at in screws),
                  *(Cylinder(at, s.SMALL_INSERT, 0, s.TOP + 1) for at in lid_screws),
                  *(Cylinder(at, s.LID_INSERT_WAY, s.LID_INSERT_TOP, s.TOP + 1) for at in lid_screws))
-            .cut(Prism(o.lid_bottom(design), under, s.TOP, top=o.lid_top(design), within=o.lid_side(design, s.FIT)), *o.lid_tabs(design))
+            .cut(Prism(o.lid_bottom(design), under, s.TOP, top=o.lid_top(design), within=o.lid_side(design, s.FIT)),
+                 Prism(below, under - s.FIT, under), *o.lid_tabs(design))
             .add(Prism(lip, s.SEAM - s.LIP_DEEP, s.SEAM + 0.5))
             .cut(*(Cylinder(at, s.HEAD_POST + s.LIP_GAP, s.SEAM - 5, s.SEAM) for at in screws), *ports))

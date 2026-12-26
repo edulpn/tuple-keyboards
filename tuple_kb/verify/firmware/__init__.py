@@ -11,7 +11,7 @@ from tuple_kb.core.check import Check
 from tuple_kb.core.plugin import Kind
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Jumper, Signal
-from tuple_kb.verify.firmware import read
+from tuple_kb.verify.firmware import read, settings
 from tuple_kb.verify.firmware.copper import Copper, copper
 
 NFC = {"P0.09", "P0.10"}
@@ -30,6 +30,7 @@ def compare(design: Design, files: Mapping[str, str]) -> Iterator[Check]:
     yield _none("every key and knob does what the keymap says", _keymap(design, said), f"{len(said.layers)} layers")
     yield _none("each knob is on its encoder's contacts", _knobs(design, said, joins), f"{len(said.knobs)} on this keyboard")
     yield _none("each pointer is on its pins and heard", _pointers(design, said, joins), f"{len(said.pointers)} on this keyboard")
+    yield _none("what the parts need is switched on", settings.missing(design, files), "every setting is there")
     if design.firmware == "qmk":
         yield _none("the halves can talk", _link(said, joins), f"TX, RX and {values.LINK_BAUD} baud")
         yield _none("I2C is on the module's lines", _i2c(design, said, joins), "SDA and SCL" if said.i2c[0] else "not used")
@@ -71,8 +72,8 @@ def _keys(said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
     missing = {(side, at) for side in joins for at in joins[side].keys} | {(s, "button") for s in joins if joins[s].button}
     if missing - met:
         yield f"not in the firmware: {sorted(missing - met, key=str)[:3]}"
-    if not said.rows_pulled_down:
-        yield "a row isn't pulled down, so its keys would seem held"
+    if not said.idle_low:
+        yield "a row isn't pulled down or a pin is active low, so keys would seem held"
 
 
 def _keymap(design: Design, said: read.Said) -> Iterator[str]:
@@ -82,6 +83,8 @@ def _keymap(design: Design, said: read.Said) -> Iterator[str]:
 
     def code(name: str) -> str:
         return keycodes.qmk(name, known, bool(said.leds)) if design.firmware == "qmk" else keycodes.zmk(name, known)
+    if list(said.numbered) != known:
+        yield f"the layers are numbered {', '.join(said.numbered)} instead of {', '.join(known)}"
     if len(said.layers) != len(layers):
         yield f"{len(said.layers)} layers instead of {len(layers)}"
     for layer, (codes, turns) in zip(layers, said.layers, strict=False):

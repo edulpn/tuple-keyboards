@@ -2,7 +2,7 @@
 
 [Home](../../README.md) › Keyboards › Tuple58
 
-58 keys in the Lily58 layout (29 per half), a knob on the `lhs` and a trackpad on the `rhs`, MX hotswap switches and a gasket-mount case. **Status: being designed.** The half board and the case are designed and pass their checks. Nothing has been ordered or built yet.
+58 keys in the Lily58 layout (29 per half), a knob on the `lhs` and a trackpad on the `rhs`, MX hotswap switches and a gasket-mount case. **Status: designed, not built yet.** The boards, the case and the firmware pass their [checks](../../docs/checks.md).
 
 ![Tuple58 on the desk, a knob on the left half and a trackpad on the right one](images/case.png)
 
@@ -60,6 +60,10 @@ The [case](../../docs/case.md) tilts each half by 6°.
 |---|---|
 | each half, width × depth | 183 × 148 |
 | height without keycaps, outer and inner side | 19 and 37 |
+
+## Building one
+
+[What to order](../../docs/ordering.md), [the parts](parts.md) and the [build guide](../../docs/building.md).
 
 ## The keymap
 

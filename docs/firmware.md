@@ -4,7 +4,7 @@
 
 The wired builds run [QMK](https://qmk.fm), the wireless one [ZMK](https://zmk.dev) ([why two](controllers.md)). Both are generated from the same data as the boards:
 
-`python3 -m tuple_kb firmware tuple58`
+`python3 -m tuple_kb firmware tuple58`, in the [container](../CONTRIBUTING.md#before-you-open-a-pull-request)
 
 | build | what it writes, in `out/tuple58/<build>/firmware/` | tool |
 |---|---|---|
@@ -12,6 +12,15 @@ The wired builds run [QMK](https://qmk.fm), the wireless one [ZMK](https://zmk.d
 | `wireless` | a ZMK module that is also a `zmk-config` folder, with a file for each half | ZMK's main at a fixed commit, as its last release is older than the way it now names the nice!nano |
 
 [CI](../.github/workflows/checks.yml) compiles all of them on every pull request and keeps the files to put on a controller: `firmware-wired` and `firmware-wireless`, under the run's artifacts.
+
+To compile one yourself:
+
+- **QMK:** [set it up](https://docs.qmk.fm/newbs_getting_started) at the version above, copy the folder in `firmware/keyboards/` into its `keyboards/`, and run
+
+  `qmk compile -kb tuple58/wired -km default`
+
+  (`tuple58/wired_rgb` for the build with RGB).
+- **ZMK:** the least work is to put the `firmware` folder into a repository of its own on GitHub and let [ZMK's workflow](https://zmk.dev/docs/user-setup) build it, or to follow the `zmk` job in [our own CI](../.github/workflows/checks.yml), which runs `west build` once per half.
 
 ## The keymap
 
@@ -35,6 +44,7 @@ Never connect both halves of a wired keyboard to USB while the link cable is in 
 - **The link** runs at the 115,200 baud that the [circuit simulation](checks.md#circuit-simulation) uses.
 - **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one.
 - **The trackpad on the rhs** goes in turned by half a turn, so the firmware turns the pointer and the scrolling back. In QMK, the trackpad's reset pin is pulsed on every start: QMK's driver flips a setting that the trackpad keeps, so a second start would undo it. That driver also never lets go of a tap when USB is on the trackpad's own half, and scrolls by a whole step per count, about 45 per mm. Ours adds the missing release, and a step takes 2 mm.
+- **Trackpad gestures,** the same in both: tap for a click, two fingers for a right click or to scroll, and hold still for a moment to drag.
 - **The knob** needs no such change, as clockwise stays clockwise.
 - **NFC pins** of the nRF52840 are set to ordinary use: two rows are on them.
 - **Deep sleep:** a wireless half sleeps after 15 minutes and any key wakes it. Touching the trackpad doesn't.
@@ -48,5 +58,6 @@ Each [plugin](plugins.md) says what it adds to each firmware: a few settings, li
 Nothing has run on a real board. To check on the first one:
 
 - the direction of the knob, of both trackpad axes and of scrolling;
+- whether a very short tap on the trackpad ever goes missing on a wired keyboard with USB on the left half, as the halves look at different moments;
 - whether 2 mm per step is a good speed for scrolling on a wired build;
 - how much the trackpad draws on a wireless half ([risk 3](roadmap.md#risks-to-settle-first)): the [ZMK driver](https://github.com/AYM1607/zmk-driver-azoteq-iqs5xx) never puts it to sleep.

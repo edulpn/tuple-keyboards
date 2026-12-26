@@ -104,6 +104,8 @@ def test_the_prints_are_right():
     ("+", "-", "+ and - at the battery's holes"),
     ("5V", "RHS", "labels beside their own parts"),
     ("470", "680p", "labels beside their own parts"),
+    ("RAW", "GND", "names at the holes to measure"),
+    ("D0", "D1", "names at the holes to measure"),
 ])
 def test_two_prints_the_wrong_way_round_are_found(one, other, what):
     assert printed(lambda t: replace(t, text={one: other, other: one}.get(t.text, t.text))) == {what}
@@ -111,7 +113,8 @@ def test_two_prints_the_wrong_way_round_are_found(one, other, what):
 
 @pytest.mark.parametrize("face", ["F", "B"])
 def test_a_print_missing_on_one_face_is_found(face):
-    for text, what in (("+", "+ and - at the battery's holes"), ("FUSE", "labels beside their own parts")):
+    for text, what in (("+", "+ and - at the battery's holes"), ("FUSE", "labels beside their own parts"),
+                       ("VCC", "names at the holes to measure")):
         assert printed(lambda t, text=text: replace(t, text="") if (t.text, t.face) == (text, face) else t) == {what}
 
 

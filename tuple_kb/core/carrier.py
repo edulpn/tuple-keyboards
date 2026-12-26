@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from tuple_kb.core.board import Text, Wire
+from tuple_kb.core.parts import Part
 
 
 @dataclass(frozen=True)
@@ -16,6 +17,7 @@ class OnBoard:
     x: float
     y: float
     nets: Mapping[str, str]             # pad name: net
+    part: Part
     turn: float = 0.0
 
 

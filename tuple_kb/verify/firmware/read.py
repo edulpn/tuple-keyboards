@@ -1,7 +1,7 @@
 """Reads the source files of both firmwares, from their text alone."""
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 SIDES = ("lhs", "rhs")
@@ -46,12 +46,13 @@ class Leds:
 class Said:
     keys: tuple[Key, ...]
     layers: tuple[Layer, ...]
+    numbered: tuple[str, ...]                   # the layers' names by their numbers, which the keys that switch layers use
     knobs: Mapping[str, Knob]
     pointers: Mapping[str, Pointer]
     rows: Mapping[str, list[str]]
     columns: Mapping[str, list[str]]
     joined: tuple[str, ...]                     # QMK: what of the link is switched on. ZMK: the halves that talk to the computer
-    rows_pulled_down: bool = True               # QMK does it by itself
+    idle_low: bool = True                       # rows pulled down and all pins active high. QMK does it by itself
     link: tuple[str, str] = ("", "")            # TX and RX
     baud: int = 0
     i2c: tuple[str, str] = ("", "")             # SDA and SCL
@@ -90,11 +91,18 @@ def qmk(files: Mapping[str, str]) -> Said:
               "UART": rules.get("SERIAL_DRIVER") == "vendor", "USB tells which half is first": split.get("usb_detect", {}).get("enabled")}
     lights = board.get("rgb_matrix") if board["features"].get("rgb_matrix") else None
     leds = lights and Leds(board["ws2812"]["pin"], tuple(keys.get(tuple(led["matrix"])) for led in lights["layout"]),
-                           tuple(lights.get("split_count", ())), lights.get("max_brightness", 255))
-    return Said(tuple(keys.values()), _qmk_layers(_one(files, "keymap.c")), knobs, _qmk_pointers(code, defines, rules),
+                           tuple(lights.get("split_count", ())),
+                           max(lights.get("max_brightness", 255), lights["default"].get("val", 255)))
+    keymap = _one(files, "keymap.c")
+    numbered = _numbered(re.findall(r"L_\w+", re.search(r"enum layers \{(.*?)\}", keymap)[1]))
+    return Said(tuple(keys.values()), _qmk_layers(keymap), numbered, knobs, _qmk_pointers(code, defines, rules),
                 dict.fromkeys(SIDES, rows), dict.fromkeys(SIDES, columns), tuple(name for name, on in joined.items() if on),
                 link=link, baud=int(defines.get("SERIAL_USART_SPEED", 0)), i2c=i2c, leds=leds,
                 hand=pin, hand_pulled_up=bool(side) and f"gpio_set_pin_input_high({pin});" in side[1])
+
+
+def _numbered(names: Iterable[str]) -> tuple[str, ...]:
+    return tuple(name.removeprefix("L_").lower() for name in names)
 
 
 def _qmk_layers(keymap: str) -> tuple[Layer, ...]:
@@ -122,7 +130,8 @@ def zmk(files: Mapping[str, str]) -> Said:
     settings = next(text for name, text in files.items() if name.startswith("config/") and name.endswith(".conf"))
     rows = {side: _pins(text, "row-gpios") for side, text in halves.items()}
     columns = {side: _pins(text, "col-gpios") for side, text in halves.items()}
-    pulled_down = all(_property(text, "row-gpios").count("GPIO_PULL_DOWN") == len(rows[side]) for side, text in halves.items())
+    idle_low = all(_property(text, "row-gpios").count("(GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)") == len(rows[side])
+                   and _property(text, "col-gpios").count("GPIO_ACTIVE_HIGH") == len(columns[side]) for side, text in halves.items())
     if 'diode-direction = "col2row"' not in shared:
         rows, columns = columns, rows
     offsets = {side: int((re.search(r"col-offset = <(\d+)>", text) or [0, 0])[1]) for side, text in halves.items()}
@@ -134,8 +143,10 @@ def zmk(files: Mapping[str, str]) -> Said:
         keys.append(Key(side, _at(rows[side], row), _at(columns[side], column - offsets[side]), x + w / 2, y + h / 2, w))
     joined = re.findall(r"if SHIELD_\w+_(LHS|RHS)\n(?:(?!endif).)*?ZMK_SPLIT_ROLE_CENTRAL\n    default y",
                         _one(files, "Kconfig.defconfig"), re.DOTALL)
-    return Said(tuple(keys), _zmk_layers(_one(files, ".keymap")), _zmk_knobs(shared, halves), _zmk_pointers(shared, halves, settings),
-                rows, columns, tuple(side.lower() for side in joined), rows_pulled_down=pulled_down,
+    keymap = _one(files, ".keymap")
+    defined = sorted(re.findall(r"#define (L_\w+) (\d+)", keymap), key=lambda one: int(one[1]))
+    return Said(tuple(keys), _zmk_layers(keymap), _numbered(name for name, _ in defined), _zmk_knobs(shared, halves),
+                _zmk_pointers(shared, halves, settings), rows, columns, tuple(side.lower() for side in joined), idle_low=idle_low,
                 nfc_freed=bool(re.search(r"&uicr \{\s*nfct-pins-as-gpios;", shared)),
                 wakes=bool(re.search(r"zmk,kscan-gpio-matrix[^}]*wakeup-source;", shared)), sleeps="CONFIG_ZMK_SLEEP=y" in settings)
 

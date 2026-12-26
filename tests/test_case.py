@@ -1,4 +1,5 @@
 """The case's outlines and screws, and that its checks find what is wrong."""
+import re
 from dataclasses import replace
 
 import pytest
@@ -10,6 +11,7 @@ from tuple_kb.build import case
 from tuple_kb.build.case import contents, files, outlines
 from tuple_kb.build.case import sizes as s
 from tuple_kb.build.half_board import lay_out
+from tuple_kb.core.parts import M2_INSERT
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.solids import Cylinder, Prism, Solid, Step
 from tuple_kb.verify import case as verify
@@ -43,14 +45,19 @@ def test_a_12_mm_screw_fills_the_insert_and_stops_before_the_end():
 
 
 def test_foam_meets_bare_board(design):
-    """On the pillars, and under the lid's edge along the keys."""
-    case_, edge = design.keyboard.case, outlines.lid_strip(design).bounds[0]
-    foot = box(edge, case_.lid_foot[0], edge + s.RIB, case_.lid_foot[1])
-    for face, foam in (*(("down", Point(at).buffer(s.PILLAR)) for at in case_.pillars), ("up", foot)):
-        parts = [part.ref for part in lay_out(design).parts for body in part.bodies(face) if body.intersects(foam)]
+    for foam in (Point(at).buffer(s.PILLAR) for at in design.keyboard.case.pillars):
+        parts = [part.ref for part in lay_out(design).parts for body in part.bodies("down") if body.intersects(foam)]
         joints = [part.ref for part, pad, _ in lay_out(design).pads() if pad.drill and part.move(pad.shape()).intersects(foam)]
         assert parts == joints == [], foam.centroid
         assert lay_out(design).outline.contains(foam)
+
+
+def test_the_inserts_to_buy_grip_their_holes(design):
+    for item, radius in ((M2_INSERT, s.SMALL_INSERT), (next(i for i in case.hardware(design) if "M3 heat-set" in i.what), s.INSERT)):
+        wide, long = (float(size) for size in re.findall(r"([\d.]+) mm", item.what))
+        assert 0.3 <= wide - 2 * radius <= 0.5, item.what
+        assert long == (s.SMALL_INSERT_LONG if item is M2_INSERT else s.INSERT_LONG)
+    assert 2 * s.LID_INSERT_WAY >= 3.6 + 0.3    # the lid's insert goes down it
 
 
 def test_the_lids_tabs_leave_the_frame_a_rim(design):
@@ -112,6 +119,12 @@ def test_an_insert_without_plastic_round_it_is_found(design):
         body = cad.build(Solid("plate", (Step("add", (Prism(box(0, 0, 20, 20), 0, deep),)),), case.tent(design))
                          .cut(Cylinder((10, 10), 1.6, -1, 5)))
         assert verify.held({"plate": body}, {"plate": [Cylinder((10, 10), 1.6, 0, 3)]}, case.tent(design), "lhs").ok == good
+
+
+def test_a_lid_that_sits_too_tight_is_found(design):
+    lid = block(design, "lid", 0, 0, 20, 20, 9, 11)
+    for gap, good in ((0.2, True), (0.1, False)):
+        assert verify.seated(lid, block(design, "frame", 20 + gap, 0, 30, 20, 5, 11), "lhs").ok == good
 
 
 def test_a_part_that_is_too_tall_for_the_case_is_found(design):

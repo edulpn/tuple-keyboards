@@ -4,7 +4,7 @@
 
 A single cell with its own protection circuit, on an upright JST PH socket (B2B-PH-K) with a slide switch.
 
-**The socket** goes in the pair of holes inside the outline on the face that is up, its slotted side where the outline is further from the holes. The other way round, the battery would be reversed.
+**The socket** goes on the underside, in the pair of holes inside the outline printed on that face, its slotted side where the outline is further from the holes. The other way round, the battery would be reversed.
 
 **Check the polarity** against the marks on the board before plugging a battery in: sellers don't agree on it.
 
