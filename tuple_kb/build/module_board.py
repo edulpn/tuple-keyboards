@@ -8,7 +8,6 @@ from tuple_kb.core.footprints import FOOTPRINTS
 from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design
 
-CORNER = 1.5                            # mm, the radius of its corners
 POUR_EDGE = 0.5                         # mm between the ground pour and the board's edge
 
 
@@ -20,7 +19,7 @@ def on_boards(design: Design) -> list[Plugin]:
 
 def lay_out(module: Plugin) -> Board:
     carrier = module.carrier
-    shape = box(*carrier.outline).buffer(-CORNER).buffer(CORNER)
+    shape = box(*carrier.outline).buffer(-carrier.corner).buffer(carrier.corner)
     copper = [wire.copper() for wire in carrier.wires]
     return Board(module.id, shape,
                  tuple(Placed(ref, FOOTPRINTS[p.footprint], (p.x, p.y), p.turn, p.nets) for ref, p in carrier.parts.items()),

@@ -100,6 +100,8 @@ CHIP_0805_BELOW = Footprint(                        # for boards that aren't tur
     "0805-below", tuple(Pad(end, (x, 0), (1.2, 1.4), "B") for end, x in (("1", -1.0), ("2", 1.0))),
     bodies=(((-1.7, -0.8, 1.7, 0.8), "down"),),
 )
+CHIP_0805_ABOVE = replace(CHIP_0805_BELOW, id="0805-above", bodies=((CHIP_0805_BELOW.bodies[0][0], "up"),),
+                          pads=tuple(replace(pad, faces="F") for pad in CHIP_0805_BELOW.pads))
 CHIP_0805 = _two_ends("0805-both-faces", (2.0, 0.15), (1.2, 1.4), (3.4, 1.6))        # R_0805_2012Metric_HandSolder
 FUSE_1812 = _two_ends("fuse-1812-both-faces", (4.45, 0.15), (1.3, 3.4), (5.9, 3.6))  # Fuse_1812_4532Metric_HandSolder
 
@@ -146,6 +148,18 @@ VIK_MODULE = Footprint(
         *_VIK_TABS)),
     bodies=(((-5.5, -4.3, 5.5, 2.7), "down"),),
 )
+# the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice
+VIK_MODULE_ABOVE = Footprint(
+    "vik-module-above", tuple(replace(pad, at=(-pad.at[0], pad.at[1]), faces="F") for pad in VIK_MODULE.pads), bodies=((VIK_MODULE.bodies[0][0], "up"),))
+PMW3610 = Footprint(                                # PMW3610DM-SUDU with its lens, from the side it looks to, about its optical middle
+    "pmw3610-below",
+    tuple(Pad(name, (x, y + 1.78 * i), (1.1, 1.1), drill=(0.7, 0.7), round=True) for x, y, names in (
+        (-5.35, -3.18, ("+VCSEL", "SDIO", "SCLK", "", "NCS", "VDDIO", "NRESET", "MOTION")),         # pins 1 to 8
+        (5.35, -2.29, ("-VCSEL", "XYLASER", "VDD", "CN", "CP", "GND", "PASS_T", "VCP")),            # pins 16 to 9
+    ) for i, name in enumerate(names)),
+    holes=(Hole((0.0, 2.52), (8.6, 16.96), corner=0.5),),
+    bodies=(((-5.45, -5.96, 5.45, 11.0), "down"), ((-4.3, -5.65, 4.3, 8.0), "up")),                 # the sensor, the lens
+)
 TPS43_PADS = Footprint(                             # under the six pads on the trackpad's underside, seen from above
     "tps43-pads",
     tuple(Pad(name, (x, 0), (1.5, 1.5), drill=(0.9, 0.9), round=True)
@@ -157,6 +171,11 @@ EC11 = Footprint(                                   # RotaryEncoder_Alps_EC11E-S
         ("A", -7.5, 2.5), ("C", -7.5, 0.0), ("B", -7.5, -2.5), ("S1", 7.0, -2.5), ("S2", 7.0, 2.5))),
      *(Pad("", (0.0, y), (3.2, 2.0), drill=(2.8, 1.5), round=True) for y in (5.6, -5.6))),
     bodies=(((-6.2, -7.0, 6.2, 7.0), "up"),),
+)
+SOT_23_ABOVE = Footprint(                           # SOT-23_HandSoldering, pins 1 to 3
+    "sot-23-above",
+    tuple(Pad(name, at, (1.6, 0.8), "F") for name, at in (("1", (-1.2, 0.95)), ("2", (-1.2, -0.95)), ("3", (1.2, 0.0)))),
+    bodies=(((-2.0, -1.5, 2.0, 1.5), "up"),),
 )
 SOT_23_5 = Footprint(                               # SOT-23-5_HandSoldering, pins 1 to 5
     "sot-23-5-both-faces",
@@ -173,4 +192,4 @@ JUMPER = Footprint(                                 # two pads a blob of solder 
 
 FOOTPRINTS: Mapping[str, Footprint] = {f.id: f for f in (
     MX_HOTSWAP, SK6812_MINI_E, DIODE, PRO_MICRO, USB4085, CHIP_0805, FUSE_1812, JST_PH, SLIDE_SWITCH, BUTTON_6MM, HEADER_2,
-    VIK, VIK_MODULE, CHIP_0805_BELOW, TPS43_PADS, EC11, SOT_23_5, JUMPER)}
+    VIK, VIK_MODULE, VIK_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}

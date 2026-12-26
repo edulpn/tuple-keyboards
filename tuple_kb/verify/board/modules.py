@@ -7,12 +7,13 @@ from tuple_kb.build.module_board import lay_out, on_boards
 from tuple_kb.core import schematic
 from tuple_kb.core.board import Board, Text
 from tuple_kb.core.check import Check
-from tuple_kb.core.footprints import VIK_MODULE
+from tuple_kb.core.footprints import VIK_MODULE, VIK_MODULE_ABOVE
 from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design
 from tuple_kb.verify.board import contacts, fit
 from tuple_kb.verify.board.rules import by_kicad
 
+MOUTH = {VIK_MODULE: (90, "right"), VIK_MODULE_ABOVE: (-90, "left")}       # how each is turned, and where its cable comes from
 CARRIES = schematic.MODULE["module-connector"]     # the half's connector: the same names, whichever way the cable bends
 
 
@@ -27,8 +28,9 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
     yield passes
     yield from fit.parts(board)
     yield fit.screws(module.carrier.screws, board, poured)
-    connector = next(part for part in board.parts if part.footprint is VIK_MODULE)
-    yield Check("its connector on the middle line, open to the right", connector.at[1] == 0 and connector.turn == 90,
+    connector = next(part for part in board.parts if part.footprint in MOUTH)
+    turn, side = MOUTH[connector.footprint]
+    yield Check(f"its connector on the middle line, open to the {side}", connector.at[1] == 0 and connector.turn == turn,
                 f"{connector.at[1]:g} mm from it, turned by {connector.turn:g} degrees")
     has = {str(net) for name, net in connector.nets.items() if net == CARRIES[name]}
     needs = {schematic.GND, *module.needs.current_ma, *(str(signal) for signal in module.needs.signals)}

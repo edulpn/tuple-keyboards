@@ -62,8 +62,9 @@ def modules(design: Design, side: str) -> list[Solid]:
         board, top = lay_out_module(module), module.body.board
         shapes = [*module.body.fills, Prism(board.outline, top - s.BOARD, top)]
         for part in board.parts:
-            tall = VIK_CONNECTOR.height if part.footprint is FOOTPRINTS["vik-module-below"] else 1.4
+            tall = VIK_CONNECTOR.height if part.ref == "connector" else 1.4
             shapes += [Prism(body, top - s.BOARD - tall, top - s.BOARD) for body in part.bodies("down")]
+            shapes += [Prism(body, top, top + tall) for body in part.bodies("up")]
         out.append(_solid(design, module.id, [in_bay(design, side, shape) for shape in shapes]))
     return out
 
