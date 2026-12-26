@@ -12,7 +12,7 @@ from tuple_kb.backends.spice import GROUND, Circuit, SpiceError, run
 from tuple_kb.core import values
 from tuple_kb.core.resolver import resolve
 from tuple_kb.registry import load_keyboards, load_plugins
-from tuple_kb.verify.circuits import checks, link
+from tuple_kb.verify.circuits import checks, leds, link
 
 ROOT = Path(__file__).parents[1]
 pytestmark = pytest.mark.skipif(not shutil.which("ngspice") and "CI" not in os.environ, reason="needs ngspice")
@@ -27,8 +27,8 @@ def clean(build):
     return tuple(checks(design(build)))
 
 
-def failing(build="wired-rgb"):
-    return {c.what for c in checks(design(build)) if not c.ok}
+def failing(circuit):
+    return {c.what for c in circuit(design("wired-rgb")) if not c.ok}
 
 
 @pytest.mark.parametrize("build", ["wired", "wired-rgb", "wireless"])
@@ -46,37 +46,51 @@ PLUG = "plugging in a half "
 OFF, RUNNING = PLUG + "without power: ", PLUG + "just unplugged: "
 ROOM, LOW, RAIL = "room above the highest pin", "lowest pin", "3.3 V of the half on USB"
 HEARS = "its RX while the other TX sends a zero"
-BROKEN = {      # what is changed: (where, name, value), and checks that have to fail
-    "no capacitors at the pins": ([(values, "LINK_FARADS", (0.0, 0.0))], {OFF + LOW, RUNNING + LOW}),
-    "data contacts touch first": ([(link, "POWER_TOUCHES", ((60e-6, 60e-6),)), (link, "DATA_TOUCHES", (2e-6,))], {OFF + ROOM}),
-    "a pin that takes only its own supply": ([(values, "PIN_ABOVE_SUPPLY", 0.0)], {OFF + ROOM, RUNNING + ROOM}),
-    "TX joined to TX": ([(link, "MEETS", {"tx": "tx", "rx": "rx"})], {OFF + HEARS, RUNNING + HEARS}),
-    "a poor USB cable": ([(values, "USB_CABLE_OHMS", (12.0, 12.0))], {OFF + RAIL}),
-    "a computer above USB's limit": ([(values, "USB_DATA_HIGHEST", 5.0)], {"a computer on the link jack: highest pin"}),
-    "no resistors in the link": ([(values, "LINK_OHMS", 1.0), (values, "USB_DATA_OHMS", 5.0)],
+
+
+def plugging(d):
+    return [*link.plugging_in(d, link.OFF), *link.plugging_in(d, link.RUNNING)]
+
+
+def wrong_port(d):
+    return link.computer_on_the_link_jack()
+
+
+def data(d):
+    return link.data()
+
+
+BROKEN = {      # the circuit, what is changed in it: (where, name, value), and the checks that have to fail
+    "no capacitors at the pins": (plugging, [(values, "LINK_FARADS", (0.0, 0.0))], {OFF + LOW, RUNNING + LOW}),
+    "data contacts touch first": (plugging, [(link, "POWER_TOUCHES", ((60e-6, 60e-6),)), (link, "DATA_TOUCHES", (2e-6,))], {OFF + ROOM}),
+    "a pin that takes only its own supply": (plugging, [(values, "PIN_ABOVE_SUPPLY", 0.0)], {OFF + ROOM, RUNNING + ROOM}),
+    "TX joined to TX": (plugging, [(link, "MEETS", {"tx": "tx", "rx": "rx"})], {OFF + HEARS, RUNNING + HEARS}),
+    "a poor USB cable": (plugging, [(values, "USB_CABLE_OHMS", (12.0, 12.0))], {OFF + RAIL}),
+    "a computer above USB's limit": (wrong_port, [(values, "USB_DATA_HIGHEST", 5.0)], {"a computer on the link jack: highest pin"}),
+    "no resistors in the link": (wrong_port, [(values, "LINK_OHMS", 1.0), (values, "USB_DATA_OHMS", 5.0)],
                                  {"a computer on the link jack: current out of a pin"}),
-    "resistors too large for the speed": ([(values, "LINK_OHMS", 22e3)], {"link data: a one", "link data: a zero"}),
-    "a fuse for half the current": ([(values, "FUSE_OHMS", (0.15, 1.0))], {"supply of the far half's last LED"}),
-    "a second diode before RAW": ([(values, "CONTROLLER_DIODE_VOLTS", (0.0, 0.8))], {"supply of the far half's last LED"}),
-    "a buffer for 5 V logic": ([(values, "BUFFER_READS_HIGH", 3.5)], {"the controller's one at the LED buffer"}),
-    "a buffer that needs 4.5 V": ([(values, "BUFFER_VOLTS", (4.5, 5.5))], {"the LED buffer's lowest supply"}),
-    "a large LED resistor": ([(values, "LED_DATA_OHMS", 22e3)], {"LED data: the shortest 0", "LED data: the shortest 1"}),
-    "ones and zeros too long": ([(values, "LED_HIGH", {0: 0.45e-6, 1: 1.1e-6})],
+    "resistors too large for the speed": (data, [(values, "LINK_OHMS", 22e3)], {"link data: a one", "link data: a zero"}),
+    "a fuse for half the current": (leds.checks, [(values, "FUSE_OHMS", (0.15, 1.0))], {"supply of the far half's last LED"}),
+    "a second diode before RAW": (leds.checks, [(values, "CONTROLLER_DIODE_VOLTS", (0.0, 0.8))], {"supply of the far half's last LED"}),
+    "a buffer for 5 V logic": (leds.checks, [(values, "BUFFER_READS_HIGH", 3.5)], {"the controller's one at the LED buffer"}),
+    "a buffer that needs 4.5 V": (leds.checks, [(values, "BUFFER_VOLTS", (4.5, 5.5))], {"the LED buffer's lowest supply"}),
+    "a large LED resistor": (leds.checks, [(values, "LED_DATA_OHMS", 22e3)], {"LED data: the shortest 0", "LED data: the shortest 1"}),
+    "ones and zeros too long": (leds.checks, [(values, "LED_HIGH", {0: 0.45e-6, 1: 1.1e-6})],
                                 {"LED data: the longest 0", "LED data: the longest 1"}),
-    "no LED resistor": ([(values, "LED_DATA_OHMS", 0.0)], {"LED data: above the LED's supply"}),
+    "no LED resistor": (leds.checks, [(values, "LED_DATA_OHMS", 0.0)], {"LED data: above the LED's supply"}),
 }
 
 
 @pytest.mark.parametrize("fault", BROKEN)
 def test_a_broken_circuit_fails(fault, monkeypatch):
-    changes, expected = BROKEN[fault]
+    circuit, changes, expected = BROKEN[fault]
     for where, name, value in changes:
         monkeypatch.setattr(where, name, value)
-    assert expected <= failing()
+    assert expected <= failing(circuit)
 
 
 def test_every_check_has_a_circuit_that_fails_it():
-    covered = set().union(*(expected for _, expected in BROKEN.values()))
+    covered = set().union(*(expected for _, _, expected in BROKEN.values()))
     # the just unplugged half's capacitors are full, so it can't pull the other one down
     assert {c.what for c in clean("wired-rgb")} - covered == {RUNNING + RAIL}
 

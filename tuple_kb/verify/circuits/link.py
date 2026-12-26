@@ -56,9 +56,9 @@ def checks(design: Design) -> Iterator[Check]:
     if "5V" not in design.halves["lhs"].rails:                  # no cable in this build
         return
     for other in (OFF, RUNNING):
-        yield from _plugging_in(design, other)
-    yield from _computer_on_the_link_jack()
-    yield from _data()
+        yield from plugging_in(design, other)
+    yield from computer_on_the_link_jack()
+    yield from data()
 
 
 def _half(c: Circuit, name: str, state: State, supply: Corner, amps: Mapping[str, float], sends: float) -> None:
@@ -85,7 +85,7 @@ def _half(c: Circuit, name: str, state: State, supply: Corner, amps: Mapping[str
             c.resistor(pin, logic, v.PIN_PULL_UP_OHMS)
 
 
-def _plugging_in(design: Design, other: State) -> Iterator[Check]:
+def plugging_in(design: Design, other: State) -> Iterator[Check]:
     """The cable joins a half on USB to the other one, and is pulled out again. It may already be in either of them."""
     amps = {rail: max(half.rails[rail].used_ma for half in design.halves.values()) / 1000 for rail in ("3V3", "5V")}
     signals = [f"v({half}.{line},{half}.gnd)" for half in "ab" for line in (*LINES, "3v3")]
@@ -128,7 +128,7 @@ def _takes(supply: np.ndarray) -> np.ndarray:
     return np.where(supply < 0.1, v.PIN_UNPOWERED, supply + v.PIN_ABOVE_SUPPLY)
 
 
-def _computer_on_the_link_jack() -> Iterator[Check]:
+def computer_on_the_link_jack() -> Iterator[Check]:
     """Plugged into the wrong jack, a computer drives the data lines high, at a pin that may have no power, or low against
     a pin that sends a one."""
     yield at_most("a computer on the link jack: highest pin", v.USB_DATA_HIGHEST, v.PIN_UNPOWERED, "V")
@@ -136,7 +136,7 @@ def _computer_on_the_link_jack() -> Iterator[Check]:
     yield at_most("a computer on the link jack: current out of a pin", amps * 1000, v.PINS_AMPS * 1000, "mA", 0)
 
 
-def _data() -> Iterator[Check]:
+def data() -> Iterator[Check]:
     """One controller sends to the other through the whole cable, with every value at its weakest."""
     bits, bit, high = (1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1), 1 / v.LINK_BAUD, v.LOGIC_VOLTS[0]
     points = [(0.0, high)]                                      # the line rests high
