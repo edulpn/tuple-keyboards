@@ -263,8 +263,11 @@ def _draw(plugin: Plugin, keys: int, rails: Mapping[str, float]) -> dict[str, fl
 
 def _port_problems(modules: Mapping[str, Plugin]) -> Iterator[Problem]:
     for module in modules.values():
-        for net in sorted({*module.needs.current_ma, *map(str, module.needs.signals)} - {*map(str, MODULE_PORT.values())}):
+        asked = {*module.needs.current_ma, *module.needs.key_current_ma, *map(str, module.needs.signals)}
+        for net in sorted(asked - {*map(str, MODULE_PORT.values())}):
             yield Problem(Rule.PORT, f"{module.id} needs {net}, which the module port doesn't carry")
+        if Signal.LED_DATA in module.needs.signals and RAW not in module.needs.current_ma:
+            yield Problem(Rule.PORT, f"{module.id} has lights that don't run from RAW, and behind the keys' LEDs their data is at 5 V")
         if ID_ADDRESS in module.needs.i2c:
             yield Problem(Rule.PORT, f"{module.id} is at I2C address {ID_ADDRESS:#04x}, kept for a chip that says what a module is")
 

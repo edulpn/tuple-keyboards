@@ -1,4 +1,5 @@
 """What the module port asks of the boards on both ends of its cable, docs/port.md, written down apart from what draws them."""
+import math
 from collections.abc import Iterator
 
 from tuple_kb.core.board import Board, Placed
@@ -12,6 +13,9 @@ HALF = (None, S.COL1, S.ROW3, S.ROW2, S.ROW4, S.SDA, S.SCL, LEDS, V33, GND, RAW,
         S.MODULE_CS, S.MISO, S.SCLK)
 SUPPLIES = {V33, GND, RAW}
 PITCH = 0.5                                     # mm
+# the cable, mm: its length, what of that is stiff at each end, how far from a board it leaves a connector, and what has to be left over.
+# Its ends lie about under the connector's origin
+CABLE, STIFF, OVER, SLACK = 50.0, 8.0, 0.75, 1.0
 
 
 def half(board: Board, connector: Placed) -> Iterator[Check]:
@@ -24,13 +28,20 @@ def half(board: Board, connector: Placed) -> Iterator[Check]:
     yield Check("port: a reversed cable joins no supply to anything else", not harm, ", ".join(sorted(harm)) or f"{len(HALF)} contacts")
 
 
-def module(board: Board, connector: Placed) -> Iterator[Check]:
+def module(board: Board, connector: Placed, i2c: bool) -> Iterator[Check]:
     face = "F" if connector.footprint.bodies[0][1] == "up" else "B"
     nets = _nets(connector, face, len(HALF))
     yield _contacts(face, nets, HALF[::-1], everything=False)
-    used = set(nets) & {S.SDA, S.SCL}
+    used = set(nets) & {S.SDA, S.SCL} if i2c else set()         # without an address of its own they are plain lines
     pulled = {net for part in board.parts if part.ref.startswith("pull-up") and V33 in part.nets.values() for net in part.nets.values()}
-    yield Check("port: pull-ups for I2C, if it uses that", used <= pulled, ", ".join(sorted(used & pulled)) or "it doesn't")
+    yield Check("port: pull-ups for I2C, if it uses that", used <= pulled, ", ".join(sorted(used & pulled)) or "it doesn't use it")
+
+
+def cable(half: float, module: float, room: float) -> Check:
+    """For a module above the half board: straight on past both stiff ends, round, and back. The connectors are at `half` and `module`
+    from the bay's middle, and there is `room` between the boards."""
+    needs = (module + STIFF - half) + STIFF + math.pi / 2 * (room - 2 * OVER)
+    return Check(f"port: the {CABLE:g} mm cable is long enough", needs + SLACK <= CABLE, f"{needs:.1f} mm, turning after its stiff end")
 
 
 def _nets(connector: Placed, face: str, count: int) -> list[str | None]:

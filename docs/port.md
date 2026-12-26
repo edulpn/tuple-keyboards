@@ -39,8 +39,10 @@ Which pin of which controller each one is: [Controllers](controllers.md#pins).
 - **A bus that a module doesn't use is free.** Its lines are then plain GPIOs, so a module without SPI and I2C has eight.
 - **The rows are shared** with the half's own keys. A module may only put keys on them, each with a diode, like [any other key](half-board.md#matrix).
 - **I2C pull-ups are on the module.** Address 0x50 is kept for a small memory chip that says what a module is. No module has one yet.
-- **Logic is 3.3 V.** So is LED, also where the lights run from 5 V: a module's first light, or a buffer before it, has to read that.
+- **Logic is 3.3 V, LED data isn't always.** Behind the keys' RGB it comes from the last of them, at 5 V. Otherwise the controller gives it, at 3.3 V.
+- **So a module's lights run from RAW,** through a buffer that is fed from RAW and reads both, such as the half board's own SN74LV1T34. Never put LED data on a pin that takes 3.3 V at most.
 - **RAW is 3.0 to 5.25 V,** and stays on while a wireless half sleeps. What a module runs from it has to switch off together with 3V3, or it empties the battery.
+- **The module's connector sits at most 9 to 11 mm to the right of the bay's middle,** depending on its height. Further out, the 50 mm cable is too short: both its ends are stiff for 8 mm, so it turns back only after that. A [check](checks.md#the-modules-boards) works it out for each module.
 - **The mechanical side** is part of it as well: the connector lies on the [bay's middle line](modules.md#connector), and the module's own board has to fit the bay.
 
 The [resolver](code.md#the-resolver) refuses a module that asks for something the port doesn't carry, that shares a line with something else, or that draws too much.

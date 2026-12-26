@@ -38,7 +38,7 @@ Close them with a drop of solder across the two pads, on either face:
 | wired, with or without RGB | 5 V | 5 V, RHS |
 | wireless | COL5 | COL5 |
 
-BYPASS and LINK stay open: they are for a [module with lights](port.md#lights-on-a-module), and none of ours has any. **Never close 5 V on a wireless build:** it puts the battery on lines that aren't made for it. [What each one does](half-board.md#solder-jumpers).
+BYPASS and LINK stay open: they are for a [module with lights](port.md#lights-on-a-module), and none of ours has any. With RGB, closing either puts 5 V on a pin that takes 3.3 V. **Never close 5 V on a wireless build:** it puts the battery on lines that aren't made for it. [What each one does](half-board.md#solder-jumpers).
 
 ## 4. Large parts
 

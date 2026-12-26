@@ -36,6 +36,7 @@ CARRIER = Carrier(
             "GND": "GND", "3V3": "3V3", "GPIO1": S.GPIO1, "GPIO2": S.GPIO2, "CS": S.MODULE_CS, "SCLK": S.SCLK, "MOSI": S.MOSI,
             "MISO": S.MISO}, parts.PORT_CONNECTOR, turn=-90),
         "resistor-mosi": _chip(2.4, 12.3, S.MOSI, S.MISO, parts.SHARED_LINE),
+        # for the sensor's inputs and outputs only, some microamperes. Beside their pin the cable's wires leave it no room
         "capacitor-io": _chip(-2.6, 12.3, "3V0", "GND", parts.LED_CAPACITOR),
         "capacitor-laser": _chip(-3.6, -7.0, "+VCSEL", "GND", parts.CAPACITOR_10N),
         "capacitor-pump": _chip(6.8, 4.17, "CN", "CP", parts.LED_CAPACITOR, turn=90),
@@ -85,7 +86,7 @@ CARRIER = Carrier(
         _wire("1V8", SUPPLY, "F", (5.35, 1.27), (7.0, 1.0), (7.0, -3.0)),
         *(_wire("GND", TRACK, "F", at, "B") for at in ((-11.0, -3.0), (0.0, -9.6), (11.7, 1.2), (11.5, 8.0), (5.9, 11.7))),
         _wire("GND", FINE, "B", (-8.5, 12.97), (-9.0, 12.93), (-10.1, 12.58), (-11.1, 11.95)),       # outside the screw
-        _wire("GND", TRACK, "F", (-1.6, 12.3), (-1.05, 12.3), (-0.95, 12.2), "B"),
+        _wire("GND", TRACK, "F", (-1.6, 12.3), (-0.8, 12.3), (-0.7, 12.2), "B"),
         _wire("GND", SUPPLY, "F", (5.35, 6.61), (6.0, 6.61), (7.0, 7.61), (7.0, 8.2)),
     ),
     texts=(*(Text(value, (BALL_X + x, y), "F", turn=turn) for value, x, y, turn in (

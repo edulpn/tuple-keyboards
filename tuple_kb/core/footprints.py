@@ -145,9 +145,12 @@ PORT_MODULE = Footprint(
     "port-module-below", tuple(Pad(name, (x, y), size, "B") for name, x, y, size in _PORT_PADS),
     bodies=((_PORT_BODY, "down"),),
 )
-# the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice
+# the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice. RAW's pads are
+# shorter, away from the sensor's pins that are soldered by hand beside them
 PORT_MODULE_ABOVE = Footprint(
-    "port-module-above", tuple(replace(pad, at=(-pad.at[0], pad.at[1]), faces="F") for pad in PORT_MODULE.pads),
+    "port-module-above", tuple(
+        replace(pad, at=(-pad.at[0], pad.at[1] - 0.25), faces="F", size=(0.28, 0.75)) if pad.name == "RAW" else
+        replace(pad, at=(-pad.at[0], pad.at[1]), faces="F") for pad in PORT_MODULE.pads),
     bodies=((_PORT_BODY, "up"),))
 PMW3610 = Footprint(                                # PMW3610DM-SUDU with its lens, from the side it looks to, about its optical middle
     "pmw3610-below",

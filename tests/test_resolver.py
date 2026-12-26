@@ -157,7 +157,7 @@ def test_the_keys_leds_need_the_hole_that_the_last_column_takes_on_a_controller_
 
 
 def test_the_led_bypass_is_closed_for_a_module_with_leds_on_a_half_without():
-    keyboard, plugins = beside_the_trackpad(module(signals=(S.LED_DATA,)))
+    keyboard, plugins = beside_the_trackpad(module(signals=(S.LED_DATA,), current_ma={"RAW": 20.0}))
     closed = {b: [side for side, half in resolve(keyboard, b, plugins).halves.items() if half.jumpers[Jumper.LED_BYPASS]]
               for b in ("wired", "wired-rgb", "wireless")}
     assert closed == {"wired": ["rhs"], "wired-rgb": [], "wireless": []}

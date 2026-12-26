@@ -46,7 +46,7 @@ FITTED: Mapping[str, Fitted] = {
     "usb-c-jack": Fitted((
         *((name, (round(x - 2.975, 3), 0.0)) for name, x in _JACK_ROW), *((name, (round(2.975 - x, 3), -1.35)) for name, x in _JACK_ROW),
     ), "up", True),
-    # Hirose FH12, contacts down, from above with the cable at -y: 1 to 12 from the left
+    # Hirose FH12, contacts down, from above with the cable at -y: 1 to 22 from the left
     "port-fpc-22": Fitted(_row(
         ("AUX", "COL1", "ROW3", "ROW2", "ROW4", "SDA", "SCL", "LED", "3V3", "GND", "RAW",
          "RAW", "GND", "3V3", "ROW0", "ROW1", "GPIO1", "MOSI", "GPIO2", "CS", "MISO", "SCLK"), -5.25, 0.5, 2.038), "up"),

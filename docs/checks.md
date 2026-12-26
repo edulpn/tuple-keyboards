@@ -42,7 +42,7 @@ Also part of `check`, for each module the keyboard uses:
 - **Contacts:** every contact of the encoder, of the trackpad and of the trackball's sensor has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
 - **The port's rules:** the contacts are in [its order](port.md#the-contacts) for a module, and I2C has its pull-ups.
 - **Prints:** a pad's name is beside that pad, and each resistor's, capacitor's and regulator's value beside that part, and clearly nearer to it than to one with another value.
-- **The cable:** a test follows all 22 lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
+- **The cable** is long enough to turn back after its stiff ends, with 1 mm to spare. The trackball's goes the other way round, and a [test](../tests/test_trackball.py) shows that it reaches and folds away in the room it has. Another test follows all 22 lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
 
 ## The case
 
@@ -56,7 +56,7 @@ Also part of `check`. The CAD model of the [case](case.md) is compared with ever
 - **A module's own parts** have to print the same way. The [trackball's](../tests/test_trackball.py) are also tried against each other: the ball touches nothing but its bearings and comes out by hand, the carrying ring goes in at its notches, turns, and then holds the ball.
 - **The inserts hold:** every heat-set insert has at least 0.8 mm of plastic all round, over its whole length.
 
-What it doesn't cover: how stiff the parts are, how much a printer is off, and the knob's two wires.
+What it doesn't cover: how stiff the parts are and how much a printer is off.
 
 ## The firmware
 

@@ -78,8 +78,8 @@ All of them are open as delivered. What to close depends on the build:
 | 5 V | the controller's RAW pin to the [5 V line](power-and-link.md#5-v) | the build is wired | **closed on a wireless build it is dangerous:** the battery reaches the LED supply and the link jack, and a cable would join both batteries. Open on a wired build, the other half has no power |
 | COL5 | the last column to D8 | the build is wireless | open on a wireless build, that column is dead. Closed on a wired build with LEDs, its keys misread |
 | RHS | the [side pin](#which-half-is-which) to ground | the build is wired and this is the `rhs` | the half acts as the other one |
-| BYPASS | LED data past the missing LEDs, to the [module port](port.md#lights-on-a-module) | the build is wired, without LEDs, and the half's module has lights | with LEDs fitted, they misbehave. On a wireless build it puts COL5 on the module's LED data |
-| LINK | the link's TX pin to the module port's LED data | the build is wireless and the half's module has lights | on a wired build it joins the link to the LED data, and the halves lose each other |
+| BYPASS | LED data past the missing LEDs, to the [module port](port.md#lights-on-a-module) | the build is wired, without LEDs, and the half's module has lights | **dangerous with LEDs fitted:** the last one's 5 V output reaches a 3.3 V pin of the controller. On a wireless build it puts COL5 on the module's LED data |
+| LINK | the link's TX pin to the module port's LED data | the build is wireless and the half's module has lights | on a wired build the halves lose each other. **With LEDs fitted it is dangerous as well:** the last one's 5 V output reaches the link's pins of both controllers |
 
 `python3 -m tuple_kb resolve <keyboard>` lists the ones to close on each half.
 

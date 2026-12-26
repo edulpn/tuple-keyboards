@@ -5,6 +5,8 @@ from collections.abc import Iterator
 from shapely.geometry import Point
 from shapely.ops import unary_union
 
+from tuple_kb.build import half_board
+from tuple_kb.build.case import outlines, sizes
 from tuple_kb.build.module_board import lay_out, on_boards
 from tuple_kb.core import schematic
 from tuple_kb.core.board import Board, Text
@@ -24,6 +26,16 @@ def checks(design: Design) -> Iterator[Check]:
     for module in on_boards([design]):
         for found in of(module, lay_out(module)):
             yield Check(f"{module.id}: {found.what}", found.ok, found.found)
+        if module.body and not module.body.cable:
+            found = _cable(design, module)
+            yield Check(f"{module.id}: {found.what}", found.ok, found.found)
+
+
+def _cable(design: Design, module: Plugin) -> Check:
+    bay, _, _ = outlines.bay_middle(design)
+    half = next(part for part in half_board.lay_out(design).parts if part.ref == "module-connector")
+    own = next(part for part in lay_out(module).parts if part.footprint in MOUTH)
+    return port.cable(half.at[0] - bay, own.at[0], sizes.TOP + module.body.board - sizes.BOARD)
 
 
 def of(module: Plugin, board: Board) -> Iterator[Check]:
@@ -42,7 +54,7 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
         needs |= {str(schematic.col_net(col)), str(schematic.row_net(row))}
     yield Check("its connector has the signals and the supply it needs, each on its own contact",
                 has == needs and len(connector.nets) == len(needs), ", ".join(sorted(has)) or "none")
-    yield from port.module(board, connector)
+    yield from port.module(board, connector, bool(module.needs.i2c))
     yield Check("its parts' contacts meet their nets", *_met(module, board))
     astray = [text.text for text in board.texts if not _beside_its_pad(text, board)]
     yield Check("pads' names beside their pads", not astray, ", ".join(astray) or "all of them")

@@ -10,7 +10,7 @@ from tuple_kb.core.resolver import ResolveError, resolve
 from tuple_kb.core.signals import Jumper
 from tuple_kb.core.signals import Signal as S
 from tuple_kb.registry import load_keyboards, load_plugins
-from tuple_kb.verify.board import port
+from tuple_kb.verify.board import modules, port
 
 PLUGINS = load_plugins()
 TUPLE58 = load_keyboards()["tuple58"]
@@ -30,8 +30,9 @@ def connector(board):
 
 
 def faults(board, **changes):
-    asked = port.half if board.name == "tuple58" else port.module
-    return {found.what for found in asked(board, replace(connector(board), **changes)) if not found.ok}
+    plug = replace(connector(board), **changes)
+    asked = port.half(board, plug) if board.name == "tuple58" else port.module(board, plug, i2c=board.name == "trackpad-tps43")
+    return {found.what for found in asked if not found.ok}
 
 
 @pytest.mark.parametrize("name", MODULES)
@@ -72,10 +73,23 @@ def test_i2c_without_pull_ups_is_found():
     assert faults(replace(board, parts=tuple(part for part in board.parts if part.ref != "pull-up-sda"))) == {PULLED}
 
 
+def test_the_lines_of_i2c_need_no_pull_ups_as_plain_ones():
+    board = module_board.lay_out(MODULES["trackpad-tps43"])
+    bare = replace(board, parts=tuple(part for part in board.parts if not part.ref.startswith("pull-up")))
+    assert all(check.ok for check in port.module(bare, connector(bare), i2c=False))
+
+
+@pytest.mark.parametrize("module", ["knob-ec11", "trackpad-tps43"])
+def test_the_cable_is_long_enough_and_a_connector_further_out_is_found(module):
+    lengths = [check for check in modules.checks(resolve(TUPLE58, "wired", PLUGINS)) if check.what.startswith(f"{module}: port: the 50 mm")]
+    assert [check.ok for check in lengths] == [True]
+    assert port.cable(-17.3, 11.4, 3.9).ok and not port.cable(-17.3, 14.0, 3.9).ok
+
+
 # ---------------------------------------------------------------- modules to come, each on every build
 I2C, SPI = (S.SDA, S.SCL), (S.SCLK, S.MOSI, S.MODULE_CS)
 ROWS, PAIR = (S.ROW0, S.ROW1, S.ROW2, S.ROW3, S.ROW4), (S.GPIO1, S.GPIO2)
-LIGHTS = {"3V3": 60.0}
+LIGHTS = {"RAW": 40.0}
 TO_COME = {
     "trackpad with three buttons": Needs(signals=(*I2C, *PAIR, S.MOSI, *ROWS[:3])),
     "trackball with four buttons and lights": Needs(signals=(*SPI, S.MISO, *PAIR, S.SDA, *ROWS[:4], S.LED_DATA), current_ma=LIGHTS),
@@ -108,12 +122,14 @@ def test_it_has_what_a_module_to_come_needs(name, build):
 @pytest.mark.parametrize(("build", "closed"), [("wired", Jumper.LED_BYPASS), ("wired-rgb", None), ("wireless", Jumper.LED_LINK)])
 def test_the_lights_of_a_module_get_their_data_on_every_build(build, closed):
     """After the keys' own, past the places where those are left out, or where there is no cable for the pin of the link."""
-    jumpers = with_module(Needs(signals=(S.LED_DATA,)), build).jumpers
+    jumpers = with_module(Needs(signals=(S.LED_DATA,), current_ma=LIGHTS), build).jumpers
     assert [jumper for jumper in (Jumper.LED_BYPASS, Jumper.LED_LINK) if jumpers[jumper]] == ([closed] if closed else [])
 
 
 @pytest.mark.parametrize(("needs", "words"), [
     (Needs(signals=(S.COL2,)), "extra needs col2, which the module port doesn't carry"),
+    (Needs(key_current_ma={"5V": 2.0}), "extra needs 5V, which the module port doesn't carry"),
+    (Needs(signals=(S.LED_DATA,), current_ma={"3V3": 40.0}), "don't run from RAW"),
     (Needs(signals=I2C, i2c=(0x50,)), "0x50"),
 ])
 def test_what_it_has_not_is_refused(needs, words):
