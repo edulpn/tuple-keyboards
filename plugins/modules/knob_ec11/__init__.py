@@ -1,6 +1,6 @@
 from dataclasses import replace
 
-from tuple_kb.core import parts
+from tuple_kb.core import parts, vik
 from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.firmware import Encoder, Qmk, Zmk
@@ -31,6 +31,7 @@ CARRIER = Carrier(
         Wire("BUTTON-2", TRACK, ("F", (7.0, 2.5), (7.0, 6.3), (5.5, 7.8), (-7.8, 7.8), (-9.2, 6.4), (-9.2, -6.97), (-7.47, -8.7))),
     ),
     texts=(Text("BUTTON", (-0.6, -8.7), "F"), Text("BUTTON", (-0.6, -8.7), "B")),
+    drawings=(vik.logo((6.4, 7.4), "B", 1.1),),
     screws=((-12.0, -8.0), (-12.0, 8.0), (14.0, -8.0), (14.0, 8.0)),
 )
 

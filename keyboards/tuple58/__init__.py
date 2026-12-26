@@ -1,6 +1,7 @@
 """Tuple58: the Lily58 key layout (by kata0510, MIT; see NOTICE.md) with a module bay on each half."""
 from keyboards.tuple58.keymap import LAYERS
 from keyboards.tuple58.wires import WIRES
+from tuple_kb.core import vik
 from tuple_kb.core.board import Hole, Text
 from tuple_kb.core.keyboard import Bay, Box, Build, Case, Exit, Key, Keyboard, LidScrew, Place
 
@@ -73,8 +74,8 @@ TEXTS = (
     Text("(tuple)", (150.1, -34.0), "B", 2.6, 90, bare=True),
     # each beside its part, and clearly nearer to it than to any other: a check compares them
     *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.6), *_both("COL5", 116.6, 11.4),
-    *_both("680p", 143.4, 19.9), *_both("470", 143.4, 16.25), *_both("470", 143.4, 12.3), *_both("680p", 143.1, 8.45),
-    *_both("FUSE", 148.6, 25.7), *_both("330", 111.4, 0.1), *_both("100n", 105.1, 4.0, turn=90),
+    *_both("680p", 142.4, 19.92), *_both("470", 139.8, 14.9), *_both("470", 139.8, 11.0), *_both("680p", 143.1, 8.45),
+    *_both("FUSE", 148.6, 25.7), *_both("330", 111.4, 0.1), *_both("100n", 105.75, 4.0, turn=90),
     *_both("RESET", 147.4, -8.7), *_both("BUTTON", 109.4, -46.0), *_both("BATTERY", 112.4, 20.8),
     # above the holes for a socket on that face, where the socket doesn't cover them
     Text("+", (110.4, 19.1), "F", 1.2), Text("-", (112.4, 19.1), "F", 1.2),
@@ -82,6 +83,14 @@ TEXTS = (
     *_both("ON", 106.2, 24.0),                  # where the battery switch's lever points to
     # inside the controller's outline, for whoever measures there before it goes in
     *_both("D1", 123.9, 22.24), *_both("D0", 123.9, 19.7), *_both("GND", 124.4, 17.16),
+    # Swift on the lhs's upper face, Kotlin on the rhs's, Haskell on both: a keyboard is a pair of halves
+    Text("typealias Keyboard =", (75.0, -63.1), "F"), Text("(lhs: Half, rhs: Half)", (75.0, -64.85), "F"),
+    Text("fun keyboard(lhs: Half, rhs: Half)", (75.0, -63.1), "B"), Text("= lhs to rhs", (75.0, -64.85), "B"),
+    *_both("edulpn · rev 1 · 2026", 75.0, -66.55), *_both("layout: Lily58 by kata0510", 75.0, -68.25),
+    *_both("(,) <$> lhs <*> rhs", 47.7, -65.3),
+    *_both("Tuple58", 129.0, -46.95, 1.4),
+    *(Text(f"{half} → {what} on this side", (129.0, y), face) for face, halves in (("F", ("lhs", "rhs")), ("B", ("rhs", "lhs")))
+      for half, what, y in zip(halves, ("switches", "sockets"), (-49.0, -50.5), strict=True)),
     *_both("RAW", 134.2, 22.24), *_both("GND", 134.2, 19.7), *_both("VCC", 134.2, 14.62),
 )
 
@@ -106,6 +115,7 @@ KEYBOARD = Keyboard(
     apart=frozenset({(4, 0)}),
     screws=SCREWS,
     texts=TEXTS,
+    drawings=tuple(vik.logo((112.6, -20.3), face, 1.1) for face in "FB"),
     wires=WIRES,
     case=Case(
         tent=6.0,

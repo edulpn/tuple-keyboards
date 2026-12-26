@@ -71,6 +71,14 @@ def write(board: Board, path: Path) -> None:
     for text in board.texts:
         for layer in BARE[text.face] if text.bare else (PRINT[text.face],):
             out.Add(_text(out, text, layer))
+    for drawing in board.drawings:
+        for start, end in drawing.placed():
+            line = pcbnew.PCB_SHAPE(out, pcbnew.SHAPE_T_SEGMENT)
+            line.SetStart(_at(start))
+            line.SetEnd(_at(end))
+            line.SetWidth(_mm(drawing.width))
+            line.SetLayer(PRINT[drawing.face])
+            out.Add(line)
     pcbnew.SaveBoard(str(path), out)
     out = pcbnew.LoadBoard(str(path))           # a pour is only cut around holes and other nets on a board read from a file
     pcbnew.ZONE_FILLER(out).Fill(out.Zones())
@@ -86,6 +94,36 @@ def check(path: Path) -> list[Violation]:
     return [Violation(v["type"], v["description"], tuple(item["description"] for item in v["items"]),
                       (v["items"][0]["pos"]["x"], -v["items"][0]["pos"]["y"]))
             for v in (*found["violations"], *found["unconnected_items"]) if v["type"] not in NOT_OURS]
+
+
+def crowded_prints(path: Path, to_pad: float, to_via: float) -> list[str]:
+    """Prints nearer than that to a pad, a hole, an edge or a via, or off the board, by their real strokes. KiCad's own rules let one
+    cross a covered via, and lie in a cutout."""
+    board, found = pcbnew.LoadBoard(str(path)), set()
+    parts = list(board.GetFootprints())
+    vias = [item for item in board.GetTracks() if isinstance(item, pcbnew.PCB_VIA)]
+    items = [*board.GetDrawings(), *(item for part in parts for item in part.GraphicalItems())]
+    inside = pcbnew.SHAPE_POLY_SET()
+    board.GetBoardPolygonOutlines(inside, False)
+    edges = [("an edge", item.GetEffectiveShape(pcbnew.Edge_Cuts), to_pad, item.GetCenter())
+             for item in items if item.GetLayer() == pcbnew.Edge_Cuts]
+    for face, layer in PRINT.items():
+        copper = LAYER[face]
+        near = [*edges, *(("a via", via.GetEffectiveShape(copper), to_via, via.GetPosition()) for via in vias)]
+        for part in parts:
+            for pad in part.Pads():
+                if pad.IsOnLayer(copper) or pad.GetDrillSize().x:
+                    shape = pad.GetEffectiveShape(copper) if pad.IsOnLayer(copper) else pad.GetEffectiveHoleShape()
+                    near.append((part.GetReference(), shape, to_pad, pad.GetPosition()))
+        for item in items:
+            if item.GetLayer() == layer:
+                stroke = item.GetEffectiveShape(layer)
+                name = item.GetText() if isinstance(item, pcbnew.PCB_TEXT) else "a line"
+                found |= {f"{name} at {what} ({pcbnew.ToMM(at.x):.1f}, {-pcbnew.ToMM(at.y):.1f}), face {face}"
+                          for what, shape, room, at in near if stroke.Collide(shape, _mm(room))}
+                if not inside.Contains(item.GetCenter()):
+                    found.add(f"{name} off the board, face {face}")
+    return sorted(found)
 
 
 def plot(path: Path, folder: Path) -> None:

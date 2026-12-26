@@ -6,13 +6,18 @@ from tuple_kb.backends import kicad
 from tuple_kb.core.board import Area, Board
 from tuple_kb.core.check import Check
 
+PRINT_TO_PAD, PRINT_TO_VIA = 0.15, 0.1          # mm. JLCPCB cuts away a print that is nearer to a pad
 
-def by_kicad(board: Board) -> tuple[Check, list[Area]]:
-    """Whether it passes the design rules, and its pours as KiCad filled them."""
+
+def by_kicad(board: Board) -> tuple[list[Check], list[Area]]:
+    """Whether it passes the design rules, whether its prints are whole, and its pours as KiCad filled them."""
     with TemporaryDirectory() as folder:
         path = Path(folder) / f"{board.name}.kicad_pcb"
         kicad.write(board, path)
-        found, poured = kicad.check(path), kicad.poured(path)
+        found, poured, crowded = kicad.check(path), kicad.poured(path), kicad.crowded_prints(path, PRINT_TO_PAD, PRINT_TO_VIA)
     first = "; ".join(f"{f.rule} at {f.at[0]:.1f}, {f.at[1]:.1f}" for f in found[:3])
-    return Check("KiCad's design rules", not found,
-                 f"{len(found)} violations: {first}" if found else "no violation, nothing left unconnected"), poured
+    return [Check("KiCad's design rules", not found,
+                  f"{len(found)} violations: {first}" if found else "no violation, nothing left unconnected"),
+            Check("prints clear of pads, edges and vias", not crowded,
+                  f"{len(crowded)} too near: {'; '.join(crowded[:3])}" if crowded else
+                  f"{PRINT_TO_PAD} mm to every pad, hole and edge, {PRINT_TO_VIA} to every via")], poured

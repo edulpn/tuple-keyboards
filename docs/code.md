@@ -50,6 +50,7 @@ KEYBOARD = Keyboard(
     wires=WIRES,                     # the copper laid by hand for this keyboard, beside the keys' own
     screws=SCREWS,
     texts=TEXTS,                     # what is printed on the board
+    drawings=DRAWINGS,               # and the logos that go with it
     case=CASE,                       # its tent, the lid's screws, the pillars, the battery's place
     layers=LAYERS,                   # the keymap
     builds={

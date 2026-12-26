@@ -6,7 +6,7 @@ It builds on the following work, each under its own license.
 
 ## VIK (module connector)
 
-The module connector follows VIK by Sadek Baroudi: https://github.com/sadekbaroudi/vik, CERN Open Hardware Licence Version 2 - Permissive. Only the interface (connector, signals and their order) is used; none of its files are copied.
+The module connector follows VIK by Sadek Baroudi: https://github.com/sadekbaroudi/vik, CERN Open Hardware Licence Version 2 - Permissive ([`LICENSE-CERN-OHL-P-2.0`](LICENSE-CERN-OHL-P-2.0)). Two things come from it: the interface (connector, signals and their order), and the logo, `vik-logo-small`, in `tuple_kb/core/vik.py`. The logo was modified on 2026-12-26: it is written as Python, with wider lines and a choice of size.
 
 ## Lily58 (key layout of Tuple58)
 

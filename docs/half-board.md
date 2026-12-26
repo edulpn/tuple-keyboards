@@ -23,6 +23,25 @@ The [board check](checks.md#the-board) puts every part on both halves and compar
 
 What goes in one way round only is marked on both faces: a stripe at each diode's cathode, a corner at each LED's ground pad, a short line at the LED buffer's pin 1, and the battery socket's outline with `+` and `-`. The solder jumpers and the parts that look alike have their name or value beside them.
 
+## What is printed on it
+
+Besides the labels for the parts, both faces carry the keyboard's name and:
+
+- **Which side is up:** `lhs → switches on this side` and `rhs → sockets on this side` on one face, and the two swapped on the other. A [check](checks.md#the-board) compares that with where the parts go.
+- **A keyboard is a pair of halves,** in three languages. Swift is on the `lhs`'s upper face, Kotlin on the `rhs`'s:
+
+  | | |
+  |---|---|
+  | Swift | `typealias Keyboard = (lhs: Half, rhs: Half)` |
+  | Kotlin | `fun keyboard(lhs: Half, rhs: Half) = lhs to rhs` |
+  | Haskell, on both | `(,) <$> lhs <*> rhs` |
+
+- **Credit:** the maker, the revision and the year, and whose key layout it is.
+- **The empty tuple,** `()`, as a pattern: a grid of them, without those that would meet something else.
+- **The logo** in bare copper, and [VIK's](vik.md#the-logo) beside the module connector.
+
+The words are in the keyboard's own file, [`keyboards/tuple58`](../keyboards/tuple58/__init__.py). The pattern places itself, in [`art.py`](../tuple_kb/build/art.py).
+
 ## The opening
 
 Under the [bay](modules.md#bays) the board has a round opening, in which the [trackball](../plugins/modules/trackball_34/README.md) sits. The other modules lie above it. The rows and columns that pass there go round it.

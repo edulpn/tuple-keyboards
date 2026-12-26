@@ -46,6 +46,13 @@ def test_it_is_right_and_each_fault_is_found(name):
     assert "parts inside the board's edge" in faults(name, lambda board: with_connector(board, at=(40.0, 0.0)))
 
 
+def test_a_value_between_two_parts_is_found():
+    def halfway(board):
+        moved = (replace(t, at=(t.at[0], 6.7)) if t.text == "100n" and 6 < t.at[1] < 7 else t for t in board.texts)
+        return replace(board, texts=tuple(moved))
+    assert faults("trackball-34", halfway) == {"resistors', capacitors' and regulators' values beside them"}
+
+
 @pytest.mark.parametrize("name", MODULES)
 def test_a_wrong_net_is_found(name):
     connector = connector_of(name)

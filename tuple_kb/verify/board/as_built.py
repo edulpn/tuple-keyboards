@@ -88,8 +88,16 @@ def half(design: Design, board: Board, side: str) -> Iterator[Check]:
         wrong["battery socket"] = list(battery_marks(board, parts["battery-socket"], DOWN[side]))     # it goes where the prints say
         wrong["battery switch"] = _switch(parts["battery-switch"], side)
         wrong["battery's reach"] = _battery_reaches(design, parts, side)
+    yield _which_side(board, side)
     for what, problems in wrong.items():
         yield Check(f"{side}: {what}", not problems, "; ".join(problems[:3]) or "every contact meets its net")
+
+
+def _which_side(board: Board, side: str) -> Check:
+    """The board says on each face what this half has there, and never the opposite."""
+    says = {(text.text, text.face) for text in board.texts if text.text.startswith(f"{side} →")}
+    right = {(f"{side} → switches on this side", UP[side]), (f"{side} → sockets on this side", DOWN[side])}
+    return Check(f"{side}: which face is up, as printed", says == right, "; ".join(f"{text}: face {face}" for text, face in sorted(says)))
 
 
 def _controller(controller: str) -> Mapping[str, str]:

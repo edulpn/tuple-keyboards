@@ -19,7 +19,7 @@ FINE, COARSE = 0.1, 0.25                # mm: the squares for tracks, and for th
 def checks(design: Design) -> Iterator[Check]:
     board = lay_out(design)
     passes, poured = by_kicad(board)
-    yield passes
+    yield from passes
     yield from fit.checks(design, board, poured)
     if "link-jack" in design.halves["lhs"].parts:
         near, far = (max(way(board, poured, side) for side in design.halves) for way in (to_the_link, to_the_leds))
