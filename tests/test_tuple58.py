@@ -30,8 +30,8 @@ def test_the_parts_fitted_on_each_half():
     always = {"key-switches": "mx-hotswap-socket", "key-diodes": "1n4148w", "reset-button": "button-6mm",
               "module-connector": "vik-fpc-12"}
     cable = {"controller": "rp2040-ce", "link-jack": "usb-c-jack", "link-fuse": "mf-msmf075",
-             "link-resistor-tx": "resistor-100", "link-resistor-rx": "resistor-100",
-             "link-capacitor-tx": "capacitor-1n", "link-capacitor-rx": "capacitor-1n"}
+             "link-resistor-tx": "resistor-470", "link-resistor-rx": "resistor-470",
+             "link-capacitor-tx": "capacitor-680p", "link-capacitor-rx": "capacitor-680p"}
     leds = {"key-leds": "sk6812-mini-e", "led-capacitors": "capacitor-100n", "led-buffer": "sn74lv1t34",
             "led-resistor": "resistor-330"}
     builds = {"wired": cable, "wired-rgb": cable | leds,
@@ -52,10 +52,10 @@ def test_the_currents():
     drawn = {build: {side: {rail: round(use.used_ma) for rail, use in half.rails.items()} for side, half in d.halves.items()}
              for build, d in DESIGNS.items()}
     assert drawn == {"wired": {"lhs": {"3V3": 31, "5V": 0}, "rhs": {"3V3": 35, "5V": 0}},
-                     "wired-rgb": {"lhs": {"3V3": 31, "5V": 119}, "rhs": {"3V3": 35, "5V": 119}},
+                     "wired-rgb": {"lhs": {"3V3": 31, "5V": 111}, "rhs": {"3V3": 35, "5V": 111}},
                      "wireless": {"lhs": {"3V3": 21}, "rhs": {"3V3": 25}}}
     # a cable adds the halves up; without one each charges by itself, at 100 mA
-    assert {build: round(d.usb.used_ma) for build, d in DESIGNS.items()} == {"wired": 66, "wired-rgb": 304, "wireless": 125}
+    assert {build: round(d.usb.used_ma) for build, d in DESIGNS.items()} == {"wired": 66, "wired-rgb": 288, "wireless": 125}
     assert {(use.limit_ma, d.usb.limit_ma) for d in DESIGNS.values() for half in d.halves.values()
             for rail, use in half.rails.items() if rail == "3V3"} == {(200, 500)}
 

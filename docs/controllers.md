@@ -13,7 +13,7 @@ An RP2040 board without the bottom row, such as SparkFun's Pro Micro RP2040, doe
 
 **VCC has to give 3.3 V and RAW has to be USB's 5 V.** VCC feeds the module, and the trackpad takes 3.6 V at most. The board files of the [Helios](https://github.com/0xCB-dev/0xCB-Helios), [Splinky](https://github.com/plut0nium/0xB2) and [Frood](https://github.com/piit79/Frood) and the [Elite-Pi's pinout](https://blog.keeb.io/elite-pi-everyday/) mark VCC as 3.3 V.
 
-**RAW may sit behind a fuse and a Schottky diode**, as on the [Frood](https://github.com/piit79/Frood) and, unless a jumper is closed, the [Helios](https://deskthority.net/wiki/Helios). That costs up to 0.4 V, and the [LED supply](half-board.md#rgb) is worked out with both.
+**RAW may sit behind a fuse and a Schottky diode**, as on the [Frood](https://github.com/piit79/Frood) and, unless a jumper is closed, the [Helios](https://deskthority.net/wiki/Helios). That costs up to 0.45 V, going by the Helios' [diode](https://www.nexperia.com/pip/PMEG2010BELD) (0.49 V at most at 1 A), and the [LED supply](half-board.md#rgb) is worked out with both.
 
 **The Liatris doesn't fit**, although it has the bottom row. As delivered, [its VCC pin gives 5 V and its RAW pin is not connected](https://splitkb.com/products/liatris), and it runs at 3.6 V, which leaves the trackpad no margin.
 

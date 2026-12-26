@@ -6,7 +6,7 @@ One reversible board per keyboard, the same for both halves and for every build.
 
 ## Both ways up
 
-Every part goes on the face that is up on its half. Flipping the board mirrors the holes, so each part needs a pattern that works from both sides:
+The controller, the LEDs' light, the keys and the connectors face up on both halves; the small parts and the hotswap sockets are soldered on the underside. Flipping the board swaps its faces and mirrors the holes, so each part needs a pattern that works from both sides:
 
 | part | how |
 |---|---|
@@ -63,5 +63,5 @@ A through-hole button joins the controller's RST pin to ground, and can be reach
 - **Wired builds only.** The LEDs run from the [5 V line](power-and-link.md#5-v), which a wireless build doesn't have. Feeding them from the battery instead is no option. Each LED draws [1 mA even when dark](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf), and 29 of them would empty a 500 mAh battery in about 17 hours. The [resolver](code.md#the-resolver) refuses RGB with a wireless controller.
 - **A 100 nF capacitor** beside each LED.
 - **A buffer lifts the data to the LEDs' level.** They read a one from 0.7 of their supply, up to 3.85 V, and the controller gives 3.2 V. The buffer is one small chip, an [SN74LV1T34](https://www.ti.com/lit/ds/symlink/sn74lv1t34.pdf) in a five-pin SOT-23. It reads 3.3 V logic and runs from the LEDs' own supply, however low that is.
-- **A diode in the LED supply** would bring the data and the supply together without a chip, and there is no room for it: at the brightness cap the far half's last LED gets about 3.75 V in the worst case and needs [3.7 V](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf). Some [controllers](controllers.md) already have a diode of their own between USB and RAW, which that figure includes. The [circuit simulation](checks.md#circuit-simulation) checks both figures.
-- Brightness is capped at 22 of 255 with every LED white, which keeps the last LED's supply up and the whole keyboard inside USB's 500 mA.
+- **A diode in the LED supply** would bring the data and the supply together without a chip, and there is no room for it: at the brightness cap the far half's last LED gets about 3.73 V in the worst case and needs [3.7 V](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf). Some [controllers](controllers.md) already have a diode of their own between USB and RAW, which that figure includes. The [circuit simulation](checks.md#circuit-simulation) checks both figures.
+- Brightness is capped at 20 of 255 with every LED white, which keeps the last LED's supply up and the whole keyboard inside USB's 500 mA.

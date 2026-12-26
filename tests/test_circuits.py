@@ -5,6 +5,7 @@ import shutil
 from functools import cache
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from tuple_kb.__main__ import main
@@ -45,6 +46,7 @@ def test_a_build_is_checked_for_what_it_has():
 PLUG = "plugging in a half "
 OFF, RUNNING = PLUG + "without power: ", PLUG + "just unplugged: "
 ROOM, LOW, RAIL = "room above the highest pin", "lowest pin", "3.3 V of the half on USB"
+INTO = "current into a pin whose supply still rises"
 HEARS = "its RX while the other TX sends a zero"
 
 
@@ -61,8 +63,10 @@ def data(d):
 
 
 BROKEN = {      # the circuit, what is changed in it: (where, name, value), and the checks that have to fail
-    "no capacitors at the pins": (plugging, [(values, "LINK_FARADS", (0.0, 0.0))], {OFF + LOW, RUNNING + LOW}),
-    "data contacts touch first": (plugging, [(link, "POWER_TOUCHES", ((60e-6, 60e-6),)), (link, "DATA_TOUCHES", (2e-6,))], {OFF + ROOM}),
+    "small resistors at the pins": (plugging, [(values, "LINK_OHMS", 100.0)], {OFF + INTO}),
+    "small resistors and no capacitors at the pins": (plugging, [(values, "LINK_OHMS", 100.0), (values, "LINK_FARADS", (0.0, 0.0))],
+                                                      {OFF + LOW, RUNNING + LOW}),
+    "data contacts touch first": (plugging, [(link, "POWER_TOUCHES", ((60e-6, 60e-6),)), (link, "DATA_TOUCHES", (2e-6,))], {OFF + LOW}),
     "a pin that takes only its own supply": (plugging, [(values, "PIN_ABOVE_SUPPLY", 0.0)], {OFF + ROOM, RUNNING + ROOM}),
     "TX joined to TX": (plugging, [(link, "MEETS", {"tx": "tx", "rx": "rx"})], {OFF + HEARS, RUNNING + HEARS}),
     "a poor USB cable": (plugging, [(values, "USB_CABLE_OHMS", (12.0, 12.0))], {OFF + RAIL}),
@@ -100,24 +104,25 @@ def test_the_figures():
     found = {c.what: float(c.found.split()[0]) for c in clean("wired-rgb")}
     expected = {
         OFF + ROOM: 0.26,
-        OFF + LOW: -0.30,
+        OFF + INTO: 3.6,
+        OFF + LOW: -0.37,
         OFF + RAIL: 3.16,
-        OFF + HEARS: 0.00,
-        RUNNING + HEARS: 0.00,
+        OFF + HEARS: 0.04,
         RUNNING + ROOM: 0.21,
-        RUNNING + LOW: -0.08,
+        RUNNING + LOW: -0.04,
         RUNNING + RAIL: 3.39,
+        RUNNING + HEARS: 0.04,
         "a computer on the link jack: highest pin": 3.60,
-        "a computer on the link jack: current out of a pin": 20,
-        "link data: a one": 2.45,
-        "link data: a zero": 0.73,
-        "supply of the far half's last LED": 3.75,
-        "the LED buffer's lowest supply": 3.75,
+        "a computer on the link jack: current out of a pin": 6,
+        "link data: a one": 2.62,
+        "link data: a zero": 0.51,
+        "supply of the far half's last LED": 3.73,
+        "the LED buffer's lowest supply": 3.73,
         "the controller's one at the LED buffer": 3.15,
         "LED data: the shortest 0": 340,
-        "LED data: the longest 0": 360,
-        "LED data: the shortest 1": 890,
-        "LED data: the longest 1": 910,
+        "LED data: the longest 0": 359,
+        "LED data: the shortest 1": 892,
+        "LED data: the longest 1": 909,
         "LED data: above the LED's supply": 0.00,
     }
     assert found.keys() == expected.keys()
@@ -130,9 +135,13 @@ def test_ground_and_5_volts_touch_in_every_order():
     assert max(max(p) for p in link.POWER_TOUCHES) < min(link.DATA_TOUCHES) < link.DATA_LEAVES < link.POWER_LEAVES
 
 
+def test_a_pin_takes_3_63_volts_only_without_power():
+    assert link._takes(np.array([0.0, 0.09, 0.11, 3.3])) == pytest.approx([3.63, 3.63, 0.61, 3.8])
+
+
 def test_the_limits_are_the_datasheets():
     assert (values.PIN_LOWEST, values.PIN_ABOVE_SUPPLY, values.PIN_UNPOWERED) == (-0.5, 0.5, 3.63)      # RP2040 5.5.3, 5.5.2
-    assert (values.PIN_READS_LOW, values.PIN_READS_HIGH, values.PINS_AMPS) == (0.8, 2.0, 0.05)          # RP2040 5.5.3
+    assert (values.PIN_READS_LOW, values.PIN_READS_HIGH, values.PIN_AMPS, values.PINS_AMPS) == (0.8, 2.0, 0.004, 0.05)    # the same
     assert (values.LED_LOWEST_VOLTS, values.LED_READS_LOW, values.LED_READS_HIGH) == (3.7, 0.3, 0.7)    # SK6812 MINI-E
     assert (values.BUFFER_READS_LOW, values.BUFFER_READS_HIGH) == (0.8, 2.1)                            # SN74LV1T34
 
@@ -140,6 +149,8 @@ def test_the_limits_are_the_datasheets():
 @pytest.mark.parametrize("page, pattern, what", [
     ("half-board.md", r"last LED gets about ([\d.]+) V", "supply of the far half's last LED"),
     ("power-and-link.md", r"at worst ([\d.]+) V below its limit", RUNNING + ROOM),
+    ("power-and-link.md", r"to ([\d.]+) mA at worst", OFF + INTO),
+    ("power-and-link.md", r"to (\d+) mA, of the 50 mA", "a computer on the link jack: current out of a pin"),
 ])
 def test_the_figures_on_the_pages(page, pattern, what):
     found = {c.what: c.found for c in clean("wired-rgb")}

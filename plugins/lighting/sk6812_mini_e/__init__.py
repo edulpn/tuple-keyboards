@@ -3,7 +3,7 @@ from tuple_kb.core.plugin import Kind, Needs, Plugin
 from tuple_kb.core.signals import Signal as S
 
 WHITE_MA, DARK_MA = 36.0, 1.0       # one LED at full white, and when dark
-BRIGHTNESS_CAP = 22                 # of 255. The firmware phase moves it into the plugin's firmware settings
+BRIGHTNESS_CAP = 20                 # of 255. The firmware phase moves it into the plugin's firmware settings
 
 PLUGIN = Plugin(
     id="sk6812-mini-e",

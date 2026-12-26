@@ -22,8 +22,8 @@ CONTROLLER_NEEDS = 3.0          # V on its 3.3 V rail, or it may restart
 LINES = ("tx", "rx")
 MEETS = {"tx": "rx", "rx": "tx"}        # through a straight cable: the jack swaps the pair on the half that is turned over
 
-# s: when the contacts close and open again. The specification gives the order, power before data, but no distance:
-# 100 us is 0.05 mm of a plug pushed in at 0.5 m/s. Ground and 5 V may touch in either order.
+# s: when the contacts close and open again. In the USB-C specification's drawings (figure 3-1) 5 V leads the data by
+# 0.20 mm, give or take 0.10: 100 us is the shortest of that at 1 m/s. Ground should lead 5 V, and here may also follow it.
 POWER_TOUCHES = ((2e-6, 2e-6), (2e-6, 60e-6), (60e-6, 2e-6))        # (ground, 5 V)
 DATA_TOUCHES, DATA_LEAVES, POWER_LEAVES, END = (160e-6, 300e-6), 500e-6, 600e-6, 700e-6
 
@@ -61,8 +61,9 @@ def checks(design: Design) -> Iterator[Check]:
     yield from data()
 
 
-def _half(c: Circuit, name: str, state: State, supply: Corner, amps: Mapping[str, float], sends: float) -> None:
-    """From the jack's contacts to the controller's pins. `sends` is the level on its TX pin."""
+def _half(c: Circuit, name: str, state: State, supply: Corner, amps: Mapping[str, float], sends: float, regulator: float) -> None:
+    """From the jack's contacts to the controller's pins. `sends` is the level on its TX pin, `regulator` the current that
+    its 3.3 V can give."""
     ground, rail, logic = f"{name}.gnd", f"{name}.5v", f"{name}.3v3"
     c.resistor(f"{name}.jack.5v", rail, v.FUSE_OHMS[0])
     c.capacitor(rail, ground, RAIL_FARADS, supply.volts if state.charged else 0.0)
@@ -71,7 +72,7 @@ def _half(c: Circuit, name: str, state: State, supply: Corner, amps: Mapping[str
         c.voltage(f"{name}.usb", ground, supply.volts)
         c.resistor(f"{name}.usb", rail, supply.ohms)
     # the controller's 3.3 V regulator, and what the half draws once each supply is up
-    c.current(rail, logic, f"max(0, min(0.5, (min(v({rail},{ground})-0.3, {LOGIC})-v({logic},{ground}))/0.2))")
+    c.current(rail, logic, f"max(0, min({regulator}, (min(v({rail},{ground})-0.3, {LOGIC})-v({logic},{ground}))/0.2))")
     c.element(logic, ground, ((0, 0), (1.8, 0), (CONTROLLER_NEEDS, amps["3V3"]), (6.0, amps["3V3"])))
     c.element(rail, ground, ((0, 0), (2.0, 0), (v.LED_LOWEST_VOLTS, amps["5V"]), (6.0, amps["5V"])))
     for line in LINES:
@@ -83,18 +84,23 @@ def _half(c: Circuit, name: str, state: State, supply: Corner, amps: Mapping[str
             c.resistor(f"{pin}.out", pin, v.PIN_DRIVE_OHMS[0])
         else:
             c.resistor(pin, logic, v.PIN_PULL_UP_OHMS)
+        if not state.charged:       # the worst a pin can do above its supply is to conduct: 1 V at `clamp` is 1 A
+            c.current(pin, f"{pin}.clamp", f"max(0, v({pin},{logic})-{v.PIN_ABOVE_SUPPLY})")
+            c.resistor(f"{pin}.clamp", logic, 1.0)
 
 
 def plugging_in(design: Design, other: State) -> Iterator[Check]:
     """The cable joins a half on USB to the other one, and is pulled out again. It may already be in either of them."""
     amps = {rail: max(half.rails[rail].used_ma for half in design.halves.values()) / 1000 for rail in ("3V3", "5V")}
     signals = [f"v({half}.{line},{half}.gnd)" for half in "ab" for line in (*LINES, "3v3")]
+    if not other.charged:
+        signals += [f"v(b.{line}.clamp,b.3v3)" for line in LINES]
     jobs, senders = [], []
-    for supply, cable_in, (ground_touches, power_touches), data_touches, sends in product(
-            _corners(), "ab", POWER_TOUCHES, DATA_TOUCHES, (0.0, LOGIC)):
+    for supply, cable_in, (ground_touches, power_touches), data_touches, sends, regulator in product(
+            _corners(), "ab", POWER_TOUCHES, DATA_TOUCHES, (0.0, LOGIC), v.REGULATOR_AMPS if not other.charged else v.REGULATOR_AMPS[1:]):
         c = Circuit()
-        _half(c, "a", ON_USB, supply, amps, sends)
-        _half(c, "b", other, supply, amps, sends)
+        _half(c, "a", ON_USB, supply, amps, sends, v.REGULATOR_AMPS[1])
+        _half(c, "b", other, supply, amps, sends, regulator)
         c.resistor("a.gnd", GROUND, 1e-3)
         c.resistor("b.gnd", GROUND, 10e6)                       # only the cable joins the halves' grounds
         plugged = "b" if cable_in == "a" else "a"
@@ -115,10 +121,15 @@ def plugging_in(design: Design, other: State) -> Iterator[Check]:
     waves = run_all(jobs)
     joined = [w["v(b.rx,b.gnd)"][(w["time"] > DATA_LEAVES - 50e-6) & (w["time"] < DATA_LEAVES)].max()
               for w, sends in zip(waves, senders, strict=True) if sends == 0.0]
-    pins = [(w[f"v({half}.{line},{half}.gnd)"], w[f"v({half}.3v3,{half}.gnd)"]) for w in waves for half in "ab" for line in LINES]
+    pins = [(w[f"v({half}.{line},{half}.gnd)"], w[f"v({half}.3v3,{half}.gnd)"]) for w in waves
+            for half in ("ab" if other.charged else "a") for line in LINES]
     where = f"plugging in a half {other.name}"
     yield at_least(f"{where}: room above the highest pin", min(float((_takes(supply) - pin).min()) for pin, supply in pins), 0.0, "V")
-    yield at_least(f"{where}: lowest pin", min(pin.min() for pin, _ in pins), v.PIN_LOWEST, "V")
+    if not other.charged:       # its own supply may still be rising when the data arrives
+        into = max(w[f"v(b.{line}.clamp,b.3v3)"].max() for w in waves for line in LINES)
+        yield at_most(f"{where}: current into a pin whose supply still rises", into * 1000, v.PIN_AMPS * 1000, "mA", 1)
+    lowest = min(w[f"v({half}.{line},{half}.gnd)"].min() for w in waves for half in "ab" for line in LINES)
+    yield at_least(f"{where}: lowest pin", lowest, v.PIN_LOWEST, "V")
     yield at_least(f"{where}: 3.3 V of the half on USB", min(w["v(a.3v3,a.gnd)"].min() for w in waves), CONTROLLER_NEEDS, "V")
     yield at_most(f"{where}: its RX while the other TX sends a zero", max(joined), v.PIN_READS_LOW, "V")
 

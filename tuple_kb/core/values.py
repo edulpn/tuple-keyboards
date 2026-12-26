@@ -4,18 +4,22 @@ The half board is built with them, the parts list orders them and the simulation
 """
 
 # ---------------------------------------------------------------- what we choose
-LINK_OHMS = 100.0                           # in series with each data line of the link, on each half
-LINK_FARADS = (0.8e-9, 1.2e-9)              # from each of the link's pins to ground: 1 nF
-LINK_BAUD = 230_400                         # QMK's default for a full-duplex split link
+LINK_OHMS = 470.0                           # in series with each data line of the link, on each half
+LINK_CAPACITOR = 680e-12                     # from each of the link's pins to ground
+LINK_FARADS = (0.8 * LINK_CAPACITOR, 1.2 * LINK_CAPACITOR)
+LINK_BAUD = 115_200                         # half of QMK's default, which these resistors would round off too much
 LED_DATA_OHMS = 330.0                       # between the LED buffer and the first LED
+LED_CAPACITOR = 100e-9                      # beside each LED
 
 # ---------------------------------------------------------------- 5 V, from the computer to the far LED
 USB_VOLTS = (4.75, 5.5)                     # at the computer: USB 2.0's lowest, USB-C's highest
 USB_DATA_HIGHEST = 3.6                      # what a computer puts on a data line (USB 2.0, 7.1.7.3)
-USB_DATA_OHMS = 40.5                        # a computer's data line, driven: 45 ohm less 10 %
+USB_DATA_OHMS = 28.0                        # a computer's data line, driven: 28 to 44 ohm at full speed (USB 2.0, 7.1.1)
 USB_CABLE_OHMS = (0.1, 0.5)                 # both ways. USB 2.0 allows 125 mV each way at 0.5 A
 CONTROLLER_FUSE_OHMS = (0.1, 0.7)           # between its USB port and RAW: a resettable 0.5 A fuse, after a trip at worst
-CONTROLLER_DIODE_VOLTS = (0.0, 0.4)         # and there too: some boards have a Schottky diode (Frood, Helios), some none
+CONTROLLER_DIODE_VOLTS = (0.0, 0.45)        # and there too: some boards have a Schottky diode (Frood, Helios), some none.
+                                            # The Helios' PMEG2010BELD: 0.49 V at most at 1 A and 25 C; here it carries 0.3 A
+REGULATOR_AMPS = (0.05, 0.6)                # into a 3.3 V line that is still empty. The AP2112 folds back to 0.05 A
 FUSE_OHMS = (0.11, 0.45)                    # MF-MSMF075 (Bourns), one on each half; an hour after a trip at worst
 LINK_CABLE_OHMS = (0.05, 0.35)              # both ways, contacts included. USB-C: 500 mV on 5 V and 250 mV on ground at 3 A
 BOARD_OHMS = 0.1, 0.2                       # both ways: controller to link jack, link jack to the last LED. The board check's limits
@@ -28,6 +32,7 @@ LINK_CABLE_FARADS = 200e-12
 PIN_LOWEST = -0.5
 PIN_ABOVE_SUPPLY = 0.5                      # over the chip's own 3.3 V, whatever that is at the moment
 PIN_UNPOWERED = 3.63                        # with the chip's 3.3 V at zero, up to here next to no current flows in
+PIN_AMPS = 4e-3                             # through one pin, its drive strength as delivered
 PINS_AMPS = 50e-3                           # out of all pins together
 PIN_READS_LOW, PIN_READS_HIGH = 0.8, 2.0
 PIN_DRIVE_OHMS = (30.0, 170.0)              # an output. The highest is the datasheet's 2.62 V at 4 mA
