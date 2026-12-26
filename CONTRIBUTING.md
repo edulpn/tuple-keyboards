@@ -1,10 +1,10 @@
 # Contributing
 
-Issues, ideas and fixes are welcome. The platform is at the design stage, so the most useful thing now is a comment on the [design](docs/design.md).
+Issues, ideas and fixes are welcome. The platform is at an early stage, so the most useful thing now is a comment on the [design](docs/design.md).
 
 ## Before you open a pull request
 
-- Run the checks for whatever you touched, and say in the PR what you ran and what passed.
+- Run the checks (`pip install -r requirements.txt`, then `python3 -m pytest`), and say in the PR what you ran and what passed.
 - Don't commit generated outputs (`out/`, `out_cache/`); releases carry those.
 
 ## Licensing of contributions

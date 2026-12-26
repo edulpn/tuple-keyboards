@@ -1,0 +1,30 @@
+"""Components that go on a half board, each defined once.
+
+Everything that needs to know something about a component reads it here. A field is added when the first
+thing that uses it is built: footprints' pads with the half board, bodies with the case, ordering names
+with the parts list.
+"""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Part:
+    id: str
+    title: str
+    footprint: str      # the copper it needs: two parts with the same footprint fit the same place
+
+
+# the Pro Micro's 24 holes, five on the bottom edge, and three in the middle twice: for the nice!nano and its clone
+CONTROLLER_SOCKET = "pro-micro-extra-pins"
+
+RP2040_CE = Part("rp2040-ce", "RP2040 Community Edition board with the bottom row", CONTROLLER_SOCKET)
+NICE_NANO = Part("nice-nano-v2", "nice!nano v2 or SuperMini nRF52840", CONTROLLER_SOCKET)
+DIODE = Part("1n4148", "1N4148 diode, through-hole", "do-35")
+MX_SOCKET = Part("mx-hotswap-socket", "MX hotswap socket", "mx-hotswap-both-faces")
+LED = Part("sk6812-mini-e", "SK6812 MINI-E LED", "sk6812-mini-e-both-faces")
+TRRS_JACK = Part("trrs-jack", "TRRS jack, through-hole", "trrs-both-ways")
+BATTERY_SOCKET = Part("jst-ph-2", "JST PH 2-pin socket, through-hole", "jst-ph-2-both-ways")     # three holes, + - +
+SLIDE_SWITCH = Part("slide-switch", "slide switch, through-hole", "slide-switch")
+VIK_CONNECTOR = Part("vik-fpc-12", "VIK connector: 12-pin 0.5 mm FPC", "vik-both-faces")
+RESET_BUTTON = Part("button-6mm", "6 mm push button, through-hole", "button-6mm")
+BUTTON_HEADER = Part("header-2", "2-pin header, through-hole", "header-2")

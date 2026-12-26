@@ -2,7 +2,7 @@
 
 [Home](../README.md) › Docs › Platform design
 
-What Tuple has to do, and where each part of the design is described. **Status: proposed, 2026-12-22.** Nothing here has been built or simulated yet; the pages say what still has to be proven, and the [roadmap](roadmap.md) says when.
+What Tuple has to do, and where each part of the design is described. **Status: approved, 2026-12-22.** Nothing here has been built yet; the pages say what still has to be proven, and the [roadmap](roadmap.md) says when.
 
 | page | what it covers |
 |---|---|

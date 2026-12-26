@@ -13,7 +13,7 @@ tuple_kb/
   build/       half board, module boards, case, firmware, parts list, order files
   verify/      the checks, each a function of a design and its outputs
   render/      pictures for the docs
-plugins/       controllers/ matrices/ switches/ lighting/ links/ power/ mounts/ modules/
+plugins/       controllers/ matrices/ switches/ lighting/ links/ power/ modules/
 keyboards/     tuple58/: keys, bays, builds, hand-laid copper, docs
 docs/          the platform's pages
 ```
@@ -51,7 +51,7 @@ TUPLE58 = Keyboard(
 )
 ```
 
-`resolve(keyboard, build, plugins)` returns a frozen `Design`: every plugin placed, every signal on a pin, every rail with its budget, and the [solder jumpers](half-board.md#solder-jumpers) to close on each half. All later steps take that value and nothing else. Settings come in as arguments, never from environment variables read inside the code.
+`resolve(keyboard, build, plugins)` returns a frozen `Design`: its controller, matrix and modules, every signal on a pin, every rail with its budget, the parts on each half, and the [solder jumpers](half-board.md#solder-jumpers) to close on each half. All later steps take that value and nothing else. Settings come in as arguments, never from environment variables read inside the code.
 
 The half board is planned from **all** the builds together, so [one board for every build](design.md#requirements) holds by construction.
 
@@ -61,9 +61,9 @@ The half board is planned from **all** the builds together, so [one board for ev
 @dataclass(frozen=True)
 class Plugin:
     id: str
-    kind: Kind                       # controller, matrix, switch, lighting, link, power, mount, module
+    kind: Kind                       # controller, matrix, switch, lighting, link, power, module
     title: str
-    needs: Needs                     # signals, rails and current, bus addresses, features
+    needs: Needs                     # signals and which are fast, rails and current, bus addresses, features
     provides: Provides               # pins, rails and limits, features, matrix size, key pitch
     parts: Mapping[str, Part]        # what it puts on the half board: the place, and the part there
     outline: tuple[Point, ...]       # a module's shape, to fit its bay
@@ -73,22 +73,25 @@ class Plugin:
     checks: tuple[Check, ...]        # its own, run with the platform's
 ```
 
-Its page is the `README.md` in its folder. A field is added in the phase that first uses it: phase 1 has no `carrier`, `body` or `checks`, and its `firmware` is only the names.
+Its page is the `README.md` in its folder.
+
+A field is added in the phase that first uses it. So far a plugin has no `carrier`, `body` or `checks`, and its `firmware` is only the names; a keyboard has no `copper`.
 
 - **A part** (`core/parts`) holds a component's body, footprint, pins, electrical limits, ratings and ordering names. Boards, case, [checks](checks.md), simulations and parts lists read the same object.
 - **Built-in features use the same interface** as modules. The controller, switch and lighting plugins are what prove it is enough.
-- **A template plugin and a test kit** come with the core: a new plugin gets a standard set of checks by being in the folder.
+- **A template plugin and a test kit** come with the core: a new plugin gets a standard set of checks by being in the folder. [Plugins](plugins.md) lists them all and says how to write one.
 
 ## The resolver
 
 It stops the build, naming the plugins involved, when:
 
 - two plugins need the same pin, or a signal lands on a pin that can't carry it;
+- two plugins have a part in the same place, such as two modules on one connector;
 - two devices share an I2C address or a chip select;
 - a rail is missing, or the current is over the rail's limit or USB's;
 - something a plugin relies on isn't there, such as a battery for Bluetooth;
 - a module doesn't fit its bay, or keys, bays and controller overlap;
-- a matrix position is used twice, missing or outside the matrix;
+- a matrix position is used twice or lies outside the matrix, or a module's button has none;
 - a plugin doesn't support the build's firmware;
 - the builds of one keyboard would need different boards.
 
