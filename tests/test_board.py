@@ -11,6 +11,7 @@ from tuple_kb.backends import kicad
 from tuple_kb.build import order
 from tuple_kb.build.half_board import antenna, lay_out
 from tuple_kb.core.board import Area, Track, Via, Wire
+from tuple_kb.core.footprints import VIK
 from tuple_kb.core.keyboard import Place
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.signals import Jumper
@@ -179,6 +180,20 @@ def test_a_part_mirrored_is_found(part, monkeypatch):
     monkeypatch.setitem(contacts.FITTED, part, mirrored)
     build = "wireless" if part.startswith("nice") else "wired-rgb"
     assert failed(build, board(build))
+
+
+def test_either_cable_connector_fits_the_pads():
+    """VIK's own FPC05012-09200 and Hirose's FH12: with the contacts lined up, three quarters of each recommended pad is there."""
+    vik = [*((-2.75 + i * 0.5, 2.038, 0.28, 1.25) for i in range(12)), (-4.55, -0.686, 1.8, 2.0), (4.55, -0.686, 1.8, 2.0)]
+    library = pcbnew.FootprintLoad(f"{LIBRARY}/Connector_FFC-FPC.pretty", "Hirose_FH12-12S-0.5SH_1x12-1MP_P0.50mm_Horizontal")
+    hirose = [(*(pcbnew.ToMM(v) for v in (p.GetPosition().x, -p.GetPosition().y, p.GetSize().x, p.GetSize().y)),) for p in library.Pads()]
+    ours = [pad.shape() for pad in VIK.pads if pad.faces == "F"]
+    for pads in (vik, hirose):
+        assert len(pads) == len(ours) == 14
+        up = 2.038 - max(y for _, y, _, _ in pads)
+        for x, y, wide, high in pads:
+            theirs = box(x - wide / 2, y + up - high / 2, x + wide / 2, y + up + high / 2)
+            assert max(theirs.intersection(pad).area for pad in ours) > 0.75 * theirs.area
 
 
 @pytest.mark.parametrize(("part", "library", "name", "numbers"), [

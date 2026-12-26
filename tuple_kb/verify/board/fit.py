@@ -12,6 +12,7 @@ from tuple_kb.core.resolver import Design
 
 TOUCHING = 0.01                         # mm2: less than this is rounding
 AT_THE_EDGE = ("link-jack", "battery-switch")   # they are reached from outside the case
+JOINT = 0.35                            # mm: a wider plated hole takes a pin, a narrower one is a via
 SIDEWAYS = 0.25                         # mm a cable's two ends may be apart sideways
 ANTENNA_COPPER = 12.0                   # % of the area round the antenna: the tracks from the pins there, and nothing broad
 
@@ -28,6 +29,9 @@ def parts(board: Board) -> Iterator[Check]:
     overlaps = [f"{a} and {b}" for (a, side_a, one), (b, side_b, other) in combinations(bodies, 2)
                 if side_a == side_b and a != b and one.intersection(other).area > TOUCHING]
     yield _none("parts apart from each other", overlaps)
+    joints = [(part.ref, part.move(pad.shape())) for part, pad, _ in board.pads() if pad.drill and pad.drill[0] > JOINT]
+    yield _none("no part over another one's joints", [f"{a} on {b}" for a, _, body in bodies for b, joint in joints
+                                                     if a != b and body.intersects(joint)])
     yield _none("parts inside the board's edge", [ref for ref, _, body in bodies if ref not in AT_THE_EDGE
                                                   and body.difference(board.outline).area > TOUCHING])
 
@@ -38,7 +42,7 @@ def _none(what: str, faults: list[str]) -> Check:
 
 def _off_the_middle(design: Design) -> Iterator[str]:
     """A module is turned by half a turn on the rhs, as its connector is there. Only on the middle line is the module's
-    connector still straight above the half's, which a flat cable needs."""
+    connector still in line with the half's, which a flat cable needs."""
     for name, bay in design.keyboard.bays.items():
         off = design.keyboard.places["module-connector"].y - (bay.box.y0 + bay.box.y1) / 2
         if abs(off) > SIDEWAYS:

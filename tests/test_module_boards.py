@@ -1,18 +1,22 @@
 """Each module's own board, and the cable from it to the half board."""
 from dataclasses import replace
+from itertools import combinations
 
 import pytest
 
 from tuple_kb.build.module_board import lay_out
 from tuple_kb.core.board import Placed
-from tuple_kb.core.footprints import TPS43_PADS, VIK, VIK_MODULE
+from tuple_kb.core.footprints import FOOTPRINTS, TPS43_PADS, VIK, VIK_MODULE
+from tuple_kb.core.resolver import ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
 
 pytest.importorskip("pcbnew")
-from tuple_kb.verify.board import modules  # noqa: E402
+from tuple_kb.verify.board import contacts, modules  # noqa: E402
 
 MODULES = {name: plugin for name, plugin in load_plugins().items() if plugin.carrier}
 RULES, LINE = "KiCad's design rules", "its connector on the middle line, open to the right"
+SIGNALS = "its connector has the signals and the supply it needs, each on its own contact"
+MET = "its parts' contacts meet their nets"
 
 
 def faults(name, change=lambda board: board):
@@ -30,7 +34,44 @@ def test_it_is_right_and_each_fault_is_found(name):
     assert LINE in faults(name, lambda board: with_connector(board, at=(12.0, 1.0)))
     assert LINE in faults(name, lambda board: with_connector(board, turn=-90))
     assert "parts inside the board's edge" in faults(name, lambda board: with_connector(board, at=(40.0, 0.0)))
-    assert "its connector has the signals it needs" in faults(name, lambda board: with_connector(board, nets={"GND": "GND"}))
+
+
+@pytest.mark.parametrize("name", MODULES)
+def test_a_wrong_net_is_found(name):
+    connector = next(part for part in lay_out(MODULES[name]).parts if part.footprint is VIK_MODULE)
+    nets = dict(connector.nets)
+    assert SIGNALS in faults(name, lambda board: with_connector(board, nets={k: v for k, v in nets.items() if k != "GND"}))
+    assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "GPIO1": nets["GPIO2"], "GPIO2": nets["GPIO1"]}))
+    assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "5V": "GND"}))
+    wanted = [net for net, _ in contacts.MODULES[name]]
+    for one, other in combinations(sorted(set(wanted)), 2):
+        swap = {one: other, other: one}
+        assert MET in faults(name, lambda board, swap=swap: replace(board, parts=tuple(
+            p if p.footprint is VIK_MODULE else replace(p, nets={k: swap.get(str(v), v) for k, v in p.nets.items()}) for p in board.parts)))
+
+
+def test_a_module_whose_contacts_are_not_written_down_is_found():
+    module = replace(MODULES["knob-ec11"], id="another")
+    assert {found.what for found in modules.of(module, lay_out(module)) if not found.ok} == {MET}
+
+
+def test_names_beside_the_wrong_pads_are_found():
+    swap = {"RDY": "SDA", "SDA": "RDY"}
+    assert faults("trackpad-tps43", lambda board: replace(board, texts=tuple(
+        replace(text, text=swap.get(text.text, text.text)) for text in board.texts))) == {"pads' names beside their pads"}
+
+
+def test_a_joint_under_the_connector_is_found():
+    header = Placed("header", FOOTPRINTS["header-2"], (13.0, 0.0), 0, {})
+    assert "no part over another one's joints" in faults("trackpad-tps43", lambda board: replace(board, parts=(*board.parts, header)))
+
+
+@pytest.mark.parametrize("outline", [(-10.0, -10.0, 24.0, 10.0), (-10.0, -10.0, 10.0, 23.0)])
+def test_a_board_larger_than_the_bay_is_refused(outline):
+    knob = MODULES["knob-ec11"]
+    plugins = {**load_plugins(), knob.id: replace(knob, carrier=replace(knob.carrier, outline=outline))}
+    with pytest.raises(ResolveError, match="bay-fit"):
+        resolve(load_keyboards()["tuple58"], "wired", plugins)
 
 
 def ends(placed, face, half_turn=False):

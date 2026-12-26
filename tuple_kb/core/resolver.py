@@ -262,7 +262,11 @@ def _rail_problems(plugins: tuple[Plugin, ...], controller: Plugin, rails: Mappi
 def _bay_problems(keyboard: Keyboard, modules: Mapping[str, Plugin]) -> Iterator[Problem]:
     for name, module in modules.items():
         box = keyboard.bays[name].box
-        if not geometry.box_shape(box).covers(geometry.outline_in_box(module.outline, box)):
+        shapes = [module.outline]
+        if module.carrier:                          # on the rhs it is turned by half a turn
+            x0, y0, x1, y1 = module.carrier.outline
+            shapes += [((s * x0, s * y0), (s * x1, s * y0), (s * x1, s * y1), (s * x0, s * y1)) for s in (1, -1)]
+        if not all(geometry.box_shape(box).covers(geometry.outline_in_box(shape, box)) for shape in shapes):
             yield Problem(Rule.BAY_FIT, f"{module.id} is larger than bay '{name}' ({box.x1 - box.x0:g} x {box.y1 - box.y0:g} mm)")
 
 

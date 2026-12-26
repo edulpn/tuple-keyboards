@@ -52,11 +52,11 @@ def test_the_knob_is_on_the_lhs_and_the_trackpad_on_the_rhs():
 def test_the_currents():
     drawn = {build: {side: {rail: round(use.used_ma) for rail, use in half.rails.items()} for side, half in d.halves.items()}
              for build, d in DESIGNS.items()}
-    assert drawn == {"wired": {"lhs": {"3V3": 31, "5V": 0}, "rhs": {"3V3": 35, "5V": 0}},
-                     "wired-rgb": {"lhs": {"3V3": 31, "5V": 111}, "rhs": {"3V3": 35, "5V": 111}},
-                     "wireless": {"lhs": {"3V3": 21}, "rhs": {"3V3": 25}}}
+    assert drawn == {"wired": {"lhs": {"3V3": 30, "5V": 0}, "rhs": {"3V3": 35, "5V": 0}},
+                     "wired-rgb": {"lhs": {"3V3": 30, "5V": 111}, "rhs": {"3V3": 35, "5V": 111}},
+                     "wireless": {"lhs": {"3V3": 20}, "rhs": {"3V3": 25}}}
     # a cable adds the halves up; without one each charges by itself, at 100 mA
-    assert {build: round(d.usb.used_ma) for build, d in DESIGNS.items()} == {"wired": 66, "wired-rgb": 288, "wireless": 125}
+    assert {build: round(d.usb.used_ma) for build, d in DESIGNS.items()} == {"wired": 65, "wired-rgb": 287, "wireless": 125}
     assert {(use.limit_ma, d.usb.limit_ma) for d in DESIGNS.values() for half in d.halves.values()
             for rail, use in half.rails.items() if rail == "3V3"} == {(200, 500)}
 

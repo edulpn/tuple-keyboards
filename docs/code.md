@@ -75,7 +75,6 @@ class Plugin:
     parts: Mapping[str, Part]        # what it puts on the half board: the place, and the part there
     outline: tuple[Point, ...]       # a module's shape, to fit its bay
     carrier: Carrier | None          # a module's own board: outline, parts, wires
-    carrier: Carrier | None          # its own board, if it has one
     body: Body                       # solids and keep-outs, openings, screw positions
     firmware: Mapping[str, Fragment] # "qmk" and/or "zmk"
     checks: tuple[Check, ...]        # its own, run with the platform's
@@ -83,7 +82,7 @@ class Plugin:
 
 Its page is the `README.md` in its folder.
 
-A field is added in the phase that first uses it. So far a plugin has no `carrier`, `body` or `checks`, and its `firmware` is only the names.
+A field is added in the phase that first uses it. So far a plugin has no `body` or `checks`, and its `firmware` is only the names.
 
 - **A part** (`core/parts`) holds a component's body, footprint, pins, electrical limits, ratings and ordering names. Boards, case, [checks](checks.md), simulations and parts lists read the same object.
 - **Built-in features use the same interface** as modules. The controller, switch and lighting plugins are what prove it is enough.

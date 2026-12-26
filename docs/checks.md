@@ -25,7 +25,7 @@ Part of `python3 -m tuple_kb check`. The rhs is always the same board turned ove
 - **Both halves as built:** every part of the build goes to its place, the right way up, and each of its contacts has to meet the net that the circuit needs: the controller's pins, every switch, diode and LED, the LED buffer, the module connector, the jack, the reset button, the battery socket and its switch. Where the contacts are is written down apart from our footprints, and a test compares most of them with KiCad's own library.
 - **The battery** is the right way round on both halves when its socket goes where the prints say, and it reaches nothing but the controller.
 - **The prints:** every label is beside its own part and clearly nearer to it than to any other, on both faces.
-- **What fits:** parts on one side stay apart and inside the edge, nothing is under a screw's head, the module connector is on the [bay's middle line](modules.md#connector), and there is no ground round the [antenna](controllers.md#how-it-sits-on-the-board).
+- **What fits:** parts on one side stay apart and inside the edge, none covers another one's soldered pins, nothing is under a screw's head, the module connector is on the [bay's middle line](modules.md#connector), and there is no ground round the [antenna](controllers.md#how-it-sits-on-the-board).
 - **The link crosses:** a straight cable joins one half's TX to the other one's RX.
 - **Resistance:** from the copper's real shape, ground pour included, at 60 °C: from the controller to the link's jack and back, and from the jack to the worst LED and back. The limits are the values that the [circuit simulation](#circuit-simulation) counts with.
 
@@ -36,7 +36,9 @@ What it doesn't cover: how well the solder holds, and whether a part is on the m
 Also part of `check`, for each module the keyboard uses:
 
 - **Design rules**, as for the half board, and parts that stay apart and inside the edge.
-- **The connector** is on the middle line with its mouth to the right, and carries exactly the signals the module's plugin asks for.
+- **The connector** is on the middle line with its mouth to the right, and carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
+- **Contacts:** every contact of the encoder and of the trackpad has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
+- **Prints:** a pad's name is beside that pad.
 - **The cable:** a test follows all twelve lines from the half to the module, on both halves.
 
 ## Circuit simulation

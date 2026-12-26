@@ -32,7 +32,7 @@ PLUGIN = Plugin(
     kind=Kind.MODULE,
     title="rotary knob with a push button (EC11)",
     firmware=frozenset({"qmk", "zmk"}),
-    needs=Needs(signals=(S.GPIO1, S.GPIO2), current_ma={"3V3": 1.0}, button=True),     # A and B
+    needs=Needs(signals=(S.GPIO1, S.GPIO2), button=True),        # A and B, held high by the controller's own pull-ups
     parts={"module-connector": parts.VIK_CONNECTOR, "module-button": parts.BUTTON_HEADER,
            "button-diode": parts.DIODE},
     carrier=CARRIER,

@@ -128,12 +128,14 @@ HEADER_2 = Footprint(                               # PinHeader_1x02_P2.54mm
     bodies=(((-2.54, -1.27, 2.54, 1.27), "up"),),
 )
 # VIK's keyboard side, contacts 1 to 12 (github.com/sadekbaroudi/vik); vik-keyboard-connector-horizontal, cable at -y
+# The tabs' pads are a little larger than VIK's, drawn for the FPC05012-09200, so that Hirose's FH12-12S-0.5SH fits as well
 VIK_ORDER = ("3V3", "GND", "SDA", "SCL", "LED", "5V", "GPIO1", "MOSI", "GPIO2", "CS", "MISO", "SCLK")
+_VIK_TABS = tuple(("", side * 4.6, -0.79, (1.9, 2.2)) for side in (-1, 1))
 VIK = Footprint(
     "vik-both-faces",
     tuple(Pad(name, (side * x, y), size, face) for face, side in (("F", 1), ("B", -1))
           for name, x, y, size in (*((n, -2.75 + i * 0.5, 2.038, (0.28, 1.25)) for i, n in enumerate(VIK_ORDER)),
-                                   ("", -4.55, -0.686, (1.8, 2.0)), ("", 4.55, -0.686, (1.8, 2.0)))),
+                                   *_VIK_TABS)),
     bodies=(((-5.5, -4.3, 5.5, 2.7), "up"),),
 )
 # VIK's module side: the same connector with the signals the other way round, as the cable turns them back. Here under the board
@@ -141,7 +143,7 @@ VIK_MODULE = Footprint(
     "vik-module-below",
     tuple(Pad(name, (-x, y), size, "B") for name, x, y, size in (
         *((n, -2.75 + i * 0.5, 2.038, (0.28, 1.25)) for i, n in enumerate(reversed(VIK_ORDER))),
-        ("", -4.55, -0.686, (1.8, 2.0)), ("", 4.55, -0.686, (1.8, 2.0)))),
+        *_VIK_TABS)),
     bodies=(((-5.5, -4.3, 5.5, 2.7), "down"),),
 )
 TPS43_PADS = Footprint(                             # under the six pads on the trackpad's underside, seen from above

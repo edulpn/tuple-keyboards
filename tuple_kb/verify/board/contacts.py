@@ -50,3 +50,12 @@ FITTED: Mapping[str, Fitted] = {
     # 6 mm button: the contacts above each other are apart, those beside each other are joined inside
     "button-6mm": Fitted((("a", (-3.25, 2.25)), ("a", (3.25, 2.25)), ("b", (-3.25, -2.25)), ("b", (3.25, -2.25))), "up", True),
 }
+
+# What has to be where on a module's own board, seen from above, from the middle of the bay
+MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
+    # Alps EC11E with a switch, from above: A, C and B on the left, C in the middle; the switch's two pins on the right
+    "knob-ec11": (("gpio1", (-7.5, 2.5)), ("GND", (-7.5, 0.0)), ("gpio2", (-7.5, -2.5)), ("BUTTON-1", (7.0, -2.5)),
+                  ("BUTTON-2", (7.0, 2.5)), ("BUTTON-2", (-7.47, -8.7)), ("BUTTON-1", (-4.93, -8.7))),
+    # Azoteq's datasheet v1.06, table 2.1 and figure 2.1, turned over: RDY, NRST, GND, VDDHI, SCL, SDA
+    "trackpad-tps43": _row(("gpio1", "gpio2", "GND", "3V3", "scl", "sda"), 6.7, 2.0, -14.4),
+}

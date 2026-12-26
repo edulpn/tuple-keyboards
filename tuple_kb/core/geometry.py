@@ -23,5 +23,5 @@ def box_shape(b: Box) -> Polygon:
 
 
 def outline_in_box(outline: Iterable[tuple[float, float]], b: Box) -> Polygon:
-    """A module's outline, placed with its centre at the box's centre."""
+    """A module's outline, given from the middle of the box."""
     return affinity.translate(Polygon(tuple(outline)), (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2)
