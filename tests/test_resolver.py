@@ -118,7 +118,7 @@ BROKEN = {
     "a module for the other firmware": (
         Rule.FIRMWARE, "wired", *beside_the_trackpad(replace(module(), firmware=frozenset({"zmk"}))), ["extra", "qmk"]),
     "builds that need different boards": (
-        Rule.BOARD, "wired", replace(TUPLE58, builds={**TUPLE58.builds, "tiny": Build("tiny-controller", "trrs")}),
+        Rule.BOARD, "wired", replace(TUPLE58, builds={**TUPLE58.builds, "tiny": Build("tiny-controller", "usb-c")}),
         {**PLUGINS, "tiny-controller": replace(PLUGINS["rp2040-ce"], id="tiny-controller",
                                                parts={"controller": replace(parts.RP2040_CE, footprint="tiny-14")})},
         ["controller", "tiny-14", "pro-micro-extra-pins"]),

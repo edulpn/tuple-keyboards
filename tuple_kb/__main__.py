@@ -2,6 +2,7 @@
 import argparse
 import sys
 
+from tuple_kb import verify
 from tuple_kb.core.resolver import Design, ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
 
@@ -19,20 +20,35 @@ def describe(design: Design) -> str:
     return "\n".join(lines)
 
 
+def check(design: Design) -> tuple[str, bool]:
+    """Every check of the design, as text, and whether all of them passed."""
+    lines, passed = [f"{design.keyboard.title}, build {design.build}"], True
+    for suite, checks in verify.SUITES.items():
+        found = list(checks(design))
+        lines += [f"  {'ok  ' if c.ok else 'FAIL'}  {suite}: {c.what}: {c.found}" for c in found]
+        passed &= all(c.ok for c in found)
+    return "\n".join(lines), passed
+
+
 def main(argv: list[str] | None = None) -> int:
     keyboards = load_keyboards()
     parser = argparse.ArgumentParser(prog="python3 -m tuple_kb")
     steps = parser.add_subparsers(dest="step", required=True)
-    step = steps.add_parser("resolve", help="check a keyboard's builds and show what goes where")
-    step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
-    step.add_argument("--build", help="only this one; all of them when left out")
+    for name, what in (("resolve", "work out a keyboard's builds and show what goes where"),
+                       ("check", "run the simulations and checks on a keyboard's builds")):
+        step = steps.add_parser(name, help=what)
+        step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
+        step.add_argument("--build", help="only this one; all of them when left out")
     args = parser.parse_args(argv)
 
     plugins, texts, failed = load_plugins(), [], False
     for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
         for build in [args.build] if args.build else keyboard.builds:
             try:
-                texts.append(describe(resolve(keyboard, build, plugins)))
+                design = resolve(keyboard, build, plugins)
+                text, passed = (describe(design), True) if args.step == "resolve" else check(design)
+                texts.append(text)
+                failed |= not passed
             except ResolveError as error:
                 print(error, file=sys.stderr)
                 failed = True

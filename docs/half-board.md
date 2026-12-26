@@ -6,24 +6,25 @@ One reversible board per keyboard, the same for both halves and for every build.
 
 ## Both ways up
 
-Every part goes on the face that is up on its half. Flipping the board mirrors the holes, so each part needs a pattern that works from both sides:
+The controller, the LEDs' light, the keys and the connectors face up on both halves; the small parts and the hotswap sockets are soldered on the underside. Flipping the board swaps its faces and mirrors the holes, so each part needs a pattern that works from both sides:
 
 | part | how |
 |---|---|
 | [controller](controllers.md#how-it-sits-on-the-board) | face up on the `lhs`, face down on the `rhs`: every pin meets the same net |
-| hotswap sockets, LEDs | pads on both faces |
+| hotswap sockets, LEDs, LED buffer | pads on both faces |
 | [module connector](modules.md#connector) | one footprint per face, each with VIK's pin order as seen from that face |
-| link jack | holes for both ways round, because its four contacts are not symmetric |
+| [link jack](power-and-link.md#why-usb-c) | one set of holes: the USB-C jack's pattern is its own mirror image, with the two data lines swapped |
 | [battery socket](power-and-link.md#battery) | three holes, `+ − +`: the socket goes in the pair marked for the face that is up. In a plain two-hole footprint the battery would be reversed on one half. In the wrong pair it is reversed too, so check with a meter before the controller goes in |
 | battery switch | works either way round, but its on position changes sides, so both faces mark it |
-| diodes, reset button, knob button header | work either way round |
+| diodes, resistors, capacitors, fuse | pads on both faces, joined through the board |
+| reset button, knob button header | work either way round |
 
 The [copper simulation](checks.md) checks this on both halves, battery polarity included.
 
 ## Matrix
 
 - **5 rows × 6 columns per half**, 30 positions, wired straight to the [controller's pins](controllers.md#pins). Both firmwares scan it with their standard matrix code.
-- One through-hole diode per key, current from column to row (`COL2ROW`). That makes the rows the inputs, so the nRF52840's two [NFC pins](controllers.md#pins) rest at the same level. Any key can wake a [sleeping](https://zmk.dev/docs/features/low-power-states) wireless half: ZMK holds every column active while it waits. Waking from deep sleep also needs the matrix marked as a `wakeup-source`, which the generated firmware does.
+- One diode per key (1N4148W, SOD-123), current from column to row (`COL2ROW`). That makes the rows the inputs, so the nRF52840's two [NFC pins](controllers.md#pins) rest at the same level. Any key can wake a [sleeping](https://zmk.dev/docs/features/low-power-states) wireless half: ZMK holds every column active while it waits. Waking from deep sleep also needs the matrix marked as a `wakeup-source`, which the generated firmware does.
 - The electrical matrix is separate from the key layout: a keyboard maps each key to a position, and the mapping follows what routes well.
 - A keyboard with more positions per half would need a matrix plugin of another kind, such as one with a shift register.
 
@@ -60,5 +61,7 @@ A through-hole button joins the controller's RST pin to ground, and can be reach
 
 - One SK6812 MINI-E per key, reverse mounted in a cutout, with pads on both faces, using the footprint of [Compose's RGB boards](https://github.com/edulpn/compose-keyboards/blob/main/docs/half-boards-rev2.md#rgb-boards). Hand-solderable, and optional. That footprint has not been built yet, and the build guide says so until someone reports a working board.
 - **Wired builds only.** The LEDs run from the [5 V line](power-and-link.md#5-v), which a wireless build doesn't have. Feeding them from the battery instead is no option. Each LED draws [1 mA even when dark](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf), and 29 of them would empty a 500 mAh battery in about 17 hours. The [resolver](code.md#the-resolver) refuses RGB with a wireless controller.
-- **3.3 V data into 5 V LEDs** is out of specification. The first candidate is a through-hole diode in series with the LED supply, which lowers the level the LEDs need. It also lowers their supply, which must stay at [3.7 V or more](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf), and the far half already loses some in the cable and fuses. The circuit simulation decides ([risk 2](roadmap.md#risks-to-settle-first)); the fallback is a buffer chip.
-- Brightness is capped so the whole keyboard stays inside USB's 500 mA.
+- **A 100 nF capacitor** beside each LED.
+- **A buffer lifts the data to the LEDs' level.** They read a one from 0.7 of their supply, up to 3.85 V, and the controller gives 3.2 V. The buffer is one small chip, an [SN74LV1T34](https://www.ti.com/lit/ds/symlink/sn74lv1t34.pdf) in a five-pin SOT-23. It reads 3.3 V logic and runs from the LEDs' own supply, however low that is.
+- **A diode in the LED supply** would bring the data and the supply together without a chip, and there is no room for it: at the brightness cap the far half's last LED gets about 3.73 V in the worst case and needs [3.7 V](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf). Some [controllers](controllers.md) already have a diode of their own between USB and RAW, which that figure includes. The [circuit simulation](checks.md#circuit-simulation) checks both figures.
+- Brightness is capped at 20 of 255 with every LED white, which keeps the last LED's supply up and the whole keyboard inside USB's 500 mA.
