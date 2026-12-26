@@ -6,14 +6,18 @@ from pathlib import Path
 
 import cadquery as cq
 import pytest
+from shapely.geometry import box
 
 from plugins.modules.trackball_34 import body
 from plugins.modules.trackball_34.firmware import CPI, STEP
 from tuple_kb.backends import cad
+from tuple_kb.build import case
+from tuple_kb.build.case import contents
+from tuple_kb.build.case.lid import in_bay
 from tuple_kb.build.firmware import common, qmk
 from tuple_kb.build.module_board import lay_out
 from tuple_kb.core.resolver import resolve
-from tuple_kb.core.solids import Solid, Tent
+from tuple_kb.core.solids import Prism, Solid, Step, Tent
 from tuple_kb.registry import load_keyboards, load_plugins
 
 SENSOR = Path(__file__).parent / "sensor"
@@ -170,3 +174,23 @@ def test_the_ring_turns_into_its_grooves_and_then_holds_the_ball(turned):
     assert not meets(ring(turned), printed("cup-to-try")), "it turns freely"
     assert meets(ring(turned, 1.0), printed("cup-to-try")), "and no longer comes out"
     assert not meets(ring(turned), sphere()) and meets(ring(turned), sphere().translate(cq.Vector(0, 0, 2.0)))
+
+
+def test_the_lid_goes_in_with_its_cable_plugged_in():
+    """As the module's page says: away from the cable and a little tilted, then level. Straight down, the cable's end is in the way."""
+    design = resolve(load_keyboards()["tuple58"], "wired-trackball", load_plugins())
+    x0, *_ = body.CARRIER.outline
+    sensor = next(solid for solid in contents.modules(design, "rhs") if solid.name == "trackball-34")
+    # 2 mm of it stiff outside the connector, whose contacts are 1 mm above the board
+    end = in_bay(design, "rhs", Prism(box(x0 - 2, -3.25, x0, 3.25), body.BODY.board + 0.9, body.BODY.board + 1.2))
+    end = Solid("cable's end", (Step("add", (end,)),), case.tent(design))
+    solids = case.parts(design, "rhs")
+    lid, frame, half = cad.build_all([solids["lid"], solids["frame"], contents.half_board(design, "rhs")])
+    pairs = [(cad.gather(sensor), half), (cad.build(end), half), (lid, frame)]
+    middle = cq.Vector(pairs[0][0].Center().x, 0, -9)               # of the sensor's board
+
+    def meets_at(away, up, tilt):
+        return sum(cad.overlap(moving.rotate(middle, middle + cq.Vector(0, 1, 0), -tilt).moved(cq.Location(cq.Vector(away, 0, up))), fixed)
+                   for moving, fixed in pairs)
+    assert [round(meets_at(*at), 1) for at in ((1.4, 9, 3), (1.4, 7, 3), (0.9, 6.2, 3), (0.5, 5.7, 0), (0, 4, 0))] == [0] * 5
+    assert meets_at(0, 7, 0) > 1

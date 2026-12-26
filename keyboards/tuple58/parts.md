@@ -85,8 +85,9 @@ As above, with these more or fewer:
 | 100 nF ceramic capacitor, X7R, 0805 | +2 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
 | 10 nF ceramic capacitor, X7R, 0805 | +2 | CL21B103KBANNNC | [C1710](https://www.lcsc.com/product-detail/C1710.html) |
 | 10 µF ceramic capacitor, X7R, 0805 | +1 | CL21B106KOQNNNE | [C95841](https://www.lcsc.com/product-detail/C95841.html) |
-| 4.7 µF ceramic capacitor, X5R, 0805 | +2 | CL21A475KAQNNNE | [C1779](https://www.lcsc.com/product-detail/C1779.html) |
+| 4.7 µF ceramic capacitor, X5R, 0805 | +3 | CL21A475KAQNNNE | [C1779](https://www.lcsc.com/product-detail/C1779.html) |
 | 1.8 V regulator, SOT-23 (Torex XC6206P182MR) | +1 | XC6206P182MR | [C21659](https://www.lcsc.com/product-detail/C21659.html) |
+| 3.0 V regulator, SOT-23 (Torex XC6206P302MR) | +1 | XC6206P302MR-G | [C9972](https://www.lcsc.com/product-detail/C9972.html) |
 | 34 mm ball, as in Logitech's M570, M575 and MX Ergo | +1 | PERIPRO-303 |  |
 | lens for the sensor, PixArt LM18-LSI | +1 |  |  |
 | 2 mm ball of silicon nitride (Si3N4) or zirconia, if you want bearings that run lighter | +3 |  |  |

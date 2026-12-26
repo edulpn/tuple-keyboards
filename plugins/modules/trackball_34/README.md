@@ -53,8 +53,9 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 3. **Inserts:** four M2 into the posts under the lid.
 4. **Bearings:** smooth the rims with fine sandpaper, or glue the ceramic balls in with a little superglue and let it dry. Push the bars into the cup from inside until they sit on the ground of their holes.
 5. **Lens:** take **both tapes** off the sensor, one over the laser and one over its window, and don't touch what is under them. Put the lens on, then the board under the cup, with four M2 × 5 screws, crosswise.
-6. **Cable:** from the half board's connector down through the opening, under the board and back to the module's connector. Its contacts face down at both ends.
-7. Lay the ball in.
+6. **Cable:** plug it into the half board, bring its other end up through the opening, and plug it into the sensor's board. Its contacts face down at both ends.
+7. **Lid:** the cable's stiff end sticks out of the sensor's board, so the lid doesn't go straight down. Hold it about 1.5 mm away from the cable's side, with that side a little lower. Once the end is under the half board, move the lid back and lay it down. The rest of the cable folds away under the board.
+8. Lay the ball in.
 
 If it doesn't move the pointer, look at the ball's distance first: the lens has to touch the cup.
 
