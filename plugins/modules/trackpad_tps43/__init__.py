@@ -127,5 +127,5 @@ report_mouse_t pointing_device_task_kb(report_mouse_t report) {
     carrier=CARRIER,
     body=BODY,
     outline=((-W / 2, -H / 2), (W / 2, -H / 2), (W / 2, H / 2), (-W / 2, H / 2)),
-    items=(parts.MODULE_CABLE,),
+    items=(parts.MODULE_CABLE, parts.Item("stiff bare wire, 0.5 to 0.8 mm thick, 15 mm", 6)),
 )

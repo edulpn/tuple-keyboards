@@ -21,13 +21,13 @@ def count(design: Design) -> Counter[Row]:
     keys = design.keyboard.keys
     for half in design.halves.values():
         for placed in lay_out(design).parts:
-            if part := part_of(half.parts, placed.ref):
+            if (part := part_of(half.parts, placed.ref)) and part.bought:
                 out[_row("Half boards", part)] += 1
         for module in half.modules.values():
             if module.carrier:
                 out[_row("Boards", Item(f"{module.title}, its board, 1.6 mm: `{module.id}-gerbers.zip`"))] += 1
                 for place in module.carrier.parts.values():
-                    out[_row("Modules", place.part)] += 1
+                    out[_row("Modules", place.part)] += place.part.bought
             for item in module.items:
                 out[_row("Modules", item)] += item.count
         for plugin in half.plugins:
@@ -39,7 +39,7 @@ def count(design: Design) -> Counter[Row]:
             out[_row("The rest", Item(f"{size:g}u keycap for MX"))] += 1
         for item in hardware(design):
             out[_row("Case", item)] += item.count
-    return Counter({row: int(n) for row, n in out.items()})
+    return Counter({row: int(n) for row, n in out.items() if n})
 
 
 def part_of(parts: Mapping[str, Part], ref: str) -> Part | None:

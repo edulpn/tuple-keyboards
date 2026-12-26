@@ -17,6 +17,7 @@ class Part:
     height: float       # mm it stands off the board, with what plugs into it
     maker: str = ""     # the maker's part number, which DigiKey and others go by
     lcsc: str = ""
+    bought: bool = True
 
 
 @dataclass(frozen=True)
@@ -63,7 +64,7 @@ SLIDE_SWITCH = Part("slide-switch", "slide switch, 0.3 A, through-hole (C&K JS20
 VIK_CONNECTOR = Part("vik-fpc-12", "VIK connector: 12-pin 0.5 mm FPC, contacts at the bottom (FPC05012-09200 or Hirose FH12-12S-0.5SH)",
                      "vik-both-faces", 2.0, "FH12-12S-0.5SH(55)", "C88360")
 RESET_BUTTON = Part("button-6mm", "6 mm push button, through-hole", "button-6mm", 4.3, "TS-1002-04326", "C455089")
-BUTTON_HEADER = Part("header-2", "two wires, soldered into a 2-pin header's holes", "header-2", 2.0)
+BUTTON_HEADER = Part("header-2", "holes for the push button's two wires", "header-2", 2.0, bought=False)
 ENCODER = Part("ec11e", "rotary encoder with a push button (Alps EC11E)", "ec11-switch", 6.5, "EC11E15244G1", "C370970")
 TPS43 = Part("tps43", "trackpad, Azoteq TPS43", "tps43-pads", 2.0, "TPS43-201A-S", "C7073363")
 MODULE_CABLE = Item("flat cable, 12 contacts, 0.5 mm apart, on the same side at both ends (type A), 60 mm", lcsc="C18212923")

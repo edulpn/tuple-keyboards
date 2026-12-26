@@ -25,7 +25,6 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | 470 Ω resistor, 0805 | 4 | 4 |  | 0805W8F4700T5E | [C17710](https://www.lcsc.com/product-detail/C17710.html) |
 | 680 pF ceramic capacitor, C0G, 0805 | 4 | 4 |  | C0805C681J5GACTU | [C2169158](https://www.lcsc.com/product-detail/C2169158.html) |
 | VIK connector: 12-pin 0.5 mm FPC, contacts at the bottom (FPC05012-09200 or Hirose FH12-12S-0.5SH) | 2 | 2 | 2 | FH12-12S-0.5SH(55) | [C88360](https://www.lcsc.com/product-detail/C88360.html) |
-| two wires, soldered into a 2-pin header's holes | 1 | 1 | 1 |  |  |
 | SK6812 MINI-E LED |  | 58 |  | SK6812MINI-E | [C5149201](https://www.lcsc.com/product-detail/C5149201.html) |
 | 100 nF ceramic capacitor, X7R, 0805 |  | 60 |  | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
 | SN74LV1T34 buffer, SOT-23-5 |  | 2 |  | SN74LV1T34DBVR | [C100024](https://www.lcsc.com/product-detail/C100024.html) |
@@ -40,14 +39,15 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 |---|---|---|---|---|---|
 | rotary encoder with a push button (Alps EC11E) | 1 | 1 | 1 | EC11E15244G1 | [C370970](https://www.lcsc.com/product-detail/C370970.html) |
 | VIK connector: 12-pin 0.5 mm FPC, contacts at the bottom (FPC05012-09200 or Hirose FH12-12S-0.5SH) | 2 | 2 | 2 | FH12-12S-0.5SH(55) | [C88360](https://www.lcsc.com/product-detail/C88360.html) |
-| two wires, soldered into a 2-pin header's holes | 1 | 1 | 1 |  |  |
 | flat cable, 12 contacts, 0.5 mm apart, on the same side at both ends (type A), 60 mm | 2 | 2 | 2 |  | [C18212923](https://www.lcsc.com/product-detail/C18212923.html) |
+| thin stranded wire for the push button, 80 mm | 2 | 2 | 2 |  |  |
 | knob for a 6 mm shaft, 18 mm wide at most | 1 | 1 | 1 |  |  |
 | M2 × 5 pan head screw | 4 | 4 | 4 |  |  |
 | M2 heat-set insert, 3.2 mm wide, 3 mm long | 4 | 4 | 4 |  |  |
 | trackpad, Azoteq TPS43 | 1 | 1 | 1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |
 | 4700 Ω resistor, 0805 | 2 | 2 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
 | 100 nF ceramic capacitor, X7R, 0805 | 1 | 1 | 1 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
+| stiff bare wire, 0.5 to 0.8 mm thick, 15 mm | 6 | 6 | 6 |  |  |
 
 ## Case
 

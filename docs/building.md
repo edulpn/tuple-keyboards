@@ -24,7 +24,7 @@ Write `L up` and `R up` on the faces you now see. **What faces you is the upper 
 All of these go on the **underside**, on both halves. They have pads on both faces; use only the underside's. Which of them a build has is in its [parts list](../keyboards/tuple58/parts.md).
 
 1. **Diodes:** the stripe on the part goes on the side with the printed stripe.
-2. **Resistors, capacitors, fuse:** either way round. The value is printed beside each place.
+2. **Resistors, capacitors, fuse:** either way round. The value is printed beside each place, except for the capacitors beside the LEDs: those are all 100 nF.
 3. **LED buffer** (RGB only): pin 1 at the short printed line.
 4. **LEDs** (RGB only): they lie in their cutouts and shine up through the board. One of its four legs is cut at a slant: that is [ground](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf), and goes to the pad with the printed corner. They don't stand much heat (the same data sheet allows 240 °C for ten seconds), so touch each leg briefly and let the LED cool before the next one.
 5. **Hotswap sockets:** press each one flat on the board before soldering, and give both pads plenty of solder. They take the force of every switch that goes in.
@@ -60,7 +60,7 @@ A battery that is the wrong way round destroys the controller.
 
 ## 6. Measure before the controller
 
-With the multimeter, at the holes where the controller will be:
+With the multimeter, at the holes where the controller will be. The names are printed beside them, on both faces; on the right half everything is the other way round.
 
 | between | has to be |
 |---|---|
@@ -76,7 +76,7 @@ A capacitor can make the meter beep for a moment.
 
 ## 7. Controller
 
-1. [Test it](controllers.md), and [put the firmware on it](firmware.md#putting-it-on), while it is still loose.
+1. [Test it](controllers.md), and [put the firmware on it](firmware.md#putting-it-on), while it is still loose. The first time works differently from later ones.
 2. Break the header into two rows of 12, and a short one for the extra pins: five at the end of an RP2040 board, three in the middle of a nice!nano or its clone.
 3. **Left half:** the controller's components face up. **Right half:** they face down. On both, its USB port is at the back.
 4. Put the headers in the board, their plastic on the upper side, and the controller on top. Solder one pin at each end, check that it lies level, then the rest.
@@ -85,7 +85,10 @@ The clone's three middle pins are 2 mm away from the nice!nano's. The board has 
 
 ## 8. Try it
 
-Before the case: connect USB, and touch the two pads of each hotswap socket with tweezers. Each has to type its key. On a wired keyboard, connect the link cable first and USB second, and **only one half to USB**.
+Before the case, touch the two pads of each hotswap socket with tweezers. Each has to type its key.
+
+- **Wired:** connect the link cable first and USB second, and **only one half to USB**.
+- **Wireless:** connect the left half by USB. The right one has no power of its own yet, so plug its battery in and slide the switch on. When everything works, switch it off and unplug the battery again.
 
 A key that is dead: look at its diode and its socket. A whole row or column: look at the controller's pin.
 
@@ -94,8 +97,9 @@ A key that is dead: look at its diode and its socket. A whole row or column: loo
 Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md).
 
 1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top.
-2. **Knob:** solder its two wires between the holes marked `BUTTON` on both boards. Cut the encoder's pins short and tape them over.
-3. **Try it** with the flat cable. Its contacts face the board at both ends: down on the half board, up on the module.
+2. **Trackpad:** each wire joins two pads of the same name, `RDY` to `RDY`. Don't stick it to the lid yet.
+3. **Knob:** solder its two wires between the holes marked `BUTTON` on both boards. Cut the encoder's pins short and tape them over.
+4. **Try it** with the flat cable. Its contacts face the board at both ends: down on the half board, up on the module.
 
 ## 10. Case
 
@@ -117,7 +121,7 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 3. **Wireless:** lay the battery into its place on the tub's floor, lead its wires to the socket and plug it in, with the switch off.
 4. Lower the plate with the board into the tub.
 5. Put the frame on, hold both together and turn them over. Put in the seven M3 screws, first loosely, then crosswise until they are snug.
-6. Screw the knob's board to its lid, or stick the trackpad into its pocket.
+6. Screw the knob's board to its lid, or stick the trackpad into its pocket. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
 7. Plug the flat cable in, lay the lid in place without pinching it, and put in the four M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
 8. Stick the feet on, put the keycaps and the knob on.
 
@@ -127,10 +131,11 @@ Press the plate at each corner: it has to give a little and come back everywhere
 
 | what | look at |
 |---|---|
-| no drive after pressing reset twice | the cable, and the reset button's joints |
+| no drive after pressing reset twice | the cable, the reset button's joints, and whether the controller [has its firmware yet](firmware.md#putting-it-on) |
 | the right half types the left half's keys | the RHS jumper is open |
 | the other half is dead, wired | the 5 V jumpers, the fuse, and whether the link cable has data lines |
 | the last column is dead, wireless | the COL5 jumper is open |
 | the halves don't find each other, wireless | put `settings_reset` on both, then the firmware again ([ZMK's page](https://zmk.dev/docs/troubleshooting/connection-issues)) |
+| the right half is dead, wireless | its battery and its switch: USB on the left half doesn't feed it |
 | the battery doesn't charge | the switch has to be on |
 | the pointer or the knob goes the wrong way | [not proven yet](firmware.md#not-proven-yet): please open an issue |

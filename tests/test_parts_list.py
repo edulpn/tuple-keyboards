@@ -19,13 +19,15 @@ DESIGNS = {build: resolve(KEYBOARD, build, PLUGINS) for build in KEYBOARD.builds
 def test_every_part_is_counted(build):
     design = DESIGNS[build]
     counted = parts_list.count(design)
-    placed = [part.ref for half in design.halves.values() for part in lay_out(design).parts if part_of(half.parts, part.ref)]
+    placed = [part.ref for half in design.halves.values() for part in lay_out(design).parts
+              if (kind := part_of(half.parts, part.ref)) and kind.bought]
     assert sum(n for (section, *_), n in counted.items() if section == "Half boards") == len(placed)
     of = {what: n for (_, what, _, _), n in counted.items()}
     keys = 2 * len(KEYBOARD.keys)
     assert of["MX hotswap socket"] == of["MX switch"] == keys
     assert of["1N4148W diode, SOD-123"] == keys + 1               # the knob's button has one too
     assert sum(n for what, n in of.items() if "keycap" in what) == keys
+    assert not any("holes for" in what for what in of) and of["thin stranded wire for the push button, 80 mm"] == 2
 
 
 def test_all_but_the_jumpers_is_on_some_build():

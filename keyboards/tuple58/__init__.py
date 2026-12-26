@@ -79,6 +79,9 @@ TEXTS = (
     Text("+", (110.4, 19.1), "F", 1.2), Text("-", (112.4, 19.1), "F", 1.2),
     Text("+", (114.4, 19.1), "B", 1.2), Text("-", (112.4, 19.1), "B", 1.2),
     *_both("ON", 106.2, 24.0),                  # where the battery switch's lever points to
+    # inside the controller's outline, for whoever measures there before it goes in
+    *_both("D1", 123.9, 22.24), *_both("D0", 123.9, 19.7), *_both("GND", 124.4, 17.16),
+    *_both("RAW", 134.2, 22.24), *_both("GND", 134.2, 19.7), *_both("VCC", 134.2, 14.62),
 )
 
 

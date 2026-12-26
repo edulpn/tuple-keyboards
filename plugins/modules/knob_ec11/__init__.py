@@ -60,7 +60,8 @@ PLUGIN = Plugin(
     carrier=CARRIER,
     body=BODY,
     outline=((-SIZE / 2, -SIZE / 2), (SIZE / 2, -SIZE / 2), (SIZE / 2, SIZE / 2), (-SIZE / 2, SIZE / 2)),
-    items=(parts.MODULE_CABLE, parts.Item("knob for a 6 mm shaft, 18 mm wide at most"),
+    items=(parts.MODULE_CABLE, parts.Item("thin stranded wire for the push button, 80 mm", 2),
+           parts.Item("knob for a 6 mm shaft, 18 mm wide at most"),
            parts.Item("M2 × 5 pan head screw", len(CARRIER.screws)),
            parts.Item("M2 heat-set insert, 3.2 mm wide, 3 mm long", len(CARRIER.screws))),
 )
