@@ -32,5 +32,11 @@ def test_a_design_that_does_not_resolve_fails_the_command():
     assert "[unknown] no build 'telepathic'" in done.stderr
 
 
+def test_render_draws_both_sides(tmp_path):
+    done = run("render", "tuple58", "--out", str(tmp_path))
+    assert done.returncode == 0, done.stderr
+    assert [Path(line).stat().st_size > 10_000 for line in done.stdout.splitlines()] == [True, True]
+
+
 def test_the_output_repeats():
     assert run("resolve", "tuple58").stdout == run("resolve", "tuple58").stdout

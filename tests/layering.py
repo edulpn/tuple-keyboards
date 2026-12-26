@@ -39,6 +39,8 @@ def _allowed(name: str, layer, module: str) -> bool:
     if layer is None or top in sys.stdlib_module_names:
         return True
     project, outside = layer
+    if top == "keyboards" and name.startswith("keyboards/"):
+        return module.split(".")[1:2] == name.split("/")[1:2]              # a keyboard may be split over files of its own
     if top in PROJECT:
         return any(module == p or module.startswith(p + ".") for p in project)
     return outside is None or top in outside

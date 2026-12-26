@@ -1,10 +1,15 @@
 """python3 -m tuple_kb <step> [<keyboard>] [--build <name>]"""
 import argparse
 import sys
+from pathlib import Path
 
 from tuple_kb import verify
+from tuple_kb.build import order
 from tuple_kb.core.resolver import Design, ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
+from tuple_kb.render import half_board
+
+SHARED = {"order": order.half_board, "render": half_board.pictures}         # what every build of a keyboard has in common
 
 
 def describe(design: Design) -> str:
@@ -35,13 +40,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m tuple_kb")
     steps = parser.add_subparsers(dest="step", required=True)
     for name, what in (("resolve", "work out a keyboard's builds and show what goes where"),
-                       ("check", "run the simulations and checks on a keyboard's builds")):
+                       ("check", "run the simulations and checks on a keyboard's builds"),
+                       ("order", "write the half board and the files to order it with"),
+                       ("render", "draw the pictures of the half board")):
         step = steps.add_parser(name, help=what)
         step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
-        step.add_argument("--build", help="only this one; all of them when left out")
+        if name in SHARED:
+            step.add_argument("--out", type=Path, default=Path("out"), help="folder to write to")
+        else:
+            step.add_argument("--build", help="only this one; all of them when left out")
     args = parser.parse_args(argv)
 
     plugins, texts, failed = load_plugins(), [], False
+    if args.step in SHARED:                     # one board for every build, so any build's design will do
+        for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
+            design = resolve(keyboard, next(iter(keyboard.builds)), plugins)
+            print(*SHARED[args.step](design, args.out / keyboard.id / "shared"), sep="\n")
+        return 0
     for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
         for build in [args.build] if args.build else keyboard.builds:
             try:
