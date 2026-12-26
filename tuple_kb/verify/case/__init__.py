@@ -6,7 +6,7 @@ from itertools import combinations
 from tuple_kb.backends import cad
 from tuple_kb.build import case
 from tuple_kb.build.case import contents
-from tuple_kb.build.case.sizes import FLOAT, MOVES
+from tuple_kb.build.case.sizes import FIT, FLOAT, MOVES
 from tuple_kb.core.check import Check
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import Cylinder, Solid, Step, Tent
@@ -17,6 +17,7 @@ SHARED = 0.01                           # mm3: less than this is rounding
 MOVED, ASIDE = 0.95 * MOVES, 0.95 * FLOAT           # the plate, with what hangs from it: up and down between its pads, and sideways
 WAYS = {"up": (0, 0, MOVED), "down": (0, 0, -MOVED), "left": (-ASIDE, 0, 0), "right": (ASIDE, 0, 0),
         "to the back": (0, ASIDE, 0), "to the front": (0, -ASIDE, 0)}
+SEATED = 0.75 * FIT                     # how much the lid can be moved in the frame, to any side, before the two touch
 HANGS = ("plate", "half board", "keycaps", "usb plug", "link plug")
 DROPS = (3.0, 8.0, 15.0)                # mm above its place, on its way in
 STEEPEST = 52.0                         # degrees from upright that prints without support: 45, and the tent on top
@@ -36,7 +37,7 @@ def checks(design: Design) -> Iterator[Check]:
 
 def _one_side(bodies: Bodies, inserts: Inserts, inside: list[Solid], tent: Tent, side: str) -> list[Check]:
     return [*printed({name: body for name, body in bodies.items() if side == "lhs" or name == "lid"}, tent, side),
-            held(bodies, inserts, tent, side),
+            held(bodies, inserts, tent, side), seated(bodies["lid"], bodies["frame"], side),
             *fits(bodies, {solid.name: cad.gather(solid) for solid in inside}, side)]
 
 
@@ -61,6 +62,12 @@ def held(bodies: Bodies, inserts: Inserts, tent: Tent, side: str) -> Check:
             if filled < 0.99:
                 loose.append(f"{name} at {hole.at[0]:.1f}, {hole.at[1]:.1f}: {filled:.0%}")
     return _none(f"{side}: plastic all round every insert", loose, f"{total} inserts, {ROUND_INSERT:g} mm")
+
+
+def seated(lid: cad.Body, frame: cad.Body, side: str) -> Check:
+    ways = {"left": (-SEATED, 0), "right": (SEATED, 0), "to the back": (0, SEATED), "to the front": (0, -SEATED)}
+    moved = {f"lid, moved {way}": cad.moved(lid, *by) for way, by in ways.items()}
+    return _apart(f"{side}: the lid lies in the frame with {SEATED:.2f} mm to spare", _pairs(moved, {"frame": frame}))
 
 
 def fits(bodies: Bodies, inside: Bodies, side: str) -> Iterator[Check]:

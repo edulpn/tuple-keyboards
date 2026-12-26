@@ -6,7 +6,7 @@ What to buy and print for a keyboard. Each keyboard has a page with everything i
 
 **Nothing has been built yet.** Until someone has, order one set, and expect to find mistakes.
 
-Each keyboard's [release](https://github.com/edulpn/tuple-keyboards/releases) has all the files: the boards' zips, the case, the tables of parts and the firmware. The commands below write the same ones.
+Once a keyboard has a [release](https://github.com/edulpn/tuple-keyboards/releases), all the files are there: the boards' zips, the case, the tables of parts and the firmware. The commands below write the same ones, in the [container](../CONTRIBUTING.md#before-you-open-a-pull-request).
 
 ## Boards
 

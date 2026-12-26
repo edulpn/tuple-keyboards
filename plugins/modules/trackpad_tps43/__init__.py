@@ -57,6 +57,7 @@ PLUGIN = Plugin(
         "qmk": Qmk(
             rules={"POINTING_DEVICE_ENABLE": "yes", "POINTING_DEVICE_DRIVER": "azoteq_iqs5xx"},
             defines={"SPLIT_POINTING_ENABLE": "", "POINTING_DEVICE_$SIDE": "", "AZOTEQ_IQS5XX_TPS43": "",
+                     "AZOTEQ_IQS5XX_PRESS_AND_HOLD_ENABLE": "true",
                      "I2C1_SDA_PIN": "$sda", "I2C1_SCL_PIN": "$scl"},
             # QMK's driver doesn't know the reset pin, which the RP2040 pulls low when it starts. And the turn is a setting in the
             # trackpad that the driver flips: without a reset, every restart of the half would flip it back

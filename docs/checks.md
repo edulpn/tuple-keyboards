@@ -47,6 +47,7 @@ Also part of `check`. The CAD model of the [case](case.md) is compared with ever
 
 - **Nothing overlaps**, on either half.
 - **The plate moves:** pushed up, down and to all four sides as far as it can go, with the board, the keycaps, the module's cable and both plugs, it touches nothing.
+- **The lid lies free in the frame,** with 0.15 mm to spare on every side.
 - **It goes together:** the plate with the board on it can be lowered into the tub.
 - **It prints:** every part is one whole piece, and lying as it is printed, no face leans out by more than 52° from upright. That is 45° and the tent. A flat step may reach 0.5 mm past the layer before it, one line of plastic.
 - **The inserts hold:** every heat-set insert has at least 0.8 mm of plastic all round, over its whole length.
@@ -61,11 +62,12 @@ Part of `check`: the [firmware's](firmware.md) source files are read back as tex
 - **The keymap:** every key and knob does what the keyboard's `keymap.py` says, in every layer.
 - **Knobs** are on their encoder's contacts, on the half that has one and only there, and one click counts as one.
 - **Pointers,** such as the trackpad, are on their pins, come out of their reset, reach the computer, and are turned back on the rhs.
+- **Settings:** what each part needs is switched on, from the encoder's driver to the trackpad's address, against a [list](../tuple_kb/verify/firmware/settings.py) written apart from what writes the files. A module that needs more than a knob does adds its own.
 - **Wired:** TX and RX are on the link's pins at the simulated speed, SDA and SCL on the module's, and the pin that tells the halves apart is the jumper's, with its pull-up on. The link is switched on, both ways at once.
 - **LEDs:** in the order of the data line on the board, on its pin, and never brighter than the [supply](#circuit-simulation) is made for.
 - **Wireless:** the NFC pins are freed, an unused half goes to sleep and any key wakes it, and one half talks to the computer.
 
-A [test](../tests/test_firmware.py) plants a fault of each kind, over fifty in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
+A [test](../tests/test_firmware.py) plants a fault of each kind, over eighty in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
 
 What it doesn't cover: how it behaves on a real controller. The [firmware page](firmware.md#not-proven-yet) lists what to try first.
 

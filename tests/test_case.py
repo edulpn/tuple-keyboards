@@ -121,6 +121,12 @@ def test_an_insert_without_plastic_round_it_is_found(design):
         assert verify.held({"plate": body}, {"plate": [Cylinder((10, 10), 1.6, 0, 3)]}, case.tent(design), "lhs").ok == good
 
 
+def test_a_lid_that_sits_too_tight_is_found(design):
+    lid = block(design, "lid", 0, 0, 20, 20, 9, 11)
+    for gap, good in ((0.2, True), (0.1, False)):
+        assert verify.seated(lid, block(design, "frame", 20 + gap, 0, 30, 20, 5, 11), "lhs").ok == good
+
+
 def test_a_part_that_is_too_tall_for_the_case_is_found(design):
     """The battery socket on the upper face, where it was first."""
     half = design.halves["lhs"]

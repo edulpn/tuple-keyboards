@@ -31,10 +31,10 @@ Allowed imports, enforced by a test:
 
 ## The design model
 
-A keyboard is data:
+A keyboard is data. Its `__init__.py` calls it `KEYBOARD`, which is how the tool finds it:
 
 ```python
-TUPLE58 = Keyboard(
+KEYBOARD = Keyboard(
     id="tuple58",
     title="Tuple58",
     switch="mx-hotswap",
@@ -43,12 +43,15 @@ TUPLE58 = Keyboard(
     controller=CONTROLLER,           # where it sits
     bays={"inner": Bay(BAY, button=(4, 1))},     # where, and its button's matrix position
     places=PLACES,                   # where the parts go that belong to no key
+    outline=OUTLINE,                 # the board's, besides the keys
     led_order=LED_ORDER,             # which LED passes its data to which
     exits=EXITS,                     # how rows and columns reach the controller's pins
     apart=APART,                     # keys outside the grid of rows and columns
     wires=WIRES,                     # the copper laid by hand for this keyboard, beside the keys' own
     screws=SCREWS,
     texts=TEXTS,                     # what is printed on the board
+    case=CASE,                       # its tent, the lid's screws, the pillars, the battery's place
+    layers=LAYERS,                   # the keymap
     builds={
         "wired": Build(controller="rp2040-ce", link="usb-c"),
         "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e"),

@@ -111,7 +111,7 @@ KEYBOARD = Keyboard(
         plate_ends=104.8,
         lid_screws=(LidScrew((117.0, 27.3), lid=-90), LidScrew((151.5, 26.5), lid=-135), LidScrew((153.3, -3.0), lid=180),
                     LidScrew((153.0, -53.4), lid=135, notch=False), LidScrew((134.0, -55.5), lid=90, notch=False)),
-        pillars=((107.0, -20.0), (147.0, -46.0), (146.5, 3.0)),
+        pillars=((107.0, -20.0), (147.0, -46.0), (145.9, 2.7)),
         battery=(127.0, -31.2),
     ),
     bays={"inner": Bay(BAY, button=(4, 1))},

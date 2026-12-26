@@ -18,6 +18,7 @@ KEYS, KEYMAP, KNOB, POINTER = ("every key is on its switch's row and column", "e
 LINK, I2C, HAND, LEDS = "the halves can talk", "I2C is on the module's lines", "each half knows its side", "the LEDs are the board's"
 NFC, WAKES, SLEEPS, ON_USB = ("the NFC pins are ordinary ones", "any key wakes a sleeping half", "a half that isn't used goes to sleep",
                               "one half talks to the computer")
+SETTINGS = "what the parts need is switched on"
 
 
 @cache
@@ -91,13 +92,44 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless", "tuple58.dtsi", "wakeup-source;", "", WAKES),
     ("wireless", "config/tuple58.conf", "CONFIG_ZMK_SLEEP=y\n", "", SLEEPS),
     ("wireless", "Kconfig.defconfig", "if SHIELD_TUPLE58_LHS\n", "if SHIELD_TUPLE58_RHS\n", ON_USB),
+    ("wired", "keymap.c", "L_BASE, L_FN,", "L_FN, L_BASE,", KEYMAP),
+    ("wired", "keyboard.json", '"encoder": true', '"encoder": false', SETTINGS),
+    ("wired", "keyboard.json", '"mousekey": true', '"mousekey": false', SETTINGS),
+    ("wired", "keyboard.json", '"extrakey": true', '"extrakey": false', SETTINGS),
+    ("wired", "keyboard.json", '"max_power": 500', '"max_power": 100', SETTINGS),
+    ("wired", "default/rules.mk", "ENCODER_MAP_ENABLE = yes\n", "", SETTINGS),
+    ("wired", "wired/rules.mk", "azoteq_iqs5xx", "pmw3360", SETTINGS),
+    ("wired", "config.h", "#define AZOTEQ_IQS5XX_TPS43\n", "", SETTINGS),
+    ("wired", "config.h", "HOLD_ENABLE true", "HOLD_ENABLE false", SETTINGS),
+    ("wired", "/wired.c", r"void housekeeping_task_kb.*?\n\}\n", "", SETTINGS),
+    ("wired", "/wired.c", r"wait_ms\(1\);", "", SETTINGS),
+    ("wired", "/wired.c", "/ 90", "/ 1", SETTINGS),
+    ("wired-rgb", "/wired_rgb.c", r"void keyboard_post_init_kb.*?\n\}\n", "", SETTINGS),
+    ("wired-rgb", "keyboard.json", r'("ws2812": \{.*?"driver": )"vendor"', r'\1"bitbang"', SETTINGS),
+    ("wired-rgb", "keyboard.json", '"val": 20', '"val": 255', LEDS),
+    ("wired-rgb", "keyboard.json", '"rgb_matrix": true', '"rgb_matrix": false', LEDS),
+    ("wireless", ".keymap", "#define L_FN 1\n#define L_SYSTEM 2", "#define L_FN 2\n#define L_SYSTEM 1", KEYMAP),
+    ("wireless", "_rhs.overlay", "gpio1 11 GPIO_ACTIVE_HIGH", "gpio1 11 GPIO_ACTIVE_LOW", KEYS),
+    ("wireless", "_lhs.conf", "CONFIG_EC11=y\n", "", SETTINGS),
+    ("wireless", "_lhs.conf", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD=y\n", "", SETTINGS),
+    ("wireless", "tuple58.dtsi", "sensors = <&encoder_lhs>", "sensors = <>", SETTINGS),
+    ("wireless", "_rhs.overlay", "reg = <0x74>", "reg = <0x75>", SETTINGS),
+    ("wireless", "_rhs.overlay", "one-finger-tap;", "", SETTINGS),
+    ("wireless", "_rhs.overlay", "    scroll;", "", SETTINGS),
+    ("wireless", "_rhs.overlay", r'(&pro_micro_i2c \{\s+status = )"okay"', r'\1"disabled"', SETTINGS),
+    ("wireless", "config/tuple58.conf", "CONFIG_I2C=y\n", "", SETTINGS),
+    ("wireless", "tuple58.dtsi", "zmk,physical-layout = &layout;", "", SETTINGS),
+    ("wireless", "tuple58.dtsi", "zmk,kscan = &kscan;", "", SETTINGS),
+    ("wireless", "tuple58.dtsi", "transform = <&transform>;", "", SETTINGS),
+    ("wireless", "Kconfig.defconfig", r"config ZMK_SPLIT\n    default y", "config ZMK_SPLIT\n    default n", SETTINGS),
+    ("wireless", "build.yaml", "tuple58_rhs", "tuple58_lhs", SETTINGS),
 ]
 
 
 @pytest.mark.parametrize("build, end, old, new, found", FAULTS)
 def test_a_fault_is_found(build, end, old, new, found):
     def change(name, text):
-        if not name.endswith(end) or (end == "keymap.c") != ("keymaps" in name):
+        if not name.endswith(end) or end.startswith(("keymap.c", "default/")) != ("keymaps" in name):
             return text
         changed = re.sub(old, new, text, flags=re.DOTALL)
         assert changed != text

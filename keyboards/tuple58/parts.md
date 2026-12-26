@@ -43,7 +43,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | thin stranded wire for the push button, 80 mm | 2 | 2 | 2 |  |  |
 | knob for a 6 mm shaft, 18 mm wide at most | 1 | 1 | 1 |  |  |
 | M2 × 5 pan head screw | 4 | 4 | 4 |  |  |
-| M2 heat-set insert, 3.2 mm wide, 3 mm long | 4 | 4 | 4 |  |  |
+| M2 heat-set insert, 3.6 mm wide, 3 mm long | 4 | 4 | 4 |  |  |
 | trackpad, Azoteq TPS43 | 1 | 1 | 1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |
 | 4700 Ω resistor, 0805 | 2 | 2 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
 | 100 nF ceramic capacitor, X7R, 0805 | 1 | 1 | 1 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
@@ -55,9 +55,9 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 |---|---|---|---|---|---|
 | M3 × 12 countersunk screw | 14 | 14 | 14 |  |  |
 | M3 heat-set insert, 5 mm wide, 4 mm long | 14 | 14 | 14 |  |  |
-| M2 × 6 countersunk screw | 8 | 8 | 8 |  |  |
+| M2 × 6 countersunk screw | 10 | 10 | 10 |  |  |
 | M2 × 5 pan head screw | 8 | 8 | 8 |  |  |
-| M2 heat-set insert, 3.2 mm wide, 3 mm long | 16 | 16 | 16 |  |  |
+| M2 heat-set insert, 3.6 mm wide, 3 mm long | 18 | 18 | 18 |  |  |
 | closed-cell foam tape, 3 × 5 mm, sticky on one side, 1.0 m | 2 | 2 | 2 |  |  |
 | rubber foot, stick-on, 8 to 10 mm wide | 8 | 8 | 8 |  |  |
 
