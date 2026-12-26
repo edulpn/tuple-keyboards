@@ -1,5 +1,7 @@
 """No print crosses a pad, a hole or a via, on any board, and one that does is found."""
 from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 
@@ -9,11 +11,11 @@ from tuple_kb.core.resolver import resolve
 from tuple_kb.registry import load_keyboards, load_plugins
 
 pytest.importorskip("pcbnew")
+from tuple_kb.backends import kicad  # noqa: E402
 from tuple_kb.verify.board import rules  # noqa: E402
 
 PLUGINS = load_plugins()
 MODULES = [name for name, plugin in PLUGINS.items() if plugin.carrier]
-CLEAR = "prints clear of pads, edges and vias"
 
 
 def lay_out(name):
@@ -23,7 +25,9 @@ def lay_out(name):
 
 
 def crowded(board) -> bool:
-    return not next(check for check in rules.by_kicad(board)[0] if check.what == CLEAR).ok
+    with TemporaryDirectory() as folder:
+        kicad.write(board, path := Path(folder) / "board.kicad_pcb")
+        return not rules.whole_prints(path).ok
 
 
 def dash(at, face):
