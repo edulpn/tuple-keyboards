@@ -1,5 +1,5 @@
 """What both firmwares need to know: every key's place and matrix position, the keymap in that order, and pins in text."""
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from itertools import groupby
 from string import Template
@@ -9,6 +9,7 @@ from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design, Half
 
 SIDE = {"lhs": "LEFT", "rhs": "RIGHT"}
+MODIFIERS = frozenset(side + key for side in "LR" for key in ("Shift", "Ctrl", "Alt", "Gui"))
 GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
 
 
@@ -99,8 +100,13 @@ def words(design: Design, side: str, pin) -> dict[str, str]:
     out = {signal.value.replace("-", "_"): pin(use.chip) for signal, use in design.halves[side].pins.items()} | {"SIDE": SIDE[side]}
     for number, layer in enumerate(layers(design)):
         out[f"layer_{layer.name}"] = str(number)
-        out[f"positions_{layer.name}"] = " ".join(str(i) for i, name in enumerate(names(design, layer)) if name != "___")
+        out[f"positions_{layer.name}"] = _numbers(name != "___" for name in names(design, layer))
+    out["positions_held"] = _numbers(name in MODIFIERS or name.startswith("@") for name in names(design, layers(design)[0]))
     return out
+
+
+def _numbers(which: Iterable[bool]) -> str:
+    return " ".join(str(i) for i, one in enumerate(which) if one)
 
 
 def pins(half: Half, kind: str, pin) -> list[str]:

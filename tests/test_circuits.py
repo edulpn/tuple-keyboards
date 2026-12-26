@@ -73,6 +73,7 @@ def sensor(d):
     return one_line.line()
 
 
+LOWEST, HIGHEST = (f"the sensor's {which} supply for its pins" for which in ("lowest", "highest"))
 BROKEN = {      # the circuit, what is changed in it: (where, name, value), and the checks that have to fail
     "small resistors at the pins": (plugging, [(values, "LINK_OHMS", 100.0)], {OFF + INTO}),
     "small resistors and no capacitors at the pins": (plugging, [(values, "LINK_OHMS", 100.0), (values, "LINK_FARADS", (0.0, 0.0))],
@@ -96,6 +97,8 @@ BROKEN = {      # the circuit, what is changed in it: (where, name, value), and 
     "a small resistor to the sensor": (sensor, [(values, "ONE_LINE_OHMS", 680.0)], {ZERO, ONE, THROUGH}),
     "a large resistor to the sensor": (sensor, [(values, "ONE_LINE_OHMS", 22e3)], {LATE}),
     "the sensor's fastest clock": (sensor, [(values, "ONE_LINE_HZ", 2e6)], {LATE, ANSWER}),
+    "the controller's 3.3 V for the sensor's pins": (sensor, [(values, "SENSOR_SUPPLY", values.LOGIC_VOLTS)], {HIGHEST}),
+    "a regulator that gives too little for them": (sensor, [(values, "SENSOR_SUPPLY", (1.6, 3.06))], {LOWEST, ONE}),
 }
 
 
@@ -117,10 +120,12 @@ def test_the_figures():
     """A change in a model or a value shows here, even one that still passes."""
     found = {c.what: float(c.found.split()[0]) for c in clean("wired-rgb-trackball")}
     expected = {
-        LATE: 496,
-        ZERO: 13,
-        ONE: 87,
-        THROUGH: 0.66,
+        LOWEST: 2.94,
+        HIGHEST: 3.06,
+        LATE: 540,
+        ZERO: 12,
+        ONE: 76,
+        THROUGH: 0.67,
         ANSWER: 320,
         OFF + ROOM: 0.26,
         OFF + INTO: 3.6,

@@ -174,7 +174,7 @@ static void start(void) {
 int main(void) {
     char           what[16];
     int            a, b;
-    report_mouse_t link = {0};
+    report_mouse_t link = {0}, started = {0};
     reset();
     start();
     pointing_device_init_kb();
@@ -186,6 +186,8 @@ int main(void) {
             ball_y += b;
         } else if (!strcmp(what, "look")) {
             link = pointing_device_driver_get_report((report_mouse_t){0});
+            link.x -= started.x;
+            link.y -= started.y;
         } else if (!strcmp(what, "send")) {
             report_mouse_t report = link;
 #ifdef POINTING_DEVICE_ROTATION_180
@@ -197,7 +199,8 @@ int main(void) {
         } else if (!strcmp(what, "fn") && scanf("%d", &a) == 1) {
             fn = a;
         } else if (!strcmp(what, "restart")) {
-            link = (report_mouse_t){0};
+            if (!pointing_device_driver_init()) stop("the driver doesn't find the sensor again");
+            started = pointing_device_driver_get_report((report_mouse_t){0});       // its memory is new, so it counts from 0
         }
     }
     return 0;

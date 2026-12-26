@@ -44,7 +44,7 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
     yield Check("pads' names beside their pads", not astray, ", ".join(astray) or "all of them")
     values = {ref: value for ref, place in module.carrier.parts.items() if (value := _value(place.part.title))}
     unnamed = [f"{ref}, {value}" for ref, value in values.items() if not _has_its_value(ref, values, board)]
-    yield Check("resistors' and capacitors' values beside them", not unnamed, "; ".join(unnamed) or f"{len(values)} parts")
+    yield Check("resistors', capacitors' and regulators' values beside them", not unnamed, "; ".join(unnamed) or f"{len(values)} parts")
 
 
 def _met(module: Plugin, board: Board) -> tuple[bool, str]:
@@ -58,7 +58,9 @@ def _met(module: Plugin, board: Board) -> tuple[bool, str]:
 
 
 def _value(title: str) -> str:
-    """As it is printed: 4.7 µF is 4u7."""
+    """As it is printed: 4.7 µF is 4u7, and a regulator for 1.8 V is 1V8."""
+    if volts := re.match(r"(\d)\.(\d) V regulator", title):
+        return f"{volts[1]}V{volts[2]}"
     found = re.match(r"([\d.]+) (nF|µF|Ω) ", title)
     if not found:
         return ""

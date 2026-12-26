@@ -70,6 +70,7 @@ ENCODER = Part("ec11e", "rotary encoder with a push button (Alps EC11E)", "ec11-
 TPS43 = Part("tps43", "trackpad, Azoteq TPS43", "tps43-pads", 2.0, "TPS43-201A-S", "C7073363")
 PMW3610 = Part("pmw3610", "laser motion sensor, PixArt PMW3610DM-SUDU", "pmw3610-below", 1.7, "PMW3610DM-SUDU", "C42442560")
 REGULATOR_1V8 = Part("xc6206-1v8", "1.8 V regulator, SOT-23 (Torex XC6206P182MR)", "sot-23-above", 1.3, "XC6206P182MR", "C21659")
+REGULATOR_3V0 = Part("xc6206-3v0", "3.0 V regulator, SOT-23 (Torex XC6206P302MR)", "sot-23-above", 1.3, "XC6206P302MR-G", "C9972")
 CAPACITOR_10N = _capacitor(10e-9, "X7R", "CL21B103KBANNNC", "C1710")
 CAPACITOR_4U7 = _capacitor(4.7e-6, "X5R", "CL21A475KAQNNNE", "C1779")
 CAPACITOR_10U = _capacitor(10e-6, "X7R", "CL21B106KOQNNNE", "C95841")

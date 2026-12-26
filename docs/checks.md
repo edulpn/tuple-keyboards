@@ -38,7 +38,7 @@ Also part of `check`, for each module the keyboard uses:
 - **Design rules**, as for the half board, parts that stay apart and inside the edge, and nothing under a screw's head.
 - **The connector** is on the middle line with its mouth to the right, and carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
 - **Contacts:** every contact of the encoder, of the trackpad and of the trackball's sensor has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
-- **Prints:** a pad's name is beside that pad, and each resistor's and capacitor's value beside that part.
+- **Prints:** a pad's name is beside that pad, and each resistor's, capacitor's and regulator's value beside that part.
 - **The cable:** a test follows all twelve lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
 
 ## The case
@@ -83,7 +83,7 @@ What it doesn't cover: how it behaves on a real controller. The [firmware page](
 - **Link wiring:** once joined, each half's RX follows the other one's TX. That turning the board over swaps the two at the jack is what the [board check](#the-board) shows.
 - **Link data:** a one and a zero at the receiving pin, through a 2 m cable, at the link's speed.
 - **LED supply:** the voltage at the far half's last LED, with every LED at the [brightness cap](half-board.md#rgb).
-- **The trackball's data line:** a bit from the controller is there in time through its resistor, and the sensor's answer wins against a MOSI that is held the other way, without too much current through its pin.
+- **The trackball's data line:** a bit from the controller is there in time through its resistor, and the sensor's answer wins against a MOSI that is held the other way, without too much current through its pin. The supply for the sensor's pins stays within what it takes.
 - **LED data:** how long a one and a zero last at the first LED, at both ends of the supply, against what the LED accepts.
 
 What it doesn't cover: static discharge, interference, contacts that bounce, and a damaged plug or cable. The [USB-C specification](power-and-link.md#why-usb-c) has 5 V touch 0.20 ± 0.10 mm before the data (figure 3-1). The simulation assumes 0.1 ms between them, the shortest of those at 1 m/s.

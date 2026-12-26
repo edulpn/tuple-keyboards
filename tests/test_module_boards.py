@@ -78,9 +78,9 @@ def test_names_beside_the_wrong_pads_are_found():
 
 
 @pytest.mark.parametrize("name, value", [("trackpad-tps43", "100n"), ("trackpad-tps43", "4k7"), *(
-    ("trackball-34", value) for value in ("4k7", "100n", "10n", "10u", "4u7"))])
+    ("trackball-34", value) for value in ("4k7", "100n", "10n", "10u", "4u7", "1V8", "3V0"))])
 def test_a_value_that_is_missing_or_wrong_is_found(name, value):
-    values = "resistors' and capacitors' values beside them"
+    values = "resistors', capacitors' and regulators' values beside them"
     assert faults(name, lambda board: replace(board, texts=tuple(t for t in board.texts if t.text != value))) == {values}
     assert values in faults(name, lambda board: replace(board, texts=tuple(replace(t, at=(t.at[0] + 4, t.at[1])) for t in board.texts)))
 

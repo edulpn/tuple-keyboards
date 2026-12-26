@@ -1,8 +1,8 @@
 """What has to be switched on for the parts to work, written down apart from what writes the files.
 
 A build compiles without any of these, and then does nothing, or the wrong thing. Each is a pattern to look for in the file whose
-name ends as given. `$side` is the half that the part is on, `$fn` and `$mouse` those layers' numbers, and `$buttons` the keys that do
-something in the last. A new module that needs more than a knob does adds its own."""
+name ends as given. `$side` is the half that the part is on, `$fn` and `$mouse` those layers' numbers, `$buttons` the keys that do
+something in the last, and `$held` those that are held with others. A new module that needs more than a knob does adds its own."""
 import re
 from collections.abc import Iterator, Mapping
 from typing import NamedTuple
@@ -56,7 +56,8 @@ MODULES = {
         Setting("how far it has gone in all, over the link", ".c",
                 r"get_report\([^)]*\) \{\s+static int16_t x, y;(?:.*\n)*?\s+report\.x = x;"),
         Setting("what it has moved since, on the half with USB", ".c",
-                r"task_kb\((?:.*\n)*?.*report\.x - last_x : 0.*report\.y - last_y : 0;\s+last_x = report\.x;\s+last_y = report\.y;"),
+                r"task_kb\((?:.*\n)*?.*x = report\.x - last_x, y = report\.y - last_y;\n"
+                r"(?:.*\n)*?\s+last_x = report\.x;\s+last_y = report\.y;"),
         Setting("time to reset in", ".c",
                 r"write_pin_low\((\w+)\);\s+wait_ms\([1-9]\d*\);\s+gpio_set_pin_input_high\(\1\);\s+wait_ms\([1-9]\d+\);"),
         Setting("the mouse buttons once it moves", "config.h", r"#define POINTING_DEVICE_AUTO_MOUSE_ENABLE\n"),
@@ -72,7 +73,7 @@ MODULES = {
         Setting("what moves the pointer", "_$side.overlay", r"x-input-code = <INPUT_REL_X>;\s+y-input-code = <INPUT_REL_Y>;"),
         Setting("the mouse buttons once it moves", "_lhs.overlay", r"&listener_$side \{[^}]*&zip_temp_layer $mouse \d+>;"),
         Setting("no mouse buttons between letters", "_lhs.overlay", r"&zip_temp_layer \{\s+require-prior-idle-ms = <[1-9]\d+>;"),
-        Setting("the keys that leave the mouse layer on", "_lhs.overlay", r"excluded-positions = <$buttons>;"),
+        Setting("the keys that leave the mouse layer on", "_lhs.overlay", r"excluded-positions = <$buttons $held>;"),
         Setting("scrolling while fn is held", "_lhs.overlay",
                 r"layers = <$fn>;\s+input-processors = <&zip_xy_to_scroll_mapper>, <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>"),
     ),
@@ -101,6 +102,8 @@ def missing(design: Design, files: Mapping[str, str]) -> Iterator[str]:
     known = {"name": design.keyboard.id} | {layer.name: str(i) for i, layer in enumerate(layers)}
     known["buttons"] = " ".join(str(i) for layer in layers for i, name in enumerate(common.names(design, layer))
                                 if layer.name == "mouse" and name != "___")
+    known["held"] = " ".join(str(i) for i, name in enumerate(common.names(design, layers[0]))
+                             if re.match(r"@|[LR](Shift|Ctrl|Alt|Gui)$", name))
     for side, setting in dict.fromkeys(_needed(design)):
         end, wanted = (_filled(text, known | {"side": side}) for text in (setting.file, setting.text))
         if not any(re.search(wanted, text) for name, text in files.items() if name.endswith(end)):

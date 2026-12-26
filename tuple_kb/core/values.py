@@ -45,6 +45,8 @@ LOGIC_VOLTS = (3.2, 3.4)                    # what the controllers' 3.3 V regula
 NRF_READS = 0.3, 0.7                        # the nRF52840's, of its supply (product specification 6.9.2)
 
 # ---------------------------------------------------------------- PMW3610, the trackball's sensor (PixArt, r2.4), of its supply
+SENSOR_VOLTS = (1.7, 3.3)                   # for its inputs and outputs, ripple included
+SENSOR_SUPPLY = (2.94, 3.06)                # what it gets: the XC6206P302MR's 3.0 V
 SENSOR_READS_LOW, SENSOR_READS_HIGH = 0.2, 0.8
 SENSOR_DRIVES = 0.2                         # how far it stays off its supply or ground with 1 mA through its data pin
 SENSOR_SETUP = 120e-9                       # s: its data has to be there this long before the clock rises

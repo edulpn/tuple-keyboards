@@ -29,14 +29,14 @@ CARRIER = Carrier(
     corner=5.0,
     parts={
         "sensor": _on_board("pmw3610-below", 0.0, 0.0, {
-            "+VCSEL": "+VCSEL", "SDIO": S.MISO, "SCLK": S.SCLK, "NCS": S.MODULE_CS, "VDDIO": "3V3", "NRESET": S.GPIO2, "MOTION": S.GPIO1,
+            "+VCSEL": "+VCSEL", "SDIO": S.MISO, "SCLK": S.SCLK, "NCS": S.MODULE_CS, "VDDIO": "3V0", "NRESET": S.GPIO2, "MOTION": S.GPIO1,
             "VCP": "VCP", "PASS_T": "+VCSEL", "GND": "GND", "CP": "CP", "CN": "CN", "VDD": "1V8", "XYLASER": "-VCSEL",
             "-VCSEL": "-VCSEL"}, parts.PMW3610),
         "connector": _on_board("vik-module-above", -8.813, 0.0, {
             "GND": "GND", "3V3": "3V3", "GPIO1": S.GPIO1, "GPIO2": S.GPIO2, "CS": S.MODULE_CS, "SCLK": S.SCLK, "MOSI": S.MOSI,
             "MISO": S.MISO}, parts.VIK_CONNECTOR, turn=-90),
         "resistor-mosi": _chip(-7.85, -6.75, S.MOSI, S.MISO, parts.SHARED_LINE),
-        "capacitor-io": _chip(-7.85, 6.75, "GND", "3V3", parts.LED_CAPACITOR),
+        "capacitor-io": _chip(-7.85, 6.75, "GND", "3V0", parts.LED_CAPACITOR),
         "capacitor-laser": _chip(-3.6, -7.0, "+VCSEL", "GND", parts.CAPACITOR_10N),
         "capacitor-pump": _chip(6.8, 3.94, "CN", "CP", parts.LED_CAPACITOR, turn=90),
         "capacitor-pumped-small": _chip(7.0, 9.2, "GND", "VCP", parts.CAPACITOR_10N, turn=90),
@@ -45,6 +45,9 @@ CARRIER = Carrier(
         "capacitor-1v8": _chip(8.0, -0.9, "1V8", "GND", parts.CAPACITOR_4U7),
         "regulator": _on_board("sot-23-above", 7.95, -4.2, {"1": "GND", "2": "1V8", "3": "3V3"}, parts.REGULATOR_1V8, turn=-90),
         "capacitor-3v3": _chip(3.6, -7.6, "GND", "3V3", parts.CAPACITOR_4U7),
+        # the sensor takes 3.3 V at most for its inputs and outputs, and a controller may give a little more
+        "regulator-io": _on_board("sot-23-above", 0.0, -9.7, {"1": "GND", "2": "3V0", "3": "3V3"}, parts.REGULATOR_3V0, turn=-90),
+        "capacitor-3v0": _chip(-3.9, -11.05, "GND", "3V0", parts.CAPACITOR_4U7),
     },
     wires=(
         # from the connector's contacts to the left, under the connector, and on face B to the sensor's pins
@@ -58,12 +61,16 @@ CARRIER = Carrier(
         _wire(S.GPIO1, FINE, "F", (-7.0, 0.25), (-7.7, 0.25), (-8.3, -0.35), (-11.7, -0.35), "B", (-11.7, 6.8), (-10.8, 7.7), (-7.0, 7.7),
               (-6.3, 8.4), (-6.3, 8.6), (-5.35, 9.28)),
         _wire(S.MISO, FINE, "B", (-6.85, -1.4), (-6.85, -5.65), "F", (-6.85, -6.75)),
-        # 3.3 V: to the sensor's inputs and outputs, and along the front to the regulator
+        # 3.3 V along the front to both regulators, and 3.0 V back to the sensor's inputs and outputs
         _wire("3V3", FINE, "F", (-7.0, -2.75), (-10.4, -2.75), "B"),
-        _wire("3V3", TRACK, "B", (-10.4, -2.75), (-10.4, 5.07), (-9.75, 5.72), (-5.35, 5.72)),
-        _wire("3V3", TRACK, "F", (-5.35, 5.72), (-6.38, 6.75), (-6.85, 6.75)),
-        _wire("3V3", SUPPLY, "B", (-10.4, -2.75), (-11.0, -3.35), (-11.0, -7.0), (-10.4, -7.6), (5.4, -7.6), "F", (4.6, -7.6)),
+        _wire("3V3", SUPPLY, "B", (-10.4, -2.75), (-11.0, -3.35), (-11.0, -6.75), (-10.4, -7.35), (5.15, -7.35), (5.4, -7.6),
+              "F", (4.6, -7.6)),
         _wire("3V3", SUPPLY, "F", (5.4, -7.6), (6.0, -7.6), (7.95, -5.65), (7.95, -5.4)),
+        _wire("3V3", SUPPLY, "F", (4.6, -7.6), (4.6, -9.6), (3.3, -10.9), (0.0, -10.9)),
+        _wire("3V0", SUPPLY, "F", (-0.95, -8.5), (-1.9, -9.1), (-1.9, -10.05), (-2.9, -11.05)),
+        _wire("3V0", TRACK, "F", (-1.9, -9.1), "B", (-3.05, -7.95), (-10.9, -7.95), (-11.7, -7.15), (-11.7, -2.0), (-10.4, -0.7),
+              (-10.4, 5.07), (-9.75, 5.72), (-5.35, 5.72)),
+        _wire("3V0", TRACK, "F", (-5.35, 5.72), (-6.38, 6.75), (-6.85, 6.75)),
         # the laser's supply, from the sensor's switch on the right round the front of its cutout
         _wire("+VCSEL", SUPPLY, "B", (5.35, 8.39), (6.35, 7.39), (6.35, -5.95), (5.65, -6.65), (-4.65, -6.65), (-5.35, -5.95),
               (-5.35, -3.18)),
@@ -78,8 +85,9 @@ CARRIER = Carrier(
         _wire("GND", TRACK, "F", (-7.0, -2.25), (-8.25, -2.25), (-8.4, -2.1), "B"),
     ),
     texts=(*(Text(value, (BALL_X + x, y), "F", turn=turn) for value, x, y, turn in (
-        ("4k7", -7.85, -8.2, 0), ("100n", -7.95, 8.15, 0), ("10n", -3.6, -8.45, 0), ("4u7", 3.6, -9.05, 0), ("100n", 7.9, 6.45, 0),
-        ("10n", 6.6, 11.5, 0), ("10u", 10.6, 9.0, 90), ("100n", 10.4, 1.95, 90), ("4u7", 10.4, -2.0, 90))),
+        ("4k7", -7.85, -8.2, 0), ("100n", -7.95, 8.15, 0), ("10n", -3.6, -8.42, 0), ("4u7", 4.25, -9.05, 0), ("100n", 7.9, 6.45, 0),
+        ("10n", 6.6, 11.5, 0), ("10u", 10.6, 9.0, 90), ("4u7", -3.9, -9.68, 0), ("3V0", 2.2, -10.2, 90), ("1V8", 10.6, -5.0, 90),
+        ("100n", 10.4, 1.95, 90), ("4u7", 10.4, -2.0, 90))),
            Text("PIN 1", (BALL_X - 8.5, -4.1), "B")),                       # the sensor's first pin
     screws=tuple((BALL_X + x, y) for x, y in ((-8.9, 10.4), (-8.9, -10.4), (8.8, -9.8), (10.1, 4.9))),
 )

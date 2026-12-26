@@ -62,7 +62,7 @@ MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
     "knob-ec11": (("gpio1", (-7.5, 2.5)), ("GND", (-7.5, 0.0)), ("gpio2", (-7.5, -2.5)), ("BUTTON-1", (7.0, -2.5)),
                   ("BUTTON-2", (7.0, 2.5)), ("BUTTON-2", (-7.47, -8.7)), ("BUTTON-1", (-4.93, -8.7))),
     # PixArt's datasheet r2.4, figures 1 and 5, turned over: pins 1 to 8 without 4 on the left, 16 to 9 on the right, from the front
-    "trackball-34": (*(pin for pin in _down("+VCSEL miso sclk - module-cs 3V3 gpio2 gpio1".split(), -2.45, -3.18) if pin[0] != "-"),
+    "trackball-34": (*(pin for pin in _down("+VCSEL miso sclk - module-cs 3V0 gpio2 gpio1".split(), -2.45, -3.18) if pin[0] != "-"),
                      *_down("-VCSEL -VCSEL 1V8 CN CP GND +VCSEL VCP".split(), 8.25, -2.29)),
     # Azoteq's datasheet v1.06, table 2.1 and figure 2.1, turned over: RDY, NRST, GND, VDDHI, SCL, SDA
     "trackpad-tps43": _row(("gpio1", "gpio2", "GND", "3V3", "scl", "sda"), 6.7, 2.0, -14.4),

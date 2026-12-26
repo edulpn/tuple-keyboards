@@ -8,6 +8,7 @@ from tuple_kb.core.firmware import Qmk, Zmk
 
 CPI = 800                                       # counts per inch of the ball's surface: about 3400 in one turn
 STEP = 64                                       # counts per step of scrolling, 2 mm
+FURTHEST = 2048                                 # counts between two reports: the fastest the sensor can follow, for 80 ms
 MOUSE_MS = 650                                  # how long the mouse layer stays on after the ball stops
 TYPING_MS = 200                                 # and how long after a key the ball can't switch it on
 
@@ -151,8 +152,11 @@ static int8_t trackball_steps(int16_t *counts, int16_t more) {
 
 report_mouse_t pointing_device_task_kb(report_mouse_t report) {
     static int16_t last_x, last_y, across, along;
-    bool    counting = (last_x || last_y) && (report.x || report.y);    // a half that has just started is at 0, 0
-    int16_t x = counting ? report.x - last_x : 0, y = counting ? report.y - last_y : 0;
+    int16_t x = report.x - last_x, y = report.y - last_y;
+    // a half that has just started counts from 0, 0 again, and no hand turns the ball this far between two reports
+    if (!(last_x || last_y) || !(report.x || report.y) || MAX(abs(x), abs(y)) > FURTHEST) {
+        x = y = 0;
+    }
     last_x = report.x;
     last_y = report.y;
     if (layer_state_is($layer_fn)) {
@@ -168,14 +172,13 @@ report_mouse_t pointing_device_task_kb(report_mouse_t report) {
 void pointing_device_init_kb(void) {
     set_auto_mouse_enable(true);
 }
-""".replace("CPI_AT_START", str(CPI)).replace("STEP", str(STEP)),
+""".replace("CPI_AT_START", str(CPI)).replace("STEP", str(STEP)).replace("FURTHEST", str(FURTHEST)),
 )
 
 ZMK = Zmk(
     {"CONFIG_ZMK_POINTING": "y"},
     own={"CONFIG_PMW3610_ALT": "y",
-         "CONFIG_PMW3610_ALT_INIT_POWER_UP_EXTRA_DELAY_MS": "300",      # the controller switches 3V3 on while it starts
-         "CONFIG_PMW3610_ALT_REPORT_INTERVAL_MIN": "12"},               # what the radio keeps up with
+         "CONFIG_PMW3610_ALT_INIT_POWER_UP_EXTRA_DELAY_MS": "300"},     # the controller switches 3V3 on while it starts
     half=f"""
 &pinctrl {{
     trackball_default: trackball_default {{
@@ -241,7 +244,7 @@ ZMK = Zmk(
     listener=f"""
 &zip_temp_layer {{
     require-prior-idle-ms = <{TYPING_MS}>;
-    excluded-positions = <$positions_mouse>;       // any other key switches the layer off at once
+    excluded-positions = <$positions_mouse $positions_held>;       // any other key switches the layer off at once
 }};
 """,
     includes=("zephyr/dt-bindings/input/input-event-codes.h",),

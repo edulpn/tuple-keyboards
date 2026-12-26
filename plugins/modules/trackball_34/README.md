@@ -26,7 +26,7 @@ A 34 mm ball on three bearings in the lid, read by a laser sensor underneath, a 
 25.6 × 24.8 mm, screwed under the cup. The screws press the sensor's lens against the cup's end, which sets its distance from the ball: 2.4 mm.
 
 - **The sensor** goes in from below and the lens on top, through the cutout. It draws 0.6 mA while the ball moves.
-- **1.8 V** for the sensor comes from a small regulator. Its data pins run at 3.3 V.
+- **Two small regulators** make 1.8 V for the sensor and 3.0 V for its data pins. Those take 3.3 V at most, and a controller may give a little more.
 - **One data line:** the sensor sends and receives on the same pin. It is on MISO, and MOSI reaches it through 4.7 kΩ, so that it can answer while the controller holds MOSI. With the resistor the clock is 500 kHz at most, a quarter of what the sensor can do and plenty for it. The [circuit simulation](../../../docs/checks.md#circuit-simulation) has the figures.
 - GPIO 1 says that the ball has moved, GPIO 2 is the sensor's reset.
 
@@ -48,11 +48,11 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 
 ## Putting it together
 
-1. **Solder the small parts,** all on the upper side: the cable connector first, then the regulator, the resistor and the capacitors. Each has its value beside it: `4u7` is 4.7 µF.
-2. **Sensor:** from below, with its lens side up. Its first pin goes in the hole marked `PIN 1`. **It also fits turned the wrong way round,** so look twice. If there is a film on its window, take it off last, and don't touch the window.
+1. **Solder the small parts,** all on the upper side: the cable connector first, then the two regulators, the resistor and the capacitors. Each has its value beside it: `4u7` is 4.7 µF and `1V8` is 1.8 V. **The regulators look the same,** so take them out of their bags one at a time: swapped, they destroy the sensor.
+2. **Sensor:** from below, with its lens side up. Its first pin goes in the hole marked `PIN 1`. **It also fits turned the wrong way round,** so look twice. Leave its two protective tapes on.
 3. **Inserts:** four M2 into the posts under the lid.
 4. **Bearings:** smooth the rims with fine sandpaper, or glue the ceramic balls in with a little superglue and let it dry. Push the bars into the cup from inside until they sit on the ground of their holes.
-5. **Lens** on the sensor, then the board under the cup, with four M2 × 5 screws, crosswise.
+5. **Lens:** take **both tapes** off the sensor, one over the laser and one over its window, and don't touch what is under them. Put the lens on, then the board under the cup, with four M2 × 5 screws, crosswise.
 6. **Cable:** from the half board's connector down through the opening, under the board and back to the module's connector. Its contacts face down at both ends.
 7. Lay the ball in.
 
@@ -60,11 +60,11 @@ If it doesn't move the pointer, look at the ball's distance first: the lens has 
 
 ## What it does
 
-The same with both [firmwares](../../../docs/firmware.md):
+Nearly the same with both [firmwares](../../../docs/firmware.md):
 
 - **The ball moves the pointer,** at 800 counts per inch.
 - **Hold `fn` and it scrolls,** a step per 2 mm.
-- **While it moves, and 0.65 s longer, the `mouse` layer is on.** It puts the mouse buttons under the index, middle and ring fingers of both hands: `J`, `K`, `L` are left, right and middle, and `F`, `D`, `S` the same mirrored. Any other key switches the layer off at once and types as usual, and within 0.2 s of a key the ball doesn't switch it on.
+- **While it moves, and 0.65 s longer, the `mouse` layer is on.** It puts the mouse buttons under the index, middle and ring fingers of both hands: `J`, `K`, `L` are left, right and middle, and `F`, `D`, `S` the same mirrored. Shift, Ctrl, Alt, Gui and `fn` leave it on, so Shift and a click go together. With any other key typing goes on as usual: ZMK switches the layer off at once, and QMK as soon as the ball lies still. Within 0.2 s of a key the ball doesn't switch it on.
 
 The keys and the layer are in the keyboard's [keymap](../../../keyboards/tuple58/keymap.py), the times in [`firmware.py`](firmware.py).
 

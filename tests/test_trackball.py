@@ -56,10 +56,10 @@ def test_the_sensor_is_set_up(ball):
 def test_nothing_gets_lost_between_the_halves(ball):
     """The halves look at their own pace, and the ball goes far enough for the counts to go round their 16 bits."""
     dice, lines, moved = random.Random(1), ["move 1 1", "look", "send"], [0, 0]
-    for _ in range(4000):
+    for _ in range(8000):
         what = dice.random()
         if what < 0.4:
-            x, y = dice.randint(-300, 900), dice.randint(-900, 300)
+            x, y = dice.randint(-100, 200), dice.randint(-200, 100)
             moved = [moved[0] + x, moved[1] + y]
             lines += [f"move {x} {y}", "look"]
         else:
@@ -76,10 +76,18 @@ def test_every_size_of_movement_arrives(ball, x, y):
     assert reports[1:] == [(TURN * x, TURN * y, 0, 0), (0, 0, 0, 0)]
 
 
-def test_a_half_that_restarts_doesnt_throw_the_pointer(ball):
-    _, reports = told(ball, "move 2000 900", "look", "send", "move 7 7", "look", "send", "restart", "send", "look", "send",
-                      "move 1 2", "look", "send")
-    assert reports == [(0, 0, 0, 0), (TURN * 7, TURN * 7, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (TURN * 1, TURN * 2, 0, 0)]
+@pytest.mark.parametrize("meanwhile", [("look", "send"), ()], ids=["still", "moving"])
+def test_a_half_that_restarts_doesnt_throw_the_pointer(ball, meanwhile):
+    """Also when the ball moves at once, so that the other half never sees it at 0, 0."""
+    far = ["move 2000 900", "look", "send"] * 2
+    _, reports = told(ball, *far, "restart", *meanwhile, "move 7 7", "look", "send", "move 1 2", "look", "send")
+    assert reports[-1] == (TURN * 1, TURN * 2, 0, 0) and set(reports[2:-1]) == {(0, 0, 0, 0)}
+
+
+def test_a_long_silence_doesnt_scroll_the_wrong_way(ball):
+    """The link can fail while the ball rolls on. What piles up is dropped, and not sent as a jump."""
+    _, reports = told(ball, "move 1 1", "look", "send", "fn 1", *["move 0 2000", "look"] * 5, "send", f"move 0 {STEP}", "look", "send")
+    assert reports[1:] == [(0, 0, 0, 0), (0, 0, 0, -TURN)]
 
 
 def test_the_ball_scrolls_while_fn_is_held(ball):

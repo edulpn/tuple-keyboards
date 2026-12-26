@@ -153,7 +153,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless-trackball", "_rhs.conf", "CONFIG_PMW3610_ALT=y\n", "", SETTINGS),
     ("wireless-trackball", "_rhs.conf", r"CONFIG_PMW3610_ALT_INIT\w+=300\n", "", SETTINGS),
     ("wireless-trackball", "_lhs.overlay", r"&zip_temp_layer 1 650", "&zip_temp_layer 2 650", SETTINGS),
-    ("wireless-trackball", "_lhs.overlay", "<26 27 28 31 32 33>", "<26 27 28>", SETTINGS),
+    ("wireless-trackball", "_lhs.overlay", "<26 27 28 31 32 33 24 36 47 48 49 50 56 57>", "<26 27 28 31 32 33>", SETTINGS),
     ("wireless-trackball", "_lhs.overlay", r"layers = <2>", "layers = <1>", SETTINGS),
     ("wireless-trackball", "_lhs.overlay", r"INPUT_TRANSFORM_Y_INVERT", "0", SETTINGS),
 ]
