@@ -34,7 +34,7 @@ def pictures(design: Design, folder: Path) -> list[Path]:
     halves = [Thing(body, COLOURS[name], (-wide - BETWEEN / 2 if side == "lhs" else wide + BETWEEN / 2, 0, 0), mirrored=side == "rhs")
               for side, some in standing.items() for name, body in some.items()]
     inside = {"half board": boards["lhs"], "battery": cad.gather(contents.battery(design))}
-    apart = [Thing(cad.on_desk(cad.raised(body, APART[name]), tent), COLOURS[name])
+    apart = [Thing(cad.on_desk(cad.moved(body, z=APART[name]), tent), COLOURS[name])
              for name, body in {**bodies["lhs"], **inside}.items() if name in APART]
     files = {folder / "case.png": (halves, (0, -1.0, 0.85)), folder / "case-front.png": (halves, (0, -1.0, 0.08)),
              folder / "case-back.png": (halves, (0, 1.0, 0.18)),

@@ -41,9 +41,9 @@ CARRIER = Carrier(
 # The trackpad is stuck into a pocket that leaves 1 mm of lid over it, and the adapter hangs 1 mm under its highest part
 OVERLAY, THICK = 1.0, 2.03 * 1.1
 BODY = Body(
-    # and a groove on top shows where it is
+    # and a groove on top shows where it is, inside the pocket's edge, where the trackpad backs the thin lid
     lid_cut=(Prism(rectangle((W + 0.4, H + 0.4), 0.5), -5.0, -OVERLAY),
-             Prism(rectangle((W, H), 3.0).difference(rectangle((W - 1.6, H - 1.6), 2.2)), -0.3, 1.0)),
+             Prism(rectangle((W - 2.0, H - 2.0), 3.0).difference(rectangle((W - 3.6, H - 3.6), 2.2)), -0.3, 1.0)),
     board=-OVERLAY - THICK - 1.0,
     fills=(Prism(rectangle((W, H)), -OVERLAY - THICK, -OVERLAY),),
 )

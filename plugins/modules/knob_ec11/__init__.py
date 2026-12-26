@@ -30,14 +30,18 @@ CARRIER = Carrier(
 )
 
 # Alps' EC11E: its body is 4.5 mm high and touches the lid from below, its bushing goes 7 mm further up through it
-BODY_HIGH, LID = 4.5, 2.0
+# the encoder's body goes 1 mm into the lid, which leaves room for the cable below its board
+BODY_HIGH, BODY_TOP, LID = 4.5, -1.0, 2.0
+BOARD = BODY_TOP - BODY_HIGH
 BODY = Body(
-    lid_add=tuple(Cylinder(at, 2.6, -LID - BODY_HIGH, -LID + 0.5) for at in CARRIER.screws),
-    lid_cut=(Cylinder((0.0, 0.0), 3.75, -LID - 1, 1.0), *(Cylinder(at, 1.6, -LID - BODY_HIGH - 1, -LID - 0.5) for at in CARRIER.screws)),
-    board=-LID - BODY_HIGH,
-    fills=(Prism(rectangle((13.0, 12.5)), -LID - BODY_HIGH, -LID), Cylinder((0.0, 0.0), 3.5, -LID, -LID + 7.0),
-           Cylinder((0.0, 0.0), 3.0, -LID + 7.0, -LID - BODY_HIGH + 24.5),
-           Prism(rectangle((15.0, 8.0)), -LID - BODY_HIGH - 3.5, -LID - BODY_HIGH - 1.6)),      # its pins under the board
+    lid_add=tuple(Cylinder(at, 2.6, BOARD, -LID + 0.5) for at in CARRIER.screws),
+    lid_cut=(Cylinder((0.0, 0.0), 3.75, -LID - 1, 1.0), Prism(rectangle((13.6, 13.1)), -LID - 1, BODY_TOP),
+             *(Cylinder(at, 1.6, BOARD - 1, BOARD + 3.7) for at in CARRIER.screws)),
+    inserts=tuple(Cylinder(at, 1.6, BOARD, BOARD + 3.0) for at in CARRIER.screws),
+    board=BOARD,
+    fills=(Prism(rectangle((13.0, 12.5)), BOARD, BODY_TOP), Cylinder((0.0, 0.0), 3.5, BODY_TOP, BODY_TOP + 7.0),
+           Cylinder((0.0, 0.0), 3.0, BODY_TOP + 7.0, BOARD + 24.5),
+           Prism(rectangle((15.0, 8.0)), BOARD - 3.5, BOARD - 1.6)),      # its pins under the board
     seen=(Cylinder((0.0, 0.0), 9.0, 1.0, 14.0), cone((0.0, 0.0), 9.0, 14.0, 8.0, 15.0)),
 )
 

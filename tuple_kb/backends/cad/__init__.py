@@ -1,5 +1,5 @@
 """Solids in CadQuery: built from `core.solids`, measured, compared and written. The only place that imports it."""
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from math import radians, sin
 from multiprocessing import get_context
@@ -31,9 +31,14 @@ def build(solid: Solid) -> cq.Shape:
 
 
 def build_all(solids: Iterable[Solid]) -> list[cq.Shape]:
-    """The same for several, side by side. In new processes: a copy of one where CAD has already run can hang."""
+    """The same for several, side by side."""
+    return side_by_side(build, solids)
+
+
+def side_by_side(work: Callable, *each: Iterable) -> list:
+    """Like `map`, in new processes: a copy of one where CAD has already run can hang."""
     with ProcessPoolExecutor(max_workers=4, mp_context=get_context("spawn")) as pool:
-        return list(pool.map(build, solids))
+        return list(pool.map(work, *each))
 
 
 def gather(solid: Solid) -> cq.Shape:
@@ -43,8 +48,8 @@ def gather(solid: Solid) -> cq.Shape:
     return cq.Compound.makeCompound([_shape(shape, solid.tent) for shape in solid.steps[0].shapes])
 
 
-def raised(body: cq.Shape, by: float) -> cq.Shape:
-    return body.translate(cq.Vector(0, 0, by))
+def moved(body: cq.Shape, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> cq.Shape:
+    return body.translate(cq.Vector(x, y, z))
 
 
 def upside_down(body: cq.Shape) -> cq.Shape:
@@ -132,16 +137,30 @@ def _wire(coords, z: float) -> cq.Wire:
     return cq.Wire.makePolygon([cq.Vector(x, y, z) for x, y in list(coords)[:-1]], close=True)
 
 
-def overhangs(body: cq.Shape, steepest: float) -> list[tuple[float, float, tuple[float, float, float]]]:
-    """Faces that would be printed over nothing: leaning out by more than `steepest` degrees from upright, and not on the bed.
-    For each one its area, its width and its middle. The body stands as it is printed."""
+def overhangs(body: cq.Shape, steepest: float, layer: float = 0.2) -> list[tuple[float, float, tuple[float, float, float]]]:
+    """Faces that lean out by more than `steepest` degrees from upright, and don't lie on the bed. For each one its area, how far
+    it reaches past the layer printed before it, and where that is. The body stands as it is printed."""
     bed, out = body.BoundingBox().zmin, []
     for face in body.Faces():
         corners, triangles = face.tessellate(*MESH)
-        over = sum(_hangs(*(corners[i] for i in triangle), sin(radians(steepest)), bed) for triangle in triangles)
-        if over > 0.01:
-            out.append((over, 2 * over / sum(edge.Length() for edge in face.Edges()), face.Center().toTuple()))
+        over = [area for triangle in triangles if (area := _hangs(*(corners[i] for i in triangle), sin(radians(steepest)), bed))]
+        if sum(over) > 0.01:
+            middles = [(corners[a] + corners[b] + corners[c]) / 3 for a, b, c in triangles]
+            reach, at = max(_reaches(body, [*corners, *middles], layer), key=lambda found: found[0])
+            out.append((sum(over), reach, at))
     return out
+
+
+def _reaches(body: cq.Shape, points: list[cq.Vector], layer: float) -> Iterator[tuple[float, tuple[float, float, float]]]:
+    """From each point to the nearest plastic one layer below it."""
+    below: dict[float, cq.Shape] = {}
+    for at in points:
+        z = round(at.z - layer, 1)
+        if z not in below:
+            sheet = cq.Face.makePlane(2000, 2000, cq.Vector(0, 0, z), cq.Vector(0, 0, 1))
+            below[z] = body.intersect(sheet)
+        near = below[z].distance(cq.Vertex.makeVertex(at.x, at.y, z)) if below[z].Faces() else float("inf")
+        yield near, at.toTuple()
 
 
 def _hangs(a: cq.Vector, b: cq.Vector, c: cq.Vector, limit: float, bed: float) -> float:

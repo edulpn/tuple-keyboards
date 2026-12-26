@@ -9,5 +9,5 @@ An EC11 rotary encoder with a push button, the kind with five pins and two mount
 | ![the knob's board from above](images/above.png) | ![the knob's board from below](images/below.png) |
 
 - **The encoder** goes on top. Its shaft is in the middle of the [bay](../../../docs/modules.md#bays); four M2 × 5 screws hold the board to posts under the [lid](../../../docs/case.md), with an M2 insert in each. Alps' [EC11E15244G1](https://tech.alpsalpine.com/e/products/detail/EC11E15244G1/) has no thread on its bushing for a nut.
-- **The cable connector** goes underneath. GPIO 1 and 2 are the encoder's A and B; the controller's own pull-ups hold them high.
+- **The cable connector** goes underneath. The cable passes under the encoder's pins, so cut those short and put a piece of tape over them. GPIO 1 and 2 are the encoder's A and B; the controller's own pull-ups hold them high.
 - **The push button** is a key of the [matrix](../../../docs/half-board.md#matrix) and takes the bay's position there. Two wires, about 60 mm long, are soldered into the holes marked `BUTTON` here and in the half board's bay, either way round. There is no height for a plug between the two boards.

@@ -11,20 +11,30 @@ from tuple_kb.core.solids import Cylinder, Prism, Shape, Solid, Step, cone
 
 
 def lid(design: Design, side: str) -> Solid:
-    under, screws = s.TOP - s.LID, design.keyboard.case.lid_screws
+    under, screws = s.TOP - s.LID, [screw.at for screw in design.keyboard.case.lid_screws]
     top = o.lid_top(design).buffer(-s.FIT, join_style="mitre")
     x0, y0, _, y1 = o.lid_strip(design).bounds
     off = s.LID_SLOPE + s.FIT
     rib = box(x0, y0 + off, x0 + s.RIB, y1 - off - 1)
+    foot = rib.intersection(box(x0, design.keyboard.case.lid_foot[0], x0 + s.RIB, design.keyboard.case.lid_foot[1]))
     body = [module.body for module in design.halves[side].modules.values() if module.body]
     pillar = _pressed_from_above(design)
     whole = Prism(o.inset(top, s.LID_SLOPE), under, s.TOP, top=top, within=o.lid_side(design))
-    return (Solid("lid", (Step("add", (whole,)),), o.tent(design))
-            .add(Prism(rib, s.SEAM + 0.5, under + 0.5), *(Cylinder(at, s.PILLAR, s.PAD, under + 0.5) for at in pillar))
+    tabs = [replace(tab, z0=under, shape=_at(tab, under)) for tab in o.lid_tabs(design, s.FIT)]
+    return (Solid("lid", (Step("add", (whole, *tabs)),), o.tent(design))
+            .add(Prism(rib, s.SEAM + 0.5, under + 0.5), Prism(foot, s.PAD, under + 0.5),
+                 *(Cylinder(at, s.PILLAR, s.PAD, under + 0.5) for at in pillar))
             .add(*(in_bay(design, side, shape) for b in body for shape in b.lid_add))
             .cut(*(in_bay(design, side, shape) for b in body for shape in b.lid_cut))
             .cut(*(Cylinder(at, s.LID_SCREW, 0, s.TOP + 1) for at in screws),
                  *(cone(at, s.LID_SCREW, s.TOP - s.LID_HEAD + s.LID_SCREW, s.LID_HEAD, s.TOP) for at in screws)))
+
+
+def _at(tab: Prism, z: float) -> Polygon:
+    """What a taper measures on its way up: its corners are in the same order at both ends."""
+    part = (z - tab.z0) / (tab.z1 - tab.z0)
+    ends = zip(tab.shape.exterior.coords, tab.top.exterior.coords, strict=True)
+    return Polygon([tuple(a + part * (b - a) for a, b in zip(low, high, strict=True)) for low, high in ends])
 
 
 def _pressed_from_above(design: Design) -> list[tuple[float, float]]:

@@ -3,7 +3,7 @@ from shapely import affinity
 from shapely.geometry import Polygon, box
 
 from tuple_kb.build.case import sizes as s
-from tuple_kb.build.case.outlines import plate_edge, tent
+from tuple_kb.build.case.outlines import edge, plate_edge, tent
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.core.geometry import key_centre
 from tuple_kb.core.resolver import Design
@@ -12,7 +12,7 @@ from tuple_kb.core.solids import XY, Cylinder, Prism, Solid, Step
 
 def plate(design: Design, screws: list[XY]) -> Solid:
     around, keyboard = plate_edge(design), design.keyboard
-    core = around.buffer(-s.FLANGE_IN, join_style="mitre")
+    core = edge(design).buffer(-s.FLANGE_IN, join_style="mitre").intersection(around)       # at the free end there is no foam
     half, (wide, deep) = s.SWITCH / 2, s.CLIP_ROOM
     holes = _at_keys(design, box(-half, -half, half, half))
     clips = _at_keys(design, box(-wide / 2, -half - deep, wide / 2, half + deep))

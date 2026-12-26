@@ -11,7 +11,7 @@ from tuple_kb.build.case import contents, files, outlines
 from tuple_kb.build.case import sizes as s
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.core.resolver import resolve
-from tuple_kb.core.solids import Prism, Solid, Step
+from tuple_kb.core.solids import Cylinder, Prism, Solid, Step
 from tuple_kb.verify import case as verify
 
 
@@ -42,12 +42,27 @@ def test_a_12_mm_screw_fills_the_insert_and_stops_before_the_end():
     assert s.SEAM + 4.0 <= end <= s.SEAM + s.INSERT_DEEP
 
 
-def test_the_pillars_foam_meets_bare_board(design):
-    for at in design.keyboard.case.pillars:
-        top = Point(at).buffer(s.PILLAR)
-        parts = [part.ref for part in lay_out(design).parts for body in part.bodies("down") if body.intersects(top)]
-        joints = [part.ref for part, pad, _ in lay_out(design).pads() if pad.drill and part.move(pad.shape()).intersects(top)]
-        assert parts == joints == [], at
+def test_foam_meets_bare_board(design):
+    """On the pillars, and under the lid's edge along the keys."""
+    case_, edge = design.keyboard.case, outlines.lid_strip(design).bounds[0]
+    foot = box(edge, case_.lid_foot[0], edge + s.RIB, case_.lid_foot[1])
+    for face, foam in (*(("down", Point(at).buffer(s.PILLAR)) for at in case_.pillars), ("up", foot)):
+        parts = [part.ref for part in lay_out(design).parts for body in part.bodies(face) if body.intersects(foam)]
+        joints = [part.ref for part, pad, _ in lay_out(design).pads() if pad.drill and part.move(pad.shape()).intersects(foam)]
+        assert parts == joints == [], foam.centroid
+        assert lay_out(design).outline.contains(foam)
+
+
+def test_the_lids_tabs_leave_the_frame_a_rim(design):
+    top = outlines.inset(outlines.outer(design), s.BEVEL)
+    for screw in design.keyboard.case.lid_screws:
+        assert top.exterior.distance(Point(screw.at)) - s.LID_TAB >= 0.8, screw
+
+
+def test_the_lids_screw_fills_its_insert_and_ends_above_the_parts(design):
+    end = s.TOP - 6.0
+    assert s.LID_INSERT_TOP - end >= 2.4
+    assert s.LID_INSERT_TOP <= s.TOP - s.LID_TAB                # the tab's groove ends above the insert
 
 
 def block(design, name, x0, y0, x1, y1, z0, z1):
@@ -65,6 +80,11 @@ def test_whatever_is_in_the_way_is_found(design):
     assert failed(verify.fits(good, {"battery": block(design, "battery", 5, 5, 9, 9, -5.1, -4)}, "lhs")) == {"nothing overlaps"}
     low, high = ({"battery": block(design, "battery", 5, 5, 9, 9, *z)} for z in ((-2, -0.5), (5.5, 7)))
     assert failed(verify.fits(good, low, "lhs")) == {f"the plate is free to move down by {verify.MOVED:.2f} mm"}
+    beside = {"battery": block(design, "battery", 50.3, 5, 52, 9, 1, 2)}
+    assert failed(verify.fits(good, beside, "lhs")) == {f"the plate is free to move right by {verify.ASIDE:.2f} mm"}
+    plug = {"link plug": block(design, "link plug", 5, 5, 9, 9, -4.8, -4)}
+    assert failed(verify.fits(good | {"plate": block(design, "plate", 20, 0, 50, 50, 0, 5)}, plug, "lhs")) == {
+        f"the plate is free to move down by {verify.MOVED:.2f} mm"}
     assert failed(verify.fits(good, high, "lhs")) == {f"the plate is free to move up by {verify.MOVED:.2f} mm"}
     roofed = cad.build(Solid("tub", (Step("add", (Prism(box(0, 0, 50, 50), -9, -5), Prism(box(0, 0, 50, 5), 8, 9))),), case.tent(design)))
     assert failed(verify.fits(good | {"tub": roofed}, {}, "lhs")) == {"the plate goes in with the board on it"}
@@ -72,11 +92,26 @@ def test_whatever_is_in_the_way_is_found(design):
 
 def test_what_cant_be_printed_is_found(design):
     lying = {"lid": block(design, "lid", 0, 0, 20, 20, 9, 11)}
-    assert failed(verify.printed(lying, design, "lhs")) == set()
+    assert failed(verify.printed(lying, case.tent(design), "lhs")) == set()
     table = Solid("lid", (Step("add", (Prism(box(0, 0, 20, 20), 5, 7), Prism(box(8, 8, 12, 12), 6, 11))),), case.tent(design))
-    assert failed(verify.printed({"lid": cad.build(table)}, design, "lhs")) == {"lid prints without supports"}
+    assert failed(verify.printed({"lid": cad.build(table)}, case.tent(design), "lhs")) == {"lid prints without supports"}
     two = Solid("lid", (Step("add", (Prism(box(0, 0, 5, 5), 9, 11), Prism(box(8, 8, 12, 12), 9, 11))),), case.tent(design))
-    assert failed(verify.printed({"lid": cad.build(two)}, design, "lhs")) == {"each part is one whole piece"}
+    assert failed(verify.printed({"lid": cad.build(two)}, case.tent(design), "lhs")) == {"each part is one whole piece"}
+
+
+def test_a_shelf_that_reaches_out_too_far_is_found(design):
+    """Narrow, but only its short side has something below it, like the lid's screw posts at first."""
+    for far, good in ((0.4, True), (2.0, False)):
+        shapes = (Prism(box(0, 0, 20, 20), 9, 11), Prism(box(20 - 1, 8, 20 + far, 9), 6, 9))
+        lying = {"lid": cad.build(Solid("lid", (Step("add", shapes),), case.tent(design)))}
+        assert (failed(verify.printed(lying, case.tent(design), "lhs")) == set()) == good
+
+
+def test_an_insert_without_plastic_round_it_is_found(design):
+    for deep, good in ((3.5, True), (2.0, False)):
+        body = cad.build(Solid("plate", (Step("add", (Prism(box(0, 0, 20, 20), 0, deep),)),), case.tent(design))
+                         .cut(Cylinder((10, 10), 1.6, -1, 5)))
+        assert verify.held({"plate": body}, {"plate": [Cylinder((10, 10), 1.6, 0, 3)]}, case.tent(design), "lhs").ok == good
 
 
 def test_a_part_that_is_too_tall_for_the_case_is_found(design):

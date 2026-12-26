@@ -1,7 +1,7 @@
 """Tuple58: the Lily58 key layout (by kata0510, MIT; see NOTICE.md) with a module bay on each half."""
 from keyboards.tuple58.wires import WIRES
 from tuple_kb.core.board import Text
-from tuple_kb.core.keyboard import Bay, Box, Build, Case, Exit, Key, Keyboard, Place
+from tuple_kb.core.keyboard import Bay, Box, Build, Case, Exit, Key, Keyboard, LidScrew, Place
 
 STAGGER = (0.0, 0.0, 0.25, 0.375, 0.25, 0.125)          # pinky, pinky, ring, middle, index, inner
 
@@ -105,7 +105,9 @@ KEYBOARD = Keyboard(
     case=Case(
         tent=6.0,
         plate_ends=104.8,
-        lid_screws=((118.6, 28.6), (153.0, 27.0), (154.2, -3.0), (153.0, -53.4)),
+        lid_screws=(LidScrew((117.0, 27.3), lid=-90), LidScrew((151.5, 26.5), lid=-135), LidScrew((153.3, -3.0), lid=180),
+                    LidScrew((153.0, -53.4), lid=135, corner=True)),
+        lid_foot=(-49.0, -14.0),
         pillars=((107.0, -20.0), (147.0, -46.0), (146.5, 3.0)),
         battery=(127.0, -31.2),
     ),

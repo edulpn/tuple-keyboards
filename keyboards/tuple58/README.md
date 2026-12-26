@@ -59,7 +59,7 @@ The [case](../../docs/case.md) tilts each half by 6°.
 | | mm |
 |---|---|
 | each half, width × depth | 183 × 148 |
-| height without keycaps, outer and inner side | 18.5 and 37 |
+| height without keycaps, outer and inner side | 19 and 37 |
 
 ## Credits
 

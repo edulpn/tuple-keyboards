@@ -11,7 +11,7 @@ From the desk up:
 - **Tub:** the floor, the walls, a ledge for the plate's foam pads, and a frame on the floor that keeps the battery in place.
 - **Plate:** the switches clip into it, and the [half board](half-board.md) hangs from it on M2 screws. Its thin edge lies between foam pads, 0.8 mm free to go up or down. It ends where the lid begins; there the board lies on three foam-topped pillars instead.
 - **Frame:** holds the plate down from above. Seven M3 screws come up through the tub.
-- **Lid:** covers the [bay](modules.md#bays) and the controller, and carries the module. Four M2 screws from above, so a module can be changed without opening the rest.
+- **Lid:** covers the [bay](modules.md#bays) and the controller, and carries the module. Four M2 screws from above, so a module can be changed without opening the rest. Its edge along the keys stands on the board with a strip of foam, so that tapping on it doesn't bend it.
 
 ## Tent and battery
 
@@ -23,9 +23,9 @@ At 0° the same battery needs a case 3 mm deeper all over; the code doesn't deep
 
 | opening | where | size |
 |---|---|---|
-| controller's USB port | back | lets the plug's body in: up to 12.35 × 6.5 mm, [the most USB-IF allows](https://www.usb.org/sites/default/files/USB_Type-C_Compliance_Document_rev_1_2.pdf) (table B-1), with 0.5 mm all round |
+| controller's USB port | back | lets the plug's body in: up to 12.35 × 6.5 mm, [the most USB-IF allows](https://www.usb.org/sites/default/files/USB_Type-C_Compliance_Document_rev_1_2.pdf) (table B-1), with 0.8 mm all round, because the plug moves with the board |
 | [link jack](power-and-link.md#link-between-the-halves) | inner side | the same |
-| battery switch | back | widens outwards, for a fingernail |
+| battery switch | back | widens outwards to 15 × 10 mm. The lever's tip is 5 mm inside: a fingernail reaches it, a pen does too |
 | reset button | bottom | a 2.4 mm hole with a tube that guides a paper clip |
 
 They are the same on every build, and a wireless one leaves the link's open. They are also the same on both halves: a supported controller has its [USB port sunk into the board](controllers.md#how-it-sits-on-the-board), so turning it over hardly moves the port.
@@ -41,15 +41,17 @@ Every opening crosses the line where tub and frame meet, so neither part has a r
 
 `python3 -m tuple_kb print` writes them the way they lie, as STL and STEP. The rhs's parts are mirror images of the lhs's, except that each lid is made for the module on its side.
 
+**Round the lid's screws** the lid has tabs whose edge slopes by 45° all the way down to a line. They lie in grooves of the same shape in the frame, so the frame's inserts, which sit below the grooves, are printed without anything hanging in the air.
+
 ## Screws and inserts
 
-For one half, all countersunk:
+For one half:
 
 | where | screw | insert |
 |---|---|---|
-| tub to frame | 7 × M3 × 12 | M3, 5 mm wide, 4 mm long |
-| lid to frame | 4 × M2 × 6 | M2, 3 mm long |
-| board to plate | M2 × 5, as many as the keyboard has | M2, 3 mm long |
+| tub to frame | 7 × M3 × 12, countersunk | M3, 5 mm wide, 4 mm long |
+| lid to frame | 4 × M2 × 6, countersunk | M2, 3 mm long, pushed in until its top is 3.6 mm below the frame's |
+| board to plate | M2 × 5 with a flat underside (pan head), as many as the keyboard has | M2, 3 mm long |
 
 A module that is screwed to its lid adds its own. Under the tub go stick-on rubber feet.
 

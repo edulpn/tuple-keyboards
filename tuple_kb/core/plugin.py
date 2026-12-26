@@ -6,7 +6,7 @@ from enum import StrEnum
 from tuple_kb.core.carrier import Carrier
 from tuple_kb.core.parts import Part
 from tuple_kb.core.signals import Signal
-from tuple_kb.core.solids import Shape
+from tuple_kb.core.solids import Cylinder, Shape
 
 
 class Kind(StrEnum):
@@ -52,6 +52,7 @@ class Body:
     """What a module needs from the lid it hangs under, from the bay's middle and up from the lid's top, in mm. The lid is 2 mm."""
     lid_add: tuple[Shape, ...] = ()
     lid_cut: tuple[Shape, ...] = ()
+    inserts: tuple[Cylinder, ...] = ()                                  # the holes for heat-set inserts in what it adds
     board: float = 0.0                                                  # the top of its own board
     fills: tuple[Shape, ...] = ()                                       # what else it takes up
     seen: tuple[Shape, ...] = ()                                        # what stands on top of the lid, for the pictures

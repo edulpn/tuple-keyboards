@@ -32,7 +32,16 @@ def half_board(design: Design, side: str) -> Solid:
             up = [] if part.ref.startswith("key-switches") else part.bodies("up")
             shapes += [Prism(body, 0, kind.height) for body in up]
             shapes += [Prism(body, -s.BOARD - kind.height, -s.BOARD) for body in part.bodies("down")]
+    if any(module.carrier for module in design.halves[side].modules.values()):
+        shapes.append(_cable(design))
     return _solid(design, "half board", shapes)
+
+
+def _cable(design: Design) -> Prism:
+    """The module's, on the board from one connector to past the other, where it turns back."""
+    connector = next(part for part in lay_out(design).parts if part.ref == "module-connector")
+    x, bay = connector.bodies("up")[0].bounds[2], next(iter(design.keyboard.bays.values())).box
+    return Prism(box(x + 0.1, connector.at[1] - s.CABLE[0] / 2, bay.x1 - 2, connector.at[1] + s.CABLE[0] / 2), 0, s.CABLE[1])
 
 
 def keycaps(design: Design) -> Solid:

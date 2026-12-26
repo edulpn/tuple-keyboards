@@ -1,13 +1,15 @@
 """The case's flat shapes, from the half board's outline."""
+from math import cos, radians, sin
+
 import numpy as np
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 from tuple_kb.build.case import sizes as s
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.core.geometry import key_shape
 from tuple_kb.core.resolver import Design
-from tuple_kb.core.solids import XY, Tent
+from tuple_kb.core.solids import XY, Prism, Tent
 
 FAR = 500.0
 BEYOND = 20.0                                   # how far the lid's slope runs on over the keys, where it has none
@@ -33,13 +35,17 @@ def outer(design: Design) -> Polygon:
 
 def without_plate(design: Design) -> Polygon:
     """The bay, the controller and everything beside them, under the lid."""
-    return box(design.keyboard.case.plate_ends, bay_middle(design)[2] - s.FIT, FAR, FAR)
+    return box(design.keyboard.case.plate_ends, lid_front(design), FAR, FAR)
 
 
 def bay_middle(design: Design) -> tuple[float, float, float]:
     """x and y of the bay's middle, and y of its front."""
     bay = next(iter(design.keyboard.bays.values())).box
     return (bay.x0 + bay.x1) / 2, (bay.y0 + bay.y1) / 2, bay.y0
+
+
+def lid_front(design: Design) -> float:
+    return bay_middle(design)[2] - s.FIT - s.LID_FRONT
 
 
 def plate_edge(design: Design) -> Polygon:
@@ -49,20 +55,31 @@ def plate_edge(design: Design) -> Polygon:
 
 
 def lid_strip(design: Design) -> Polygon:
-    """The lid's top without the tabs for its screws: to just past the board's edge."""
+    """The lid's top without the tabs for its screws: to just past the board's edge, with room for the frame round the tabs."""
     left = design.keyboard.case.plate_ends + s.FLOAT
-    return edge(design).buffer(0.5 - s.BOARD_IN).intersection(box(left, bay_middle(design)[2] - s.FIT, FAR, FAR))
+    strip = edge(design).buffer(0.5 - s.BOARD_IN).intersection(box(left, lid_front(design), FAR, FAR))
+    notches = [Point(screw.at).buffer(s.LID_NOTCH) for screw in design.keyboard.case.lid_screws if not screw.corner]
+    return _largest(strip.difference(unary_union(notches)).buffer(-1.5).buffer(1.5, join_style="mitre"))
+
+
+def lid_tabs(design: Design, gap: float = 0.0) -> list[Prism]:
+    """Round the lid's screws, sloping by 45 degrees down to an edge: a groove in the frame that needs no support."""
+    tabs = []
+    for screw in design.keyboard.case.lid_screws:
+        (x, y), angle = screw.at, radians(screw.lid)
+        middle = LineString([(x, y), (x + s.LID_NECK * cos(angle), y + s.LID_NECK * sin(angle))])
+        wide = s.LID_TAB - gap
+        tabs.append(Prism(middle.buffer(0.1), s.TOP - wide + 0.1, s.TOP, top=middle.buffer(wide)))
+    return tabs
 
 
 def lid_top(design: Design) -> Polygon:
-    """The lid's top with its tabs for the screws, and on over the keys, where it is cut off straight."""
-    case = design.keyboard.case
-    left = case.plate_ends + s.FLOAT
+    """The same, on over the keys, where it is cut off straight."""
+    left = design.keyboard.case.plate_ends + s.FLOAT
     strip = lid_strip(design)
     _, y0, _, y1 = strip.bounds
-    tabs = [Point(at).buffer(s.LID_TAB) for at in case.lid_screws]
     r = s.LID_SLOPE + 1.0                             # rounder than the slope is wide, so that its bottom doesn't fold over
-    lid = unary_union([strip, *tabs, box(left - BEYOND, y0, left + 1, y1)]).buffer(1).buffer(-1 - r).buffer(r)
+    lid = unary_union([strip, box(left - BEYOND, y0, left + 1, y1)]).buffer(1).buffer(-1 - r).buffer(r)
     return lid.union(box(left - BEYOND - 1, y0, left - BEYOND + 2 * r, y1)).simplify(0.005)
 
 
@@ -78,10 +95,9 @@ def lid_side(design: Design, gap: float = 0.0) -> Polygon:
 def opening(design: Design) -> Polygon:
     """Round the keycaps, without slivers between keys at different angles, and what is under the lid."""
     keys = unary_union([key_shape(key, design.pitch) for key in design.keyboard.keys]).buffer(s.KEYS_GAP, join_style="mitre")
-    lid = lid_bottom(design).buffer(0.01).intersection(lid_side(design))
+    lid = lid_bottom(design).buffer(0.01).intersection(lid_side(design, s.FIT))
     both = keys.union(lid).buffer(1).buffer(-2).buffer(1)
-    largest = max(getattr(both, "geoms", [both]), key=lambda shape: shape.area)     # not what is left round the lid's screws
-    return clean(Polygon(largest.exterior))
+    return clean(Polygon(_largest(both).exterior))
 
 
 def frame_screws(design: Design, keep_off: list[Polygon]) -> list[XY]:
@@ -90,6 +106,10 @@ def frame_screws(design: Design, keep_off: list[Polygon]) -> list[XY]:
     rounds = [[line.interpolate((i + start) / s.SCREWS, normalized=True) for i in range(s.SCREWS)] for start in np.arange(0, 1, 0.02)]
     best = max(rounds, key=lambda points: min(point.distance(shape) for point in points for shape in keep_off))
     return [point.coords[0] for point in best]
+
+
+def _largest(shape) -> Polygon:
+    return max(getattr(shape, "geoms", [shape]), key=lambda part: part.area)
 
 
 def clean(shape: Polygon) -> Polygon:
