@@ -68,7 +68,7 @@ The [case](../../docs/case.md) tilts each half by 6°.
 | layer | left hand | right hand | knob |
 |---|---|---|---|
 | `base` | letters, modifiers, space on the thumb | letters, Enter and Backspace on the thumb | volume, press to mute |
-| `fn` | F-keys, and mouse buttons for the trackpad | F-keys, arrows, Home to End, media, Delete | page up and down, press to play |
+| `fn` | F-keys, mouse buttons for the trackpad, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, Delete, `=` and `\` | page up and down, press to play |
 | `system` | Bluetooth, RGB, bootloader | bootloader | screen brightness |
 
 ## Credits

@@ -253,8 +253,9 @@ def _keymap(design: Design) -> str:
         codes = [keycodes.zmk(name, known) for name in common.names(design, layer)]
         out += f'\n        {layer.name} {{\n            display-name = "{layer.name}";\n            bindings = <\n'
         out += f"{common.lines(design, codes, ' ' * 16, '')}\n            >;\n"
-        if knobs:
-            turns = [f"<&inc_dec_kp {keycodes.zmk_key(right)} {keycodes.zmk_key(left)}>" for left, right, _ in map(layer.knobs.get, knobs)]
+        if layer.knobs:                         # without this, ZMK goes on to the layer below
+            turns = [f"<&inc_dec_kp {keycodes.zmk_key(right)} {keycodes.zmk_key(left)}>"
+                     for left, right in (common.turns(design, layer, side) for side in knobs)]
             out += f"            sensor-bindings = {', '.join(turns)};\n"
         out += "        };\n"
     return out + "    };\n};\n"

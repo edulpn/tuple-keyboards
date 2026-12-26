@@ -32,6 +32,7 @@ class Needs:
     fast: tuple[Signal, ...] = ()                                       # those of them it changes faster than 10 kHz
     current_ma: Mapping[str, float] = field(default_factory=dict)       # rail: the most one half draws
     key_current_ma: Mapping[str, float] = field(default_factory=dict)   # the same, per key
+    brightness: int = 255                                               # of 255: the LEDs' most, which that counts with
     i2c: tuple[int, ...] = ()                                           # its addresses
     features: frozenset[str] = frozenset()                              # what another plugin has to provide
     button: bool = False                                                # one matrix position, at its bay

@@ -8,13 +8,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: checks-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  checks:
+  tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -27,22 +27,17 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - run: docker run --rm -e CI=1 -v "$PWD":/work tuple python3 -m pytest -n auto
-      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb resolve
-      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb check
-      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb order
-      - uses: actions/upload-artifact@v7
-        with:
-          name: half-boards
-          path: out/
 
-  # the firmware's source files, then QMK's and ZMK's own tools on them
-  firmware:
+  checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    outputs:
-      qmk: ${{ steps.pins.outputs.qmk }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [wired, wired-rgb, wireless]
     steps:
       - uses: actions/checkout@v7
+      # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
@@ -50,28 +45,49 @@ jobs:
           load: true
           tags: tuple
           cache-from: type=gha
-      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware
+      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb check --build ${{ matrix.build }}
+
+  # everything needed to build one, and the firmware's source files for the two jobs below
+  files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      qmk: ${{ steps.pins.outputs.qmk }}
+    steps:
+      - uses: actions/checkout@v7
+      # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: tuple
+          cache-from: type=gha
+      - run: |
+          for step in order print firmware; do
+            docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb "$step"
+          done
       - id: pins
         run: echo "qmk=$(sed -n 's/^REVISION = "\([^"]*\)".*/\1/p' tuple_kb/build/firmware/qmk.py)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
-          name: firmware-sources
+          name: files
           path: out/
 
   qmk:
-    needs: firmware
+    needs: files
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    container: ghcr.io/qmk/qmk_cli:latest
+    container: ghcr.io/qmk/qmk_cli@sha256:b7d7fa8fb4432b569931de5ad59098cb788f440ed61a62c5126746b71aee0f4a     # 2026-12-26
     steps:
       - uses: actions/checkout@v7
         with:
           repository: qmk/qmk_firmware
-          ref: ${{ needs.firmware.outputs.qmk }}
+          ref: ${{ needs.files.outputs.qmk }}
           submodules: recursive
       - uses: actions/download-artifact@v7
         with:
-          name: firmware-sources
+          name: files
           path: sources/
       - run: |
           git config --global --add safe.directory '*'
@@ -89,14 +105,14 @@ jobs:
           path: files/
 
   zmk:
-    needs: firmware
+    needs: files
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    container: zmkfirmware/zmk-build-arm:stable
+    container: zmkfirmware/zmk-build-arm@sha256:edb1c953438c6f720ddb79c3762f3972013b7fbbaf4fff3592fc869983e7afc5    # Zephyr 4.1
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: firmware-sources
+          name: files
           path: sources/
       - run: |
           mkdir -p files

@@ -21,7 +21,10 @@ To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Stud
 
 ## Putting it on
 
-1. Connect the half by USB and press its reset button twice, through the hole in the bottom. A drive appears.
+1. Get a drive to appear:
+   - **the first time, wired:** hold the controller's `BOOT` button while you connect it by USB. Pressing reset twice only works once QMK is on it ([QMK](https://docs.qmk.fm/platformdev_rp2040#double-tap)).
+   - **the first time, wireless:** connect it by USB, then join its `RST` and `GND` pins twice, quickly, with a wire ([nice!nano](https://nicekeyboards.com/docs/nice-nano/getting-started)).
+   - **later,** on a finished half: press its reset button twice, through the hole in the bottom, or its corner key on the `system` layer. On a wired keyboard that key always restarts the half that has the USB cable, so use the button for the other one.
 2. Copy the file onto it. **Wired:** the same file on both halves. **Wireless:** `tuple58_lhs.uf2` on the left one, `tuple58_rhs.uf2` on the right one.
 
 Never connect both halves of a wired keyboard to USB while the link cable is in ([why](power-and-link.md#link-between-the-halves)).
@@ -30,11 +33,11 @@ Never connect both halves of a wired keyboard to USB while the link cable is in 
 
 - **Which half it is, wired:** the [RHS jumper](half-board.md#solder-jumpers) on a pin with its pull-up on. QMK's own function leaves the pin loose, so ours replaces it.
 - **The link** runs at the 115,200 baud that the [circuit simulation](checks.md#circuit-simulation) uses.
-- **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with.
-- **The trackpad on the rhs** goes in turned by half a turn, so the firmware turns the pointer and the scrolling back. In QMK, the trackpad's reset pin is pulsed on every start: QMK's driver flips a setting that the trackpad keeps, so a second start would undo it.
+- **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one.
+- **The trackpad on the rhs** goes in turned by half a turn, so the firmware turns the pointer and the scrolling back. In QMK, the trackpad's reset pin is pulsed on every start: QMK's driver flips a setting that the trackpad keeps, so a second start would undo it. That driver also never lets go of a tap when USB is on the trackpad's own half, and scrolls by a whole step per count, about 45 per mm. Ours adds the missing release, and a step takes 2 mm.
 - **The knob** needs no such change, as clockwise stays clockwise.
 - **NFC pins** of the nRF52840 are set to ordinary use: two rows are on them.
-- **Deep sleep:** a wireless half sleeps after 15 minutes and any key wakes it.
+- **Deep sleep:** a wireless half sleeps after 15 minutes and any key wakes it. Touching the trackpad doesn't.
 
 ## How it is made
 
@@ -44,5 +47,6 @@ Each [plugin](plugins.md) says what it adds to each firmware: a few settings, li
 
 Nothing has run on a real board. To check on the first one:
 
-- the direction of the knob, and of both trackpad axes;
+- the direction of the knob, of both trackpad axes and of scrolling;
+- whether 2 mm per step is a good speed for scrolling on a wired build;
 - how much the trackpad draws on a wireless half ([risk 3](roadmap.md#risks-to-settle-first)): the [ZMK driver](https://github.com/AYM1607/zmk-driver-azoteq-iqs5xx) never puts it to sleep.

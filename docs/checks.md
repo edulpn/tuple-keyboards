@@ -58,11 +58,14 @@ What it doesn't cover: how stiff the parts are, how much a printer is off, and t
 Part of `check`: the [firmware's](firmware.md) source files are read back as text and compared with the half board's copper, found by where each switch is.
 
 - **Keys:** every key of the layout is on the row and column that its switch and diode lead to, on both halves, and none is missing.
-- **Knobs** are on their encoder's contacts, on the right half and only there.
-- **Wired:** TX and RX are on the link's pins at the simulated speed, SDA and SCL on the module's, and the pin that tells the halves apart is the jumper's, with its pull-up on.
-- **Wireless:** the NFC pins are freed, and the matrix can wake the chip.
+- **The keymap:** every key and knob does what the keyboard's `keymap.py` says, in every layer.
+- **Knobs** are on their encoder's contacts, on the half that has one and only there, and one click counts as one.
+- **Pointers,** such as the trackpad, are on their pins, come out of their reset, reach the computer, and are turned back on the rhs.
+- **Wired:** TX and RX are on the link's pins at the simulated speed, SDA and SCL on the module's, and the pin that tells the halves apart is the jumper's, with its pull-up on. The link is switched on, both ways at once.
+- **LEDs:** in the order of the data line on the board, on its pin, and never brighter than the [supply](#circuit-simulation) is made for.
+- **Wireless:** the NFC pins are freed, an unused half goes to sleep and any key wakes it, and one half talks to the computer.
 
-CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
+A [test](../tests/test_firmware.py) plants a fault of each kind, over fifty in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
 
 What it doesn't cover: how it behaves on a real controller. The [firmware page](firmware.md#not-proven-yet) lists what to try first.
 

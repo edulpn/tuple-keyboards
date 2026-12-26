@@ -125,8 +125,8 @@ def _keymap(design: Design, rgb: bool) -> str:
     if common.encoders(design):
         out += "\n#if defined(ENCODER_MAP_ENABLE)\nconst uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {\n"
         for layer in layers:
-            turns = [layer.knobs.get(side, ("___",) * 3) for side in design.halves]
-            turned = ", ".join(f"ENCODER_CCW_CW({', '.join(keycodes.qmk(name, known, rgb) for name in turn[:2])})" for turn in turns)
+            turns = [common.turns(design, layer, side) for side in design.halves]
+            turned = ", ".join(f"ENCODER_CCW_CW({', '.join(keycodes.qmk(name, known, rgb) for name in turn)})" for turn in turns)
             out += f"    [{keycodes.layer(layer.name, known)}] = {{ {turned} }},\n"
         out += "};\n#endif\n"
     return out

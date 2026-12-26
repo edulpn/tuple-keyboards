@@ -9,8 +9,8 @@ from tuple_kb.core.solids import Prism, rectangle
 TRACK = 0.25                        # mm
 W, H = 43.5, 40.5                   # mm, Azoteq's TPS43 at its largest: 43.30 x 40.30, +/- 0.2
 
-# An adapter under the trackpad, which is stuck to the cover plate with its notch at the back. Six bent wires join it to the
-# trackpad's labelled pads, so its small cable connector stays unused. RDY is GPIO 1 and NRST is GPIO 2
+# An adapter under the trackpad, which is stuck to the lid. The notch is at the back, before the module is turned for the rhs. Six
+# bent wires join it to the trackpad's labelled pads, so its small cable connector stays unused. RDY is GPIO 1 and NRST is GPIO 2
 CARRIER = Carrier(
     outline=(5.0, -16.0, 19.0, 7.0),
     parts={
@@ -65,6 +65,30 @@ gpio_set_pin_output($gpio2);
 gpio_write_pin_low($gpio2);
 wait_ms(1);
 gpio_set_pin_input_high($gpio2);
+""",
+            code="""
+// QMK's driver only ever presses buttons. When the half with the trackpad is the one on USB, nothing lets go of them again: this does,
+// before the next report.
+void housekeeping_task_kb(void) {
+    report_mouse_t report = pointing_device_get_report();
+    report.buttons = 0;
+    pointing_device_set_report(report);
+}
+
+// The driver scrolls by one notch per count of the trackpad, about 45 per mm: here it takes 2 mm.
+static int8_t notches(int16_t *counts, int8_t more) {
+    *counts += more;
+    int8_t whole = *counts / 90;
+    *counts -= whole * 90;
+    return whole;
+}
+
+report_mouse_t pointing_device_task_kb(report_mouse_t report) {
+    static int16_t across, along;
+    report.h = notches(&across, report.h);
+    report.v = notches(&along, report.v);
+    return pointing_device_task_user(report);
+}
 """,
             turned={"AZOTEQ_IQS5XX_ROTATION_180": ""},          # the pointer and the scrolling; QMK's own rotation leaves out the latter
         ),

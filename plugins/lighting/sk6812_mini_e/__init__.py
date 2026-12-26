@@ -19,8 +19,16 @@ PLUGIN = Plugin(
             "animations": {name: True for name in ("breathing", "cycle_left_right", "cycle_pinwheel", "rainbow_moving_chevron",
                                                    "solid_reactive_simple", "typing_heatmap")},
         },
-    })},
-    needs=Needs(signals=(S.LED_DATA,), key_current_ma={"5V": DARK_MA + WHITE_MA * BRIGHTNESS_CAP / 255}),
+    }, code="""
+// QMK keeps to the cap when a key changes the brightness, but not when it reads back what an earlier firmware stored.
+void keyboard_post_init_kb(void) {
+    if (rgb_matrix_config.hsv.v > RGB_MATRIX_MAXIMUM_BRIGHTNESS) {
+        rgb_matrix_config.hsv.v = RGB_MATRIX_MAXIMUM_BRIGHTNESS;
+    }
+    keyboard_post_init_user();
+}
+""")},
+    needs=Needs(signals=(S.LED_DATA,), brightness=BRIGHTNESS_CAP, key_current_ma={"5V": DARK_MA + WHITE_MA * BRIGHTNESS_CAP / 255}),
     parts={"key-leds": parts.LED, "led-buffer": parts.LED_BUFFER, "led-buffer-capacitor": parts.LED_CAPACITOR,
            "led-resistor": parts.LED_RESISTOR, "led-capacitors": parts.LED_CAPACITOR},
 )

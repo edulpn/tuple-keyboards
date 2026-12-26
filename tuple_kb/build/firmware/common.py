@@ -7,7 +7,6 @@ from string import Template
 from tuple_kb.core.firmware import Encoder, Layer
 from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design, Half
-from tuple_kb.core.signals import Signal
 
 SIDE = {"lhs": "LEFT", "rhs": "RIGHT"}
 GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
@@ -72,6 +71,11 @@ def encoders(design: Design) -> dict[str, Encoder]:
     return {side: plugin.encoder for side, half in design.halves.items() for plugin in half.plugins if plugin.encoder}
 
 
+def turns(design: Design, layer: Layer, side: str) -> tuple[str, str]:
+    """What that half's knob does in the layer, turned left and turned right."""
+    return layer.knobs.get(side, ("___", "___", "___"))[:2]
+
+
 def filled(value, words: Mapping[str, str]):
     """Text, or data with text in it, with every `$signal` replaced by its pin."""
     if isinstance(value, str):
@@ -94,4 +98,4 @@ def is_module(plugin: Plugin, half: Half) -> bool:
     return plugin.id in {module.id for module in half.modules.values()}
 
 
-__all__ = ["GAP", "SIDE", "Position", "Signal", "encoders", "filled", "is_module", "lines", "names", "pins", "positions", "words"]
+__all__ = ["GAP", "SIDE", "Position", "encoders", "filled", "is_module", "lines", "names", "pins", "positions", "turns", "words"]
