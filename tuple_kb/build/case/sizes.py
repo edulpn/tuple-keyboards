@@ -27,7 +27,7 @@ LID_FRONT = 0.3                         # how much further than the bay it goes 
 LID_TAB, LID_HEAD, LID_SCREW = 3.2, 2.0, 1.15       # radii: the lid round a screw, the head, the hole
 LID_NOTCH, LID_NECK = 5.0, 7.0          # the frame round a tab, up to where the lid itself begins, and the tab's length
 SMALL_INSERT, SMALL_INSERT_DEEP, SMALL_BOSS = 1.6, 3.5, 2.6
-LID_INSERT_TOP, LID_INSERT_WAY = 7.4, 1.8           # its insert is set below where the tab's groove ends, down a wider hole
+LID_INSERT_TOP, LID_INSERT_WAY = 7.4, 2.0           # its insert is set below where the tab's groove ends, down a wider hole
 INSERT_LONG, SMALL_INSERT_LONG = 4.0, 3.0
 THIN = 8.0                              # a strip of the plate narrower than this would only dangle
 

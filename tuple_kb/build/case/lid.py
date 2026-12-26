@@ -16,14 +16,12 @@ def lid(design: Design, side: str) -> Solid:
     x0, y0, _, y1 = o.lid_strip(design).bounds
     off = s.LID_SLOPE + s.FIT
     rib = box(x0, y0 + off, x0 + s.RIB, y1 - off - 1)
-    foot = rib.intersection(box(x0, design.keyboard.case.lid_foot[0], x0 + s.RIB, design.keyboard.case.lid_foot[1]))
     body = [module.body for module in design.halves[side].modules.values() if module.body]
     pillar = _pressed_from_above(design)
     whole = Prism(o.inset(top, s.LID_SLOPE), under, s.TOP, top=top, within=o.lid_side(design))
     tabs = [replace(tab, z0=under, shape=_at(tab, under)) for tab in o.lid_tabs(design, s.FIT)]
     return (Solid("lid", (Step("add", (whole, *tabs)),), o.tent(design))
-            .add(Prism(rib, s.SEAM + 0.5, under + 0.5), Prism(foot, s.PAD, under + 0.5),
-                 *(Cylinder(at, s.PILLAR, s.PAD, under + 0.5) for at in pillar))
+            .add(Prism(rib, s.SEAM + 0.5, under + 0.5), *(Cylinder(at, s.PILLAR, s.PAD, under + 0.5) for at in pillar))
             .add(*(in_bay(design, side, shape) for b in body for shape in b.lid_add))
             .cut(*(in_bay(design, side, shape) for b in body for shape in b.lid_cut))
             .cut(*(Cylinder(at, s.LID_SCREW, 0, s.TOP + 1) for at in screws),

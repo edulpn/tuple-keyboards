@@ -58,7 +58,7 @@ def lid_strip(design: Design) -> Polygon:
     """The lid's top without the tabs for its screws: to just past the board's edge, with room for the frame round the tabs."""
     left = design.keyboard.case.plate_ends + s.FLOAT
     strip = edge(design).buffer(0.5 - s.BOARD_IN).intersection(box(left, lid_front(design), FAR, FAR))
-    notches = [Point(screw.at).buffer(s.LID_NOTCH) for screw in design.keyboard.case.lid_screws if not screw.corner]
+    notches = [Point(screw.at).buffer(s.LID_NOTCH) for screw in design.keyboard.case.lid_screws if screw.notch]
     return _largest(strip.difference(unary_union(notches)).buffer(-1.5).buffer(1.5, join_style="mitre"))
 
 

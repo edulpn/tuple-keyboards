@@ -11,7 +11,7 @@ From the desk up:
 - **Tub:** the floor, the walls, a ledge for the plate's foam pads, and a frame on the floor that keeps the battery in place.
 - **Plate:** the switches clip into it, and the [half board](half-board.md) hangs from it on M2 screws. Its thin edge lies between foam pads, 0.8 mm free to go up or down. It ends where the lid begins; there the board lies on three foam-topped pillars instead.
 - **Frame:** holds the plate down from above. Seven M3 screws come up through the tub.
-- **Lid:** covers the [bay](modules.md#bays) and the controller, and carries the module. Four M2 screws from above, so a module can be changed without opening the rest. Its edge along the keys stands on the board with a strip of foam, so that tapping on it doesn't bend it.
+- **Lid:** covers the [bay](modules.md#bays) and the controller, and carries the module. M2 screws from above, five on Tuple58, so a module can be changed without opening the rest. It lies on the frame on three sides, and a rib underneath stiffens its free edge along the keys.
 
 ## Tent and battery
 
@@ -50,7 +50,7 @@ For one half:
 | where | screw | insert |
 |---|---|---|
 | tub to frame | 7 × M3 × 12, countersunk | M3, 5 mm wide, 4 mm long |
-| lid to frame | 4 × M2 × 6, countersunk | M2, 3 mm long, pushed in until its top is 3.6 mm below the frame's |
+| lid to frame | M2 × 6, countersunk, as many as the keyboard has | M2, 3 mm long, pushed in until its top is 3.6 mm below the frame's |
 | board to plate | M2 × 5 with a flat underside (pan head), as many as the keyboard has | M2, 3 mm long |
 
 A module that is screwed to its lid adds its own. Under the tub go stick-on rubber feet.

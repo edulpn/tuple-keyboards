@@ -48,8 +48,8 @@ For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m. Cable
 
 - **No supports.** Four walls, or enough that the screw posts are solid.
 - **ASA, ABS or PETG.** PLA softens in a hot car, and heat-set inserts hold less well in it.
-- **Not tried yet:** no part has been printed. Print a lid first, as it is the smallest and shows whether inserts and screws fit.
+- **Not tried yet:** no part has been printed. Start with the left half's lid and frame: between them they have every kind of insert and screw, and the one has to lie in the other.
 
 ## Hardware
 
-Metric screws and heat-set inserts, foam tape and rubber feet. The parts page has the sizes. For the inserts, the holes are 4.6 mm wide for M3 and 3.2 mm for M2.
+Metric screws and heat-set inserts, foam tape and rubber feet. The parts page has the sizes. For the inserts, the holes are 4.6 mm wide for M3 and 3.2 mm for M2, and the insert has to be about 0.4 mm wider than its hole to grip.

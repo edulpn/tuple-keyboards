@@ -65,7 +65,7 @@ class LidScrew:
     """M2, from above into the frame, through a tab of the lid."""
     at: tuple[float, float]
     lid: float                              # degrees: where the lid is, seen from the screw
-    corner: bool = False                    # in a corner, the frame is close on enough sides; elsewhere the lid makes room for it
+    notch: bool = True                      # the lid leaves room for the frame round it, unless enough of the frame is there already
 
 
 @dataclass(frozen=True)
@@ -73,7 +73,6 @@ class Case:
     tent: float                             # degrees it raises the inner side by
     plate_ends: float                       # x: the board goes on to the inner side without the plate, under the lid
     lid_screws: tuple[LidScrew, ...]
-    lid_foot: tuple[float, float]           # y: where the lid's edge along the keys stands on the board, on foam
     pillars: tuple[tuple[float, float], ...]        # with a foam pad on top, under the part of the board without the plate
     battery: tuple[float, float]            # the middle of its place on the floor
 

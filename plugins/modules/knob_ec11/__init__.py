@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from tuple_kb.core import parts
 from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
@@ -63,5 +65,5 @@ PLUGIN = Plugin(
     items=(parts.MODULE_CABLE, parts.Item("thin stranded wire for the push button, 80 mm", 2),
            parts.Item("knob for a 6 mm shaft, 18 mm wide at most"),
            parts.Item("M2 × 5 pan head screw", len(CARRIER.screws)),
-           parts.Item("M2 heat-set insert, 3.2 mm wide, 3 mm long", len(CARRIER.screws))),
+           replace(parts.M2_INSERT, count=len(CARRIER.screws))),
 )

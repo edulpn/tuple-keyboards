@@ -68,3 +68,4 @@ BUTTON_HEADER = Part("header-2", "holes for the push button's two wires", "heade
 ENCODER = Part("ec11e", "rotary encoder with a push button (Alps EC11E)", "ec11-switch", 6.5, "EC11E15244G1", "C370970")
 TPS43 = Part("tps43", "trackpad, Azoteq TPS43", "tps43-pads", 2.0, "TPS43-201A-S", "C7073363")
 MODULE_CABLE = Item("flat cable, 12 contacts, 0.5 mm apart, on the same side at both ends (type A), 60 mm", lcsc="C18212923")
+M2_INSERT = Item("M2 heat-set insert, 3.6 mm wide, 3 mm long")       # for a 3.2 mm hole
