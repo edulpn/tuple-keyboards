@@ -1,0 +1,68 @@
+# Case
+
+[Home](../README.md) › Docs › [Platform design](design.md) › Case
+
+Each half has its own case of four printed parts, tilted by an angle that each keyboard sets. The plate with the switches floats on foam, like in [Compose's gasket case](https://github.com/edulpn/compose-keyboards/blob/main/docs/gasket-case.md), without its bridge.
+
+![one half taken apart](../keyboards/tuple58/images/case-apart.png)
+
+From the desk up:
+
+- **Tub:** the floor, the walls, a ledge for the plate's foam pads, and a frame on the floor that keeps the battery in place.
+- **Plate:** the switches clip into it, and the [half board](half-board.md) hangs from it on M2 screws. Its thin edge lies between foam pads, 0.8 mm free to go up or down. It ends where the lid begins; there the board lies on three foam-topped pillars instead.
+- **Frame:** holds the plate down from above. Seven M3 screws come up through the tub.
+- **Lid:** covers the [bay](modules.md#bays) and the controller, and carries the module. Four M2 screws from above, so a module can be changed without opening the rest.
+
+## Tent and battery
+
+The inner side of each half is raised, by 6° on [Tuple58](../keyboards/tuple58/README.md#the-case). The space this makes under the bay takes the 500 mAh battery (up to 5.5 × 30 × 35 mm) and its plug, so the outer edge stays as low as a case without a battery.
+
+At 0° the same battery needs a case 3 mm deeper all over; the code doesn't deepen it by itself yet, and the [check](checks.md#the-case) fails instead.
+
+## Openings
+
+| opening | where | size |
+|---|---|---|
+| controller's USB port | back | lets the plug's body in: up to 12.35 × 6.5 mm, [the most USB-IF allows](https://www.usb.org/sites/default/files/USB_Type-C_Compliance_Document_rev_1_2.pdf) (table B-1), with 0.5 mm all round |
+| [link jack](power-and-link.md#link-between-the-halves) | inner side | the same |
+| battery switch | back | widens outwards, for a fingernail |
+| reset button | bottom | a 2.4 mm hole with a tube that guides a paper clip |
+
+They are the same on every build, and a wireless one leaves the link's open. They are also the same on both halves: a supported controller has its [USB port sunk into the board](controllers.md#how-it-sits-on-the-board), so turning it over hardly moves the port.
+
+Every opening crosses the line where tub and frame meet, so neither part has a roof over it to print.
+
+## Printing
+
+| part | lies on | supports |
+|---|---|---|
+| tub | its floor | none |
+| plate, frame, lid | their upper face | none |
+
+`python3 -m tuple_kb print` writes them the way they lie, as STL and STEP. The rhs's parts are mirror images of the lhs's, except that each lid is made for the module on its side.
+
+## Screws and inserts
+
+For one half, all countersunk:
+
+| where | screw | insert |
+|---|---|---|
+| tub to frame | 7 × M3 × 12 | M3, 5 mm wide, 4 mm long |
+| lid to frame | 4 × M2 × 6 | M2, 3 mm long |
+| board to plate | M2 × 5, as many as the keyboard has | M2, 3 mm long |
+
+A module that is screwed to its lid adds its own. Under the tub go stick-on rubber feet.
+
+## Heights
+
+What decides the case's height, from the half board's top. The parts' heights are in [`parts.py`](../tuple_kb/core/parts.py), the case's own sizes in [`sizes.py`](../tuple_kb/build/case/sizes.py).
+
+| | mm | from |
+|---|---|---|
+| lid, top and underside | 11, 9 | |
+| controller on a 2.5 mm pin header | 5.7 | [nice!nano](https://nicekeyboards.com/docs/nice-nano/): 3.2 mm thick, port included. [Others](https://github.com/bgkendall/keyboard_mcu_list) with a sunk port are the same |
+| link jack, and the middle of its opening | 3.46, 1.88 | [GCT's drawing](https://gct.co/files/drawings/usb4085.pdf) |
+| battery switch, and the middle of its lever | 3.5, 2.5 | [C&K's data sheet](https://www.littelfuse.com/assetdocs/littelfuse-ck-slide-js-series-datasheet?assetguid=aba42b08-0d2c-423b-813d-a2faa5a3bb14) |
+| battery plug in its socket, below the board | 8, and 2.5 for the wires | [JST's data sheet](https://www.jst-mfg.com/product/pdf/eng/ePH.pdf) |
+
+**Not measured on real parts yet:** where a clone's port sits in its thickness (the opening allows 0.8 mm either way), and the hotswap sockets' and the small parts' heights, which are counted generously.

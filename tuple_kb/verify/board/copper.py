@@ -9,7 +9,7 @@ from tuple_kb.core.check import Check, at_most
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Jumper
 from tuple_kb.verify.board import fit
-from tuple_kb.verify.board.as_built import UP
+from tuple_kb.verify.board.as_built import DOWN, UP
 from tuple_kb.verify.board.resistance import Contact, contacts, ohms, sheet
 from tuple_kb.verify.board.rules import by_kicad
 
@@ -31,7 +31,7 @@ def meets(board: Board, ref: str, pad: str, side: str) -> list[Contact]:
     """A part's pads of one name on the face it is soldered to, on this half."""
     part = next(p for p in board.parts if p.ref == ref)
     up = part.footprint.bodies[0][1] == "up"
-    return contacts(part, pad, UP[side] if up else UP["lhs" if side == "rhs" else "rhs"])
+    return contacts(part, pad, (UP if up else DOWN)[side])
 
 
 def to_the_link(board: Board, poured: list[Area], side: str) -> float:

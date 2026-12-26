@@ -60,6 +60,15 @@ class Build:
 
 
 @dataclass(frozen=True)
+class Case:
+    tent: float                             # degrees it raises the inner side by
+    plate_ends: float                       # x: the board goes on to the inner side without the plate, under the lid
+    lid_screws: tuple[tuple[float, float], ...]     # M2, from above into the frame
+    pillars: tuple[tuple[float, float], ...]        # with a foam pad on top, under the part of the board without the plate
+    battery: tuple[float, float]            # the middle of its place on the floor
+
+
+@dataclass(frozen=True)
 class Keyboard:
     id: str
     title: str
@@ -76,5 +85,6 @@ class Keyboard:
     texts: tuple[Text, ...]                 # what is printed on the board, beside the logo
     wires: tuple[Wire, ...]                 # the copper that isn't the keys'
     bays: Mapping[str, Bay]
+    case: Case
     builds: Mapping[str, Build]
     modules: Mapping[str, Mapping[str, str]] = field(default_factory=dict)     # side: bay: plugin

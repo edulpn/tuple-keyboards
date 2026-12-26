@@ -1,7 +1,7 @@
 """Tuple58: the Lily58 key layout (by kata0510, MIT; see NOTICE.md) with a module bay on each half."""
 from keyboards.tuple58.wires import WIRES
 from tuple_kb.core.board import Text
-from tuple_kb.core.keyboard import Bay, Box, Build, Exit, Key, Keyboard, Place
+from tuple_kb.core.keyboard import Bay, Box, Build, Case, Exit, Key, Keyboard, Place
 
 STAGGER = (0.0, 0.0, 0.25, 0.375, 0.25, 0.125)          # pinky, pinky, ring, middle, index, inner
 
@@ -56,9 +56,9 @@ EXITS = {
     "col4": Exit("B3", 129.3), "col5": Exit("B4", 131.84, 105.9, -52.4),
 }
 
-# M2 screws into the plate, outside the bay, whose opening goes through the plate. The outer columns have no room for one
+# M2 screws into the plate, which ends at the bay. The outer columns have no room for one
 # between their keys: there the board hangs on its switches
-SCREWS = ((35.0, -65.0), (59.5, -64.5), (97.5, -70.0), (100.5, 21.5), (146.5, 3.0))
+SCREWS = ((35.0, -65.0), (59.5, -64.5), (97.5, -70.0), (100.5, 21.5))
 
 
 def _both(text: str, x: float, y: float, size: float = 1.0, turn: float = 0.0) -> tuple[Text, Text]:
@@ -74,9 +74,10 @@ TEXTS = (
     *_both("680p", 143.4, 19.9), *_both("470", 143.4, 16.25), *_both("470", 143.4, 12.3), *_both("680p", 143.1, 8.45),
     *_both("FUSE", 148.6, 25.7), *_both("330", 111.4, 0.1), *_both("100n", 105.1, 4.0, turn=90),
     *_both("RESET", 147.4, -8.7), *_both("BUTTON", 109.4, -46.0), *_both("BATTERY", 112.4, 20.8),
-    # above the holes for the socket on the face that is up, where the socket doesn't cover them
+    # above the holes for a socket on that face, where the socket doesn't cover them
     Text("+", (110.4, 19.1), "F", 1.2), Text("-", (112.4, 19.1), "F", 1.2),
     Text("+", (114.4, 19.1), "B", 1.2), Text("-", (112.4, 19.1), "B", 1.2),
+    *_both("ON", 106.2, 24.0),                  # where the battery switch's lever points to
 )
 
 
@@ -101,6 +102,13 @@ KEYBOARD = Keyboard(
     screws=SCREWS,
     texts=TEXTS,
     wires=WIRES,
+    case=Case(
+        tent=6.0,
+        plate_ends=104.8,
+        lid_screws=((118.6, 28.6), (153.0, 27.0), (154.2, -3.0), (153.0, -53.4)),
+        pillars=((107.0, -20.0), (147.0, -46.0), (146.5, 3.0)),
+        battery=(127.0, -31.2),
+    ),
     bays={"inner": Bay(BAY, button=(4, 1))},
     builds={
         "wired": Build(controller="rp2040-ce", link="usb-c"),

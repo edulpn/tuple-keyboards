@@ -10,6 +10,7 @@ What Tuple has to do, and where each part of the design is described. **Status: 
 | [Half board](half-board.md) | one reversible board, the key matrix, RGB, the solder jumpers |
 | [Power and link](power-and-link.md) | 5 V, the cable or Bluetooth between the halves, the battery |
 | [Modules](modules.md) | the connector, the bays, the knob and the trackpad |
+| [Case](case.md) | the four printed parts, the tent, the openings, printing, screws |
 | [Code](code.md) | layers, the design model, plugins, the resolver |
 | [Checks](checks.md) | what has to pass, and how each check is itself checked |
 | [Roadmap](roadmap.md) | the risks to settle first, and the phases |
@@ -35,9 +36,7 @@ What Tuple has to do, and where each part of the design is described. **Status: 
 
 ## Case
 
-Each half has a tub, a plate floating on foam pads and a frame, like [Compose's gasket case](https://github.com/edulpn/compose-keyboards/blob/main/docs/gasket-case.md) without its bridge. M3 screws and heat-set inserts, M2 for board to plate. Every part prints without supports. Tenting is a plugin that attaches under the tub.
-
-It also has to find room for a 500 mAh battery, its switch, the link jack and the reset button. The sizes on [Tuple58's page](../keyboards/tuple58/README.md#the-bay) were drawn without them. The case gets its own page in [phase 5](roadmap.md#phases).
+Each half has a tub, a plate floating on foam pads, a frame and a lid over the bay. M3 screws and heat-set inserts, M2 for the board and the lid. Every part prints without supports. The inner side is raised, and the battery lies in the space under it. It is described on [its own page](case.md).
 
 ## What Compose taught
 

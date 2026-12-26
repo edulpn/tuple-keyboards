@@ -2,11 +2,11 @@
 
 [Home](../../README.md) › Keyboards › Tuple58
 
-58 keys in the Lily58 layout (29 per half), a knob on the `lhs` and a trackpad on the `rhs`, MX hotswap switches and a gasket-mount case. **Status: being designed.** The half board is laid out and passes its checks. Nothing has been ordered or built yet.
+58 keys in the Lily58 layout (29 per half), a knob on the `lhs` and a trackpad on the `rhs`, MX hotswap switches and a gasket-mount case. **Status: being designed.** The half board and the case are designed and pass their checks. Nothing has been ordered or built yet.
 
-![Tuple58 from the front, a knob on the left half and a trackpad on the right one](images/sketch.png)
+![Tuple58 on the desk, a knob on the left half and a trackpad on the right one](images/case.png)
 
-*A sketch to judge size and position. The key positions, the controller and the bay are to scale; the case's shape is not designed yet.*
+*Drawn from the CAD model. The keycaps and the knob are simplified.*
 
 ## Builds
 
@@ -29,7 +29,7 @@ All three use the same [half board](../../docs/half-board.md). It uses all 30 po
 The keys, their copper and the parts around the controller are described in [Half board](../../docs/half-board.md). What is Tuple58's own is in this folder: the places in [`__init__.py`](__init__.py) and the copper around the controller in [`wires.py`](wires.py).
 
 - **The inner thumb key** sits apart from the others, beside the bay, so it takes the free matrix position in the first column.
-- **Five M2 screws** hold the board to the plate. None fits between the outer two columns, where the board hangs on its switches.
+- **Four M2 screws** hold the board to the plate. None fits between the outer two columns, where the board hangs on its switches.
 
 ## The bay
 
@@ -42,11 +42,24 @@ The controller and the bay both belong on the inner side, and in one line they n
 | **A:** controller behind the bay (chosen) | 182 × 150 mm | 63 mm |
 | **B:** controller beside the bay | 203 × 142 mm | 61 mm |
 
-Tuple58 uses A: 21 mm narrower for 8 mm more depth, with the bay about as close to the thumb. These sizes don't include the battery, its switch, the link jack or the reset button yet. The controller doesn't go under the trackpad, whose ground plane would cover the nRF52840's antenna.
+Tuple58 uses A: 21 mm narrower for 8 mm more depth, with the bay about as close to the thumb. The case as designed is 183 × 148 mm, with the battery and all openings. The controller doesn't go under the trackpad, whose ground plane would cover the nRF52840's antenna.
 
 ![both layouts from above](images/bay-top.png)
 
 ![both layouts from the front, A above and B below](images/bay-perspective.png)
+
+## The case
+
+The [case](../../docs/case.md) tilts each half by 6°.
+
+![both halves from the front](images/case-front.png)
+
+![both halves from the back, with the battery switch and the controller's USB port](images/case-back.png)
+
+| | mm |
+|---|---|
+| each half, width × depth | 183 × 148 |
+| height without keycaps, outer and inner side | 18.5 and 37 |
 
 ## Credits
 
