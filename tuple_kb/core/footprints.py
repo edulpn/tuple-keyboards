@@ -150,7 +150,8 @@ VIK_MODULE = Footprint(
 )
 # the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice
 VIK_MODULE_ABOVE = Footprint(
-    "vik-module-above", tuple(replace(pad, at=(-pad.at[0], pad.at[1]), faces="F") for pad in VIK_MODULE.pads), bodies=((VIK_MODULE.bodies[0][0], "up"),))
+    "vik-module-above", tuple(replace(pad, at=(-pad.at[0], pad.at[1]), faces="F") for pad in VIK_MODULE.pads),
+    bodies=((VIK_MODULE.bodies[0][0], "up"),))
 PMW3610 = Footprint(                                # PMW3610DM-SUDU with its lens, from the side it looks to, about its optical middle
     "pmw3610-below",
     tuple(Pad(name, (x, y + 1.78 * i), (1.1, 1.1), drill=(0.7, 0.7), round=True) for x, y, names in (

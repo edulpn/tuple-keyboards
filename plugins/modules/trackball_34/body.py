@@ -18,6 +18,7 @@ from tuple_kb.core.solids import XYZ, Bar, Cylinder, Prism, Step, Turned, rectan
 BALL = 17.0                             # mm, its radius
 MIDDLE = 3.0                            # how far the ball's middle is above the lid's top: 20 of its 34 mm show
 AT = (BALL_X, 0.0, MIDDLE)
+UPSIDE_DOWN = (0.0, 0.0, -1.0)            # how the lid is printed too
 LID_TOP, LID_UNDER = -MIDDLE, -MIDDLE - 2.0
 
 # the cup
@@ -72,7 +73,8 @@ _CAVITY = (_circle(BALL + GAP)
            .union(_mirrored(_touches, (0, -(BALL + CONE_GAP) / sin(radians(CONE)))))
            .union(_mirrored((HOLE, 0), (HOLE, _hole_end), (HOLE - 6.4, _hole_end - 6.4))))
 _CUP = _half(_CAVITY.buffer(WALL, join_style="mitre"), SEAT, LID_UNDER + 1)
-_HOLLOW = _half(_CAVITY.union(_mirrored((HOLE + BEVEL + 1, LID_TOP + 1), (HOLE, LID_TOP - BEVEL), (0, LID_TOP - BEVEL))), SEAT - 1, LID_TOP + 1)
+_BEVELLED = _mirrored((HOLE + BEVEL + 1, LID_TOP + 1), (HOLE, LID_TOP - BEVEL), (0, LID_TOP - BEVEL))
+_HOLLOW = _half(_CAVITY.union(_BEVELLED), SEAT - 1, LID_TOP + 1)
 _GROOVE = Polygon([(HOLE - 0.5, LID_TOP - 1), (HOLE, LID_TOP - 1), (GROOVE, LID_TOP - 2), (GROOVE, _hole_end + 1.2),
                    (HOLE - 0.5, _hole_end - 0.3)])
 _NOTCH = box(HOLE - 0.7, _hole_end + 1.0, GROOVE + 0.1, LID_TOP + 1)    # no face in line with the groove's: CAD trips over that
@@ -94,7 +96,6 @@ def _bearing(top: float, hole: float, deep: float) -> Print:
     away = _towards(THIRDS[0])
     return Print((Step("add", (_bar(BEARING, top, FOOT),)), Step("cut", (Turned(box(0, top - 1, hole, top + deep), AT, away),))),
                  up=tuple(-v for v in away), count=len(THIRDS))
-
 
 
 _RING = _half(_mirrored((HOLE + 0.9, LID_TOP + 0.1), (HOLE + 0.9, 0), (HOLE + 0.2, RING_TOP)), LID_TOP, RING_TOP).difference(
@@ -124,9 +125,10 @@ BODY = Body(
     prints={
         "bearing": _bearing(_DISH_TOP, DISH, 0.4),
         "bearing-for-2mm-ball": _bearing(BALL + 0.6, BEAD + 0.05, 2 * BEAD - 0.6),
-        "carrying-ring": Print((Step("add", (*_round(_RING), *_round(_TABS, *(turn + TURN for turn in NOTCHES), wide=TAB))),), (0.0, 0.0, -1.0)),
+        "carrying-ring": Print((Step("add", (*_round(_RING), *_round(_TABS, *(turn + TURN for turn in NOTCHES), wide=TAB))),), UPSIDE_DOWN),
         # the cup by itself, to try the ball before anything else is made
-        "cup-to-try": Print((Step("add", (Cylinder((BALL_X, 0.0), GROOVE + 3, -2.0, 0.0), *_CUP_ADDED)), Step("cut", _CUP_CUT)), (0.0, 0.0, -1.0)),
+        "cup-to-try": Print((Step("add", (Cylinder((BALL_X, 0.0), GROOVE + 3, -2.0, 0.0), *_CUP_ADDED)), Step("cut", _CUP_CUT)),
+                            UPSIDE_DOWN),
     },
     seen=(Turned(_half(_circle(BALL), LID_TOP, BALL), AT),),
 )

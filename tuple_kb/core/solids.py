@@ -4,6 +4,7 @@ In mm, in the frame of the half: x and y as on the half board, z up from the boa
 stands on the desk at an angle to that frame, so a shape can also be given `on_desk`: z up from the desk.
 """
 from dataclasses import dataclass
+
 from shapely.geometry import Point, Polygon, box
 
 XY = tuple[float, float]

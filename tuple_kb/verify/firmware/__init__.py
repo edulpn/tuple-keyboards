@@ -30,6 +30,8 @@ def compare(design: Design, files: Mapping[str, str]) -> Iterator[Check]:
     yield _none("every key and knob does what the keymap says", _keymap(design, said), f"{len(said.layers)} layers")
     yield _none("each knob is on its encoder's contacts", _knobs(design, said, joins), f"{len(said.knobs)} on this keyboard")
     yield _none("each pointer is on its pins and heard", _pointers(design, said, joins), f"{len(said.pointers)} on this keyboard")
+    yield _none("SPI is on the module's lines", _spi(design, said, joins),
+                " and ".join(f"up to {spi.hz / 1e3:.0f} kHz" for spi in said.spi.values()) or "not used")
     yield _none("what the parts need is switched on", settings.missing(design, files), "every setting is there")
     if design.firmware == "qmk":
         yield _none("the halves can talk", _link(said, joins), f"TX, RX and {values.LINK_BAUD} baud")
@@ -77,7 +79,7 @@ def _keys(said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
 
 
 def _keymap(design: Design, said: read.Said) -> Iterator[str]:
-    layers = design.keyboard.layers
+    layers = common.layers(design)
     known = [layer.name for layer in layers]
     sides = list(design.halves if design.firmware == "qmk" else common.encoders(design))       # QMK's halves always have a knob
 
@@ -140,6 +142,21 @@ def _i2c(design: Design, said: read.Said, joins: Mapping[str, Copper]) -> Iterat
         nets = tuple(joins[side].nets.get(pin, "nothing") for pin in said.i2c)
         if any(module.needs.i2c for module in half.modules.values()) and nets != (Signal.SDA, Signal.SCL):
             yield f"{side}: {' and '.join(said.i2c)} are on {' and '.join(nets)}"
+
+
+def _spi(design: Design, said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
+    wanted = (Signal.SCLK, Signal.MOSI, Signal.MISO, Signal.MODULE_CS)
+    for side, half in design.halves.items():
+        if not any(set(wanted) <= set(module.needs.signals) for module in half.modules.values()):
+            continue
+        if side not in said.spi:
+            yield f"{side}: not set up"
+            continue
+        nets = tuple(joins[side].nets.get(pin, "nothing") for pin in said.spi[side].pins)
+        if nets != wanted:
+            yield f"{side}: its lines are on {', '.join(nets)}"
+        if said.spi[side].hz > values.ONE_LINE_HZ:
+            yield f"{side}: up to {said.spi[side].hz / 1e3:.0f} kHz, simulated at {values.ONE_LINE_HZ / 1e3:.0f}"
 
 
 def _hand(design: Design, said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:

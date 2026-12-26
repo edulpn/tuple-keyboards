@@ -1,6 +1,6 @@
 """The trackball's sensor board, which hangs under the cup in the half board's opening."""
 from tuple_kb.core import parts
-from tuple_kb.core.board import XY, Text, Wire
+from tuple_kb.core.board import XY, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.signals import Signal as S
 
@@ -65,7 +65,8 @@ CARRIER = Carrier(
         _wire("3V3", SUPPLY, "B", (-10.4, -2.75), (-11.0, -3.35), (-11.0, -7.0), (-10.4, -7.6), (5.4, -7.6), "F", (4.6, -7.6)),
         _wire("3V3", SUPPLY, "F", (5.4, -7.6), (6.0, -7.6), (7.95, -5.65), (7.95, -5.4)),
         # the laser's supply, from the sensor's switch on the right round the front of its cutout
-        _wire("+VCSEL", SUPPLY, "B", (5.35, 8.39), (6.35, 7.39), (6.35, -5.95), (5.65, -6.65), (-4.65, -6.65), (-5.35, -5.95), (-5.35, -3.18)),
+        _wire("+VCSEL", SUPPLY, "B", (5.35, 8.39), (6.35, 7.39), (6.35, -5.95), (5.65, -6.65), (-4.65, -6.65), (-5.35, -5.95),
+              (-5.35, -3.18)),
         _wire("+VCSEL", SUPPLY, "F", (-5.35, -3.18), (-5.35, -6.25), (-4.6, -7.0)),
         _wire("-VCSEL", SUPPLY, "F", (5.35, -0.51), (5.35, -2.29)),
         # the charge pump and 1.8 V

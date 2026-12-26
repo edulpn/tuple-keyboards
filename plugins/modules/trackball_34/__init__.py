@@ -2,8 +2,8 @@ from dataclasses import replace
 
 from plugins.modules.trackball_34.board import CARRIER
 from plugins.modules.trackball_34.body import BODY
+from plugins.modules.trackball_34.firmware import QMK, ZMK
 from tuple_kb.core import parts
-from tuple_kb.core.firmware import Qmk, Zmk
 from tuple_kb.core.plugin import Kind, Needs, Plugin
 from tuple_kb.core.signals import Signal as S
 
@@ -11,7 +11,7 @@ PLUGIN = Plugin(
     id="trackball-34",
     kind=Kind.MODULE,
     title="34 mm trackball",
-    firmware={"qmk": Qmk(), "zmk": Zmk()},
+    firmware={"qmk": QMK, "zmk": ZMK},
     needs=Needs(signals=(S.SCLK, S.MOSI, S.MISO, S.MODULE_CS, S.GPIO1, S.GPIO2), fast=(S.SCLK, S.MOSI, S.MISO),
                 current_ma={"3V3": 5.0}),                       # an allowance: the sensor draws 0.6 mA while the ball moves
     parts={"module-connector": parts.VIK_CONNECTOR},

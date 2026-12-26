@@ -52,6 +52,11 @@ def moved(body: cq.Shape, x: float = 0.0, y: float = 0.0, z: float = 0.0) -> cq.
     return body.translate(cq.Vector(x, y, z))
 
 
+def behind(body: cq.Shape, y: float, x0: float, x1: float) -> cq.Shape:
+    """What is left when all in front of `y` is cut away, and all beside x0 and x1."""
+    return body.copy().intersect(cq.Workplane().box(x1 - x0, 500, 500, centered=(False, False, True)).translate((x0, y, 0)).val())
+
+
 def upside_down(body: cq.Shape) -> cq.Shape:
     return body.rotate(cq.Vector(0, 0, 0), cq.Vector(1, 0, 0), 180)
 
