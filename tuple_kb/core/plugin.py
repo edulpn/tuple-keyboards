@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from tuple_kb.core.carrier import Carrier
+from tuple_kb.core.firmware import Encoder, Fragment
 from tuple_kb.core.parts import Part
 from tuple_kb.core.signals import Signal
 from tuple_kb.core.solids import Cylinder, Shape
@@ -63,10 +64,11 @@ class Plugin:
     id: str
     kind: Kind
     title: str
-    firmware: frozenset[str]                                            # "qmk", "zmk": what it works with
+    firmware: Mapping[str, Fragment]                                    # "qmk", "zmk": what it works with, and what it adds there
     needs: Needs = Needs()
     provides: Provides = Provides()
     parts: Mapping[str, Part] = field(default_factory=dict)             # place on the half board: the part there
     outline: tuple[tuple[float, float], ...] = ()                       # a module's shape in mm, about its centre
     carrier: Carrier | None = None                                      # a module's own board
     body: Body | None = None                                            # a module's shapes in the case
+    encoder: Encoder | None = None                                      # a module's knob

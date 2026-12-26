@@ -34,3 +34,89 @@ jobs:
         with:
           name: half-boards
           path: out/
+
+  # the firmware's source files, then QMK's and ZMK's own tools on them
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      qmk: ${{ steps.pins.outputs.qmk }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: tuple
+          cache-from: type=gha
+      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware
+      - id: pins
+        run: echo "qmk=$(sed -n 's/^REVISION = "\([^"]*\)".*/\1/p' tuple_kb/build/firmware/qmk.py)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware-sources
+          path: out/
+
+  qmk:
+    needs: firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: ghcr.io/qmk/qmk_cli:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: qmk/qmk_firmware
+          ref: ${{ needs.firmware.outputs.qmk }}
+          submodules: recursive
+      - uses: actions/download-artifact@v7
+        with:
+          name: firmware-sources
+          path: sources/
+      - run: |
+          git config --global --add safe.directory '*'
+          cp -r sources/*/*/firmware/keyboards/. keyboards/
+          mkdir -p files
+          for board in sources/*/*/firmware/keyboards/*/*/; do
+            name=${board#sources/*/*/firmware/keyboards/}; name=${name%/}
+            qmk lint --strict -kb "$name" -km default
+            qmk compile -kb "$name" -km default
+          done
+          mv ./*.uf2 files/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware-wired
+          path: files/
+
+  zmk:
+    needs: firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: zmkfirmware/zmk-build-arm:stable
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: firmware-sources
+          path: sources/
+      - run: |
+          mkdir -p files
+          for module in "$PWD"/sources/*/*/firmware; do
+            [ -d "$module/zephyr" ] || continue
+            work=$(mktemp -d); cp -r "$module/config" "$work/config"; cd "$work"
+            west init -l config
+            west update --fetch-opt=--filter=tree:0
+            west zephyr-export
+            for half in "$module"/boards/shields/*/*.overlay; do
+              shield=$(basename "$half" .overlay)
+              set --
+              case $shield in *_lhs) set -- -DSNIPPET=studio-rpc-usb-uart -DCONFIG_ZMK_STUDIO=y;; esac
+              west build -s zmk/app -d "build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$work/config" \
+                -DZMK_EXTRA_MODULES="$module" "$@"
+              cp "build/$shield/zephyr/zmk.uf2" "$OLDPWD/files/$shield.uf2"
+            done
+            cd "$OLDPWD"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware-wireless
+          path: files/

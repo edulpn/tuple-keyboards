@@ -1,4 +1,5 @@
 """Tuple58: the Lily58 key layout (by kata0510, MIT; see NOTICE.md) with a module bay on each half."""
+from keyboards.tuple58.keymap import LAYERS
 from keyboards.tuple58.wires import WIRES
 from tuple_kb.core.board import Text
 from tuple_kb.core.keyboard import Bay, Box, Build, Case, Exit, Key, Keyboard, LidScrew, Place
@@ -117,5 +118,6 @@ KEYBOARD = Keyboard(
         "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e"),
         "wireless": Build(controller="nice-nano", link="ble", power="lipo-500"),
     },
+    layers=LAYERS,
     modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}},
 )

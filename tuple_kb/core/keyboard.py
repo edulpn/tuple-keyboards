@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from tuple_kb.core.board import Text, Wire
+from tuple_kb.core.firmware import Layer
 
 SIDES = ("lhs", "rhs")
 
@@ -96,4 +97,5 @@ class Keyboard:
     bays: Mapping[str, Bay]
     case: Case
     builds: Mapping[str, Build]
+    layers: tuple[Layer, ...]               # the default keymap, from the one that is always on
     modules: Mapping[str, Mapping[str, str]] = field(default_factory=dict)     # side: bay: plugin

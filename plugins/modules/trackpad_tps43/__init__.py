@@ -1,6 +1,7 @@
 from tuple_kb.core import parts
 from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
+from tuple_kb.core.firmware import Qmk, Zmk
 from tuple_kb.core.plugin import Body, Kind, Needs, Plugin
 from tuple_kb.core.signals import Signal as S
 from tuple_kb.core.solids import Prism, rectangle
@@ -52,7 +53,50 @@ PLUGIN = Plugin(
     id="trackpad-tps43",
     kind=Kind.MODULE,
     title="Azoteq TPS43 trackpad",
-    firmware=frozenset({"qmk", "zmk"}),
+    firmware={
+        "qmk": Qmk(
+            rules={"POINTING_DEVICE_ENABLE": "yes", "POINTING_DEVICE_DRIVER": "azoteq_iqs5xx"},
+            defines={"SPLIT_POINTING_ENABLE": "", "POINTING_DEVICE_$SIDE": "", "AZOTEQ_IQS5XX_TPS43": ""},
+            # QMK's driver doesn't know the reset pin, which the RP2040 pulls low when it starts. And the turn is a setting in the
+            # trackpad that the driver flips: without a reset, every restart of the half would flip it back
+            setup="""
+gpio_set_pin_output($gpio2);
+gpio_write_pin_low($gpio2);
+wait_ms(1);
+gpio_set_pin_input_high($gpio2);
+""",
+            turned={"AZOTEQ_IQS5XX_ROTATION_180": ""},          # the pointer and the scrolling; QMK's own rotation leaves out the latter
+        ),
+        "zmk": Zmk(
+            {"CONFIG_ZMK_POINTING": "y", "CONFIG_ZMK_POINTING_SMOOTH_SCROLLING": "y", "CONFIG_I2C": "y"},
+            half="""
+&pro_micro_i2c {
+    status = "okay";
+    clock-frequency = <I2C_BITRATE_FAST>;
+
+    trackpad: trackpad@74 {
+        compatible = "azoteq,iqs5xx";
+        reg = <0x74>;
+        rdy-gpios = <$gpio1 GPIO_ACTIVE_HIGH>;
+        reset-gpios = <$gpio2 GPIO_ACTIVE_LOW>;
+        one-finger-tap;
+        two-finger-tap;
+        press-and-hold;
+        scroll;
+    };
+};
+""",
+            turned="""
+&trackpad {
+    flip-x;
+    flip-y;
+};
+""",
+            includes=("zephyr/dt-bindings/i2c/i2c.h",),
+            pointer="trackpad",
+            source=("AYM1607", "zmk-driver-azoteq-iqs5xx", "27321f0232b50f0af31eb27ff97d539933467ea4"),
+        ),
+    },
     needs=Needs(signals=(S.SDA, S.SCL, S.GPIO1, S.GPIO2), current_ma={"3V3": 5.0}, i2c=(0x74,)),
     parts={"module-connector": parts.VIK_CONNECTOR},
     carrier=CARRIER,
