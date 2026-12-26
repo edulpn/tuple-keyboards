@@ -31,7 +31,8 @@ PLUGIN = Plugin(
     needs=Needs(current_ma={"3V3": 20.0}),          # an allowance, radio on
     provides=Provides(
         pins={hole: ChipPin(pin, functions(pin)) for hole, pin in PINS.items()},
-        rails_ma={"3V3": 200.0},                    # the platform's own limit. No 5V: its RAW pin is the battery
+        # the platform's own limits: together, what the battery's switch is rated for with some to spare. No 5V: RAW is the battery
+        rails_ma={"3V3": 200.0, "RAW": 50.0},
         usb_ma=500.0,
         charge_ma=100.0,                            # as delivered, without its boost jumper
         features=frozenset({"ble", "charger"}),

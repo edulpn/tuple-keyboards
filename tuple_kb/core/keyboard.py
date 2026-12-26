@@ -2,7 +2,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from tuple_kb.core.board import Drawing, Hole, Text, Wire
+from tuple_kb.core.board import Hole, Text, Wire
 from tuple_kb.core.firmware import Layer
 
 SIDES = ("lhs", "rhs")
@@ -49,7 +49,6 @@ class Exit:
 @dataclass(frozen=True)
 class Bay:
     box: Box
-    button: tuple[int, int] | None = None       # matrix position of its module's push button
     opening: Hole | None = None                 # through the half board, for modules that reach down past it
 
 
@@ -94,7 +93,6 @@ class Keyboard:
     apart: frozenset[tuple[int, int]]       # (row, column) of the keys outside the grid, which `wires` joins to it
     screws: tuple[tuple[float, float], ...] # M2, through the board into the plate
     texts: tuple[Text, ...]                 # what is printed on the board
-    drawings: tuple[Drawing, ...]           # and the logos that go with it
     wires: tuple[Wire, ...]                 # the copper that isn't the keys'
     bays: Mapping[str, Bay]
     case: Case

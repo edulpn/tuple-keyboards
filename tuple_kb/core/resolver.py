@@ -9,8 +9,10 @@ from tuple_kb.core import geometry
 from tuple_kb.core.keyboard import SIDES, Build, Keyboard
 from tuple_kb.core.parts import Part
 from tuple_kb.core.plugin import Kind, Plugin
+from tuple_kb.core.schematic import MODULE_KEY, MODULE_PORT, RAW, V5
 from tuple_kb.core.signals import JUMPERED, SHARED, SOCKET, Jumper, Signal, bus_instances, can_carry, hole_for
 
+ID_ADDRESS = 0x50        # I2C, kept free on the module port
 OVERLAP_MM2 = 0.01      # less than this is rounding, not an overlap
 
 
@@ -24,6 +26,7 @@ class Rule(StrEnum):
     RAIL_MISSING = "rail-missing"
     RAIL_OVER = "rail-over"
     USB_OVER = "usb-over"
+    PORT = "port"                       # a module that asks for what its connector doesn't carry
     BAY_FIT = "bay-fit"                 # a module larger than its bay
     PLACE_CLASH = "place-clash"         # keys, bays and controller on top of each other
     MATRIX = "matrix"                   # a position used twice or outside the matrix, or a button with none
@@ -107,13 +110,13 @@ def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> De
         halves[side] = Half(on_side, *map(MappingProxyType, (pins, rails, parts, modules, jumpers)))
         found = (*_pin_problems(on_side, controller), *_part_problems(on_side), *_address_problems(on_side),
                  *_feature_problems(on_side),
-                 *_rail_problems(on_side, controller, rails), *_bay_problems(keyboard, modules))
+                 *_rail_problems(on_side, controller, rails), *_port_problems(modules), *_bay_problems(keyboard, modules))
         problems += [Problem(p.rule, f"{side}: {p.text}") for p in found]
     usb = _usb(halves, controller, plugins[keyboard.builds[build].link])
     if usb.used_ma > usb.limit_ma:
         problems.append(Problem(Rule.USB_OVER, f"it draws {usb.used_ma:.0f} mA, USB gives {usb.limit_ma:.0f} mA"))
     problems += _place_problems(keyboard, pitch)
-    problems += _matrix_problems(keyboard, matrix, plugins)
+    problems += _matrix_problems(keyboard, matrix)
     problems += _firmware_problems(sides, controller)
     board, clashes = _board(fitted)
     problems += clashes
@@ -183,10 +186,12 @@ def _pins(plugins: tuple[Plugin, ...], controller: Plugin) -> dict[Signal, PinUs
 def _jumpers(side: str, plugins: tuple[Plugin, ...], controller: Plugin,
              pins: Mapping[Signal, PinUse]) -> dict[Jumper, bool]:
     led_kinds = {p.kind for p in plugins if Signal.LED_DATA in p.needs.signals}
+    led_hole = pins[Signal.LED_DATA].hole if Signal.LED_DATA in pins else None
     return {Jumper.FIVE_VOLTS: "5V" in controller.provides.rails_ma,
             Jumper.COL5: Signal.COL5 in pins and pins[Signal.COL5].hole == JUMPERED[Signal.COL5],
             Jumper.RHS: side == "rhs" and Signal.HAND in pins,
-            Jumper.LED_BYPASS: Kind.MODULE in led_kinds and Kind.LIGHTING not in led_kinds}
+            Jumper.LED_BYPASS: led_hole in SOCKET[Signal.LED_DATA][0] and Kind.LIGHTING not in led_kinds,
+            Jumper.LED_LINK: led_hole == JUMPERED[Signal.LED_DATA]}
 
 
 def _pin_problems(plugins: tuple[Plugin, ...], controller: Plugin) -> Iterator[Problem]:
@@ -204,6 +209,9 @@ def _pin_problems(plugins: tuple[Plugin, ...], controller: Plugin) -> Iterator[P
         if not can_carry(pins[hole].functions, function):
             yield Problem(Rule.PIN_FUNCTION, f"{', '.join(users)}: {signal} needs '{function}' on {hole}, "
                                              f"which {controller.id} doesn't have there")
+        elif signal is Signal.LED_DATA and hole not in holes and any(p.kind == Kind.LIGHTING for p in plugins):
+            yield Problem(Rule.PIN_FUNCTION, f"the keys' LEDs take their data from {' or '.join(holes)}, and {controller.id} "
+                                             "needs that for another signal")
         elif "." in function:
             buses[function.split(".")[0]][signal] = bus_instances(pins[hole].functions, function)
         for p in plugins:
@@ -244,21 +252,31 @@ def _feature_problems(plugins: tuple[Plugin, ...]) -> Iterator[Problem]:
             yield Problem(Rule.FEATURE_MISSING, f"{p.id} needs '{feature}', which nothing in this build provides")
 
 
-def _draw(plugin: Plugin, keys: int) -> dict[str, float]:
-    draw = defaultdict(float, plugin.needs.current_ma)
-    for rail, ma in plugin.needs.key_current_ma.items():
-        draw[rail] += ma * keys
+def _draw(plugin: Plugin, keys: int, rails: Mapping[str, float]) -> dict[str, float]:
+    """What the controller's RAW pin gives is 5 V on a wired build, and counts as that."""
+    draw = defaultdict(float)
+    for needs, times in ((plugin.needs.current_ma, 1), (plugin.needs.key_current_ma, keys)):
+        for rail, ma in needs.items():
+            draw[V5 if rail == RAW and V5 in rails else rail] += ma * times
     return dict(draw)
 
 
+def _port_problems(modules: Mapping[str, Plugin]) -> Iterator[Problem]:
+    for module in modules.values():
+        for net in sorted({*module.needs.current_ma, *map(str, module.needs.signals)} - {*map(str, MODULE_PORT.values())}):
+            yield Problem(Rule.PORT, f"{module.id} needs {net}, which the module port doesn't carry")
+        if ID_ADDRESS in module.needs.i2c:
+            yield Problem(Rule.PORT, f"{module.id} is at I2C address {ID_ADDRESS:#04x}, kept for a chip that says what a module is")
+
+
 def _rails(plugins: tuple[Plugin, ...], controller: Plugin, keys: int) -> dict[str, RailUse]:
-    return {rail: RailUse(sum(_draw(p, keys).get(rail, 0.0) for p in plugins), limit)
+    return {rail: RailUse(sum(_draw(p, keys, controller.provides.rails_ma).get(rail, 0.0) for p in plugins), limit)
             for rail, limit in controller.provides.rails_ma.items()}
 
 
 def _rail_problems(plugins: tuple[Plugin, ...], controller: Plugin, rails: Mapping[str, RailUse]) -> Iterator[Problem]:
     for p in plugins:
-        for rail in sorted((p.needs.current_ma.keys() | p.needs.key_current_ma.keys()) - rails.keys()):
+        for rail in sorted(_draw(p, 1, rails).keys() - rails.keys()):
             yield Problem(Rule.RAIL_MISSING, f"{p.id} needs {rail}, which {controller.id} doesn't provide")
     for rail, use in rails.items():
         if use.used_ma > use.limit_ma:
@@ -295,22 +313,18 @@ def _place_problems(keyboard: Keyboard, pitch: tuple[float, float]) -> Iterator[
                 yield Problem(Rule.PLACE_CLASH, f"{name} and {other} overlap by {area:.1f} mm²")
 
 
-def _matrix_problems(keyboard: Keyboard, matrix: tuple[int, int], plugins: Mapping[str, Plugin]) -> Iterator[Problem]:
+def _matrix_problems(keyboard: Keyboard, matrix: tuple[int, int]) -> Iterator[Problem]:
     rows, cols = matrix
     users = defaultdict(list)
     for k in keyboard.keys:
         users[k.row, k.col].append(f"the key at {k.x:g}, {k.y:g}")
-    for name, bay in keyboard.bays.items():
-        if bay.button:
-            users[bay.button].append(f"the button of bay '{name}'")
+    if keyboard.bays:
+        users[MODULE_KEY].append("a module's push button")
     for (row, col), names in users.items():
         if not (0 <= row < rows and 0 <= col < cols):
             yield Problem(Rule.MATRIX, f"{names[0]} is at row {row}, column {col}, outside the {rows} x {cols} matrix")
         if len(names) > 1:
             yield Problem(Rule.MATRIX, f"{' and '.join(names)} share row {row}, column {col}")
-    for side, name, module in _modules(keyboard):
-        if plugins[module].needs.button and not keyboard.bays[name].button:
-            yield Problem(Rule.MATRIX, f"{side}: {module} has a button, and bay '{name}' has no matrix position for it")
 
 
 def _firmware(controller: Plugin) -> str:

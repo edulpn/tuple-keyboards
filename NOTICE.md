@@ -4,10 +4,6 @@ Tuple keyboards is © 2026 edulpn. The keyboard designs are licensed CC BY-NC-SA
 
 It builds on the following work, each under its own license.
 
-## VIK (module connector)
-
-The module connector follows VIK by Sadek Baroudi: https://github.com/sadekbaroudi/vik, CERN Open Hardware Licence Version 2 - Permissive ([`LICENSE-CERN-OHL-P-2.0`](LICENSE-CERN-OHL-P-2.0)). Two things come from it: the interface (connector, signals and their order), and the logo, `vik-logo-small`, in `tuple_kb/core/vik.py`. The logo was modified on 2026-12-26: it is written as Python, with wider lines and a choice of size.
-
 ## Lily58 (key layout of Tuple58)
 
 Tuple58 uses the key layout of the Lily58 by kata0510 (Naoki Katahira): https://github.com/kata0510/Lily58. Only the layout is used. The case, boards and firmware here are generated from scratch, and none of the Lily58's files are copied. Its license:

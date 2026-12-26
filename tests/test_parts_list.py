@@ -25,9 +25,10 @@ def test_every_part_is_counted(build):
     of = {what: n for (_, what, _, _), n in counted.items()}
     keys = 2 * len(KEYBOARD.keys)
     assert of["MX hotswap socket"] == of["MX switch"] == keys
-    assert of["1N4148W diode, SOD-123"] == keys + 1               # the knob's button has one too
+    diodes = {section: n for (section, what, _, _), n in counted.items() if what == "1N4148W diode, SOD-123"}
+    assert diodes == {"Half boards": keys, "Modules": 1}            # the knob's button has one too
     assert sum(n for what, n in of.items() if "keycap" in what) == keys
-    assert not any("holes for" in what for what in of) and of["thin stranded wire for the push button, 80 mm"] == 2
+    assert not any("holes for" in what for what in of)
 
 
 def test_all_but_the_jumpers_is_on_some_build():

@@ -42,5 +42,5 @@ RESET, RESET_TUBE = 1.2, 2.6            # radii: for a paper clip, and the tube 
 
 BATTERY, CRADLE, CRADLE_WALL = (32.0, 37.0), 4.0, 1.6           # a 30 x 35 cell with room round it, on the floor
 PILLAR = 3.0                            # radius
-CABLE = (6.5, 1.0)                      # a module's flat cable: its width, and the room it needs over the board
+CABLE = (11.5, 1.0)                      # a module's flat cable: its width, and the room it needs over the board
 DEEP = 80.0                             # further down than any case

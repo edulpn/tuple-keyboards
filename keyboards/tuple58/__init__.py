@@ -1,7 +1,6 @@
 """Tuple58: the Lily58 key layout (by kata0510, MIT; see NOTICE.md) with a module bay on each half."""
 from keyboards.tuple58.keymap import LAYERS
 from keyboards.tuple58.wires import WIRES
-from tuple_kb.core import vik
 from tuple_kb.core.board import Hole, Text
 from tuple_kb.core.keyboard import Bay, Box, Build, Case, Exit, Key, Keyboard, LidScrew, Place
 
@@ -21,7 +20,7 @@ BAY = Box(105.8, -53.2, 152.8, -9.2)
 CONTROLLER = Box(120.15, -7.2, 138.45, 26.3)
 # through the board under the bay, for a module that is deeper than the room above it, like the trackball. The plate, with the board, can
 # move by 0.6 mm to any side
-OPENING = Hole((132.2, -31.2), (28.4, 28.8), corner=8.0)
+OPENING = Hole((132.2, -31.2), (28.4, 28.8), corner=6.5)
 
 # mm. The strip on the controller's left has the battery's parts at the back and the LED buffer near D8. The one on its
 # right has the link, with the jack's mouth at the edge that faces the other half.
@@ -29,11 +28,11 @@ PLACES = {
     "battery-switch": Place(112.4, 25.6),
     "battery-socket": Place(112.4, 16.5),
     "jumper-led-bypass": Place(110.4, 9.8, 180),
+    "jumper-led-link": Place(106.8, 16.4, 180),
     "jumper-col5": Place(114.2, 9.8, 180),
     "led-buffer": Place(111.4, 5.6),
     "led-buffer-capacitor": Place(105.1, 7.9, -90),
     "led-resistor": Place(111.4, 1.6),
-    "button-diode": Place(114.4, -41.23, 180),
     "jumper-rhs": Place(134.4, -13.4),
     "jumper-5v": Place(142.6, 24.8),
     "link-fuse": Place(147.6, 23.2, 180),
@@ -44,7 +43,6 @@ PLACES = {
     "link-capacitor-rx": Place(143.4, 6.7),
     "reset-button": Place(147.4, -5.0),
     "module-connector": Place(112.0, -31.2, 90),
-    "module-button": Place(109.4, -42.5, 90),
 }
 
 # the strip with the controller, the bay below it, down to the inner thumb key
@@ -73,10 +71,11 @@ TEXTS = (
     Text("(tuple)", (150.1, -34.0), "F", 2.6, 90, bare=True),
     Text("(tuple)", (150.1, -34.0), "B", 2.6, 90, bare=True),
     # each beside its part, and clearly nearer to it than to any other: a check compares them
-    *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.6), *_both("COL5", 116.6, 11.4),
+    *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.87), *_both("LINK", 105.7, 18.0),
+    *_both("COL5", 116.6, 11.4),
     *_both("680p", 142.4, 19.92), *_both("470", 139.8, 14.9), *_both("470", 139.8, 11.0), *_both("680p", 143.1, 8.45),
     *_both("FUSE", 148.6, 25.7), *_both("330", 111.4, 0.1), *_both("100n", 105.75, 4.0, turn=90),
-    *_both("RESET", 147.4, -8.7), *_both("BUTTON", 109.4, -46.0), *_both("BATTERY", 112.4, 20.8),
+    *_both("RESET", 147.4, -8.7), *_both("BATTERY", 112.4, 20.8),
     # above the holes for a socket on that face, where the socket doesn't cover them
     Text("+", (110.4, 19.1), "F", 1.2), Text("-", (112.4, 19.1), "F", 1.2),
     Text("+", (114.4, 19.1), "B", 1.2), Text("-", (112.4, 19.1), "B", 1.2),
@@ -115,7 +114,6 @@ KEYBOARD = Keyboard(
     apart=frozenset({(4, 0)}),
     screws=SCREWS,
     texts=TEXTS,
-    drawings=tuple(vik.logo((112.6, -20.3), face, 1.1) for face in "FB"),
     wires=WIRES,
     case=Case(
         tent=6.0,
@@ -125,7 +123,7 @@ KEYBOARD = Keyboard(
         pillars=((107.0, -20.0), (147.0, -46.0), (145.9, 2.7)),
         battery=(127.0, -31.2),
     ),
-    bays={"inner": Bay(BAY, button=(4, 1), opening=OPENING)},
+    bays={"inner": Bay(BAY, opening=OPENING)},
     builds={
         f"{name}{suffix}": Build(**parts, modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": module}})
         for suffix, module in (("", "trackpad-tps43"), ("-trackball", "trackball-34"))

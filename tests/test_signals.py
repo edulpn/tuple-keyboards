@@ -20,9 +20,9 @@ def test_a_signal_is_met_at_its_own_hole_before_the_jumpered_one():
     assert hole_for(Signal.COL2, {"D8"}) is None
 
 
-def test_only_buses_and_the_led_chain_are_shared():
+def test_only_buses_the_led_chain_and_the_rows_are_shared():
     on_a_bus = {s for s, (_, function) in SOCKET.items() if function.startswith(("i2c.", "spi."))}
-    assert SHARED == on_a_bus | {Signal.LED_DATA}
+    assert SHARED == on_a_bus | {Signal.LED_DATA} | {s for s in SOCKET if s.startswith("row")}
 
 
 def test_can_carry():

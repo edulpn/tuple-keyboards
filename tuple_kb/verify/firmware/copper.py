@@ -2,7 +2,9 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from tuple_kb.build import module_board
 from tuple_kb.build.half_board import lay_out
+from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Jumper, Signal
 
@@ -29,9 +31,20 @@ def copper(design: Design, side: str) -> Copper:
     for switch in (part for part in board.parts if part.ref.startswith("key-switches-")):
         (diode,) = (diodes[str(net)] for net in switch.nets.values() if str(net) in diodes)
         keys[at(switch)] = _ends(switch, diode)
-    pressed = any(module.needs.button for module in half.modules.values())
-    return Copper(nets, keys, _ends(parts["module-button"], parts["button-diode"]) if pressed else None,
+    buttons = [_button(module, parts["module-connector"]) for module in half.modules.values() if module.needs.button]
+    return Copper(nets, keys, *(buttons or [None]),
                   tuple(map(at, _chain([part for part in board.parts if part.ref.startswith("key-leds-")]))))
+
+
+def _button(module: Plugin, port) -> tuple[str, str]:
+    """A module's push button and its diode, through the port to the half board's column and row."""
+    parts = module_board.lay_out(module).parts
+    plug = next(part for part in parts if part.ref == "connector")
+    switch, diode = (next(part for part in parts if {*pins} <= part.nets.keys()) for pins in (("S1", "S2"), ("A", "K")))
+    half = {str(plug.nets[name]): str(port.nets[name]) for name in plug.nets}
+    pressed = {str(switch.nets[pin]) for pin in ("S1", "S2")}
+    (column,) = pressed - {str(diode.nets["A"])}
+    return half[column], half[str(diode.nets["K"])]
 
 
 def _ends(switch, diode) -> tuple[str, str]:

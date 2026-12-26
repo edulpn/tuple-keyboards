@@ -41,7 +41,7 @@ KEYBOARD = Keyboard(
     matrix="direct-5x6",
     keys=KEYS,                       # position, angle, size, matrix position
     controller=CONTROLLER,           # where it sits
-    bays={"inner": Bay(BAY, button=(4, 1))},     # where, and its button's matrix position
+    bays={"inner": Bay(BAY, opening=OPENING)},    # where, and how the board is open under it
     places=PLACES,                   # where the parts go that belong to no key
     outline=OUTLINE,                 # the board's, besides the keys
     led_order=LED_ORDER,             # which LED passes its data to which
@@ -50,7 +50,6 @@ KEYBOARD = Keyboard(
     wires=WIRES,                     # the copper laid by hand for this keyboard, beside the keys' own
     screws=SCREWS,
     texts=TEXTS,                     # what is printed on the board
-    drawings=DRAWINGS,               # and the logos that go with it
     case=CASE,                       # its tent, the lid's screws, the pillars, the battery's place
     layers=LAYERS,                   # the keymap
     builds={
@@ -104,8 +103,9 @@ It stops the build, naming the plugins involved, when:
 - two devices share an I2C address or a chip select;
 - a rail is missing, or the current is over the rail's limit or USB's;
 - something a plugin relies on isn't there, such as a battery for Bluetooth;
+- a module asks for something the [port](port.md) doesn't carry;
 - a module doesn't fit its bay, or keys, bays and controller overlap;
-- a matrix position is used twice or lies outside the matrix, or a module's button has none;
+- a matrix position is used twice or lies outside the matrix, or a key is on the one kept for a module's push button;
 - a plugin doesn't support the build's firmware;
 - the builds of one keyboard would need different boards.
 

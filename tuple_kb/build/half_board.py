@@ -42,8 +42,8 @@ def lay_out(design: Design) -> Board:
                   holes=(*screw_holes(design.keyboard.screws), *(bay.opening for bay in design.keyboard.bays.values() if bay.opening)),
                   areas=(*pours, Area(None, "FB", antenna(design), tracks=True),
                          *screw_rooms(design.keyboard.screws)),
-                  texts=design.keyboard.texts, drawings=design.keyboard.drawings)
-    return replace(board, drawings=(*board.drawings, *art.pattern(board)))
+                  texts=design.keyboard.texts)
+    return replace(board, drawings=art.pattern(board))
 
 
 def antenna(design: Design) -> Polygon:

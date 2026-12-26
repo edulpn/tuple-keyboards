@@ -108,7 +108,7 @@ _CUP_ADDED = (*_round(_CUP), *_round(_BEHIND, *_middle_of_turn, wide=_wide + TUR
 _CUP_CUT = (*_round(_HOLLOW), *_round(_GROOVE, *_middle_of_turn, wide=_wide + TURN / 2 + 0.5),
             *_round(_NOTCH, *NOTCHES, wide=_wide),
             *(_bar(BEARING + PLAY, 15.0, FOOT, turn) for turn in THIRDS),
-            Prism(box(BALL_X - 20, -4, BALL_X + CABLE_SIDE, 4), -16.0, -10.2),
+            Prism(box(BALL_X - 20, -6.5, BALL_X + CABLE_SIDE, 6.5), -16.0, -10.2),
             *(Cylinder(at, _INSERT, _POST_END - 1, _POST_END + 3.7) for at in CARRIER.screws))
 
 BODY = Body(
@@ -120,8 +120,8 @@ BODY = Body(
            Prism(rectangle((8.6, 13.65), at=(BALL_X, 1.175)), _BOARD, MIDDLE + SEAT),                  # the lens
            *(Cylinder(at, 1.9, _BOARD - 3.2, _BOARD - 1.6) for at in CARRIER.screws)),                  # the screws' heads
     # out of the half board's connector to the right, down through the opening, and under the board to the left and back again
-    cable=(Prism(box(-12.9, -3.25, -10.8, 3.25), -11.0, -10.0), Prism(box(-11.2, -3.25, -10.0, 3.25), -15.2, -11.0),
-           Prism(box(-31.0, -3.25, -10.3, 3.25), -19.0, -15.2)),
+    cable=(Prism(box(-12.9, -5.75, -10.8, 5.75), -11.0, -10.0), Prism(box(-11.2, -5.75, -10.0, 5.75), -15.2, -11.0),
+           Prism(box(-31.0, -5.75, -10.3, 5.75), -19.0, -15.2)),
     prints={
         "bearing": _bearing(_DISH_TOP, DISH, 0.4),
         "bearing-for-2mm-ball": _bearing(BALL + 0.6, BEAD + 0.05, 2 * BEAD - 0.6),

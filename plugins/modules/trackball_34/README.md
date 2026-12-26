@@ -23,7 +23,7 @@ A 34 mm ball on three bearings in the lid, read by a laser sensor underneath, a 
 |---|---|
 | ![the sensor's board from above](images/above.png) | ![the sensor's board from below](images/below.png) |
 
-25.6 × 24.8 mm, screwed under the cup. The screws press the sensor's lens against the cup's end, which sets its distance from the ball: 2.4 mm.
+25.6 × 25.9 mm, screwed under the cup. The screws press the sensor's lens against the cup's end, which sets its distance from the ball: 2.4 mm.
 
 - **The sensor** goes in from below and the lens on top, through the cutout. It draws 0.6 mA while the ball moves.
 - **Two small regulators** make 1.8 V for the sensor and 3.0 V for its data pins. Those take 3.3 V at most, and a controller may give a little more.

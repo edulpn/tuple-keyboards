@@ -9,6 +9,7 @@ from tuple_kb.core.keyboard import Key, Keyboard
 from tuple_kb.core.signals import SOCKET, Jumper, Signal
 
 GND, V33, V5, RAW = "GND", "3V3", "5V", "RAW"
+MODULE_KEY = (4, 1)                     # row and column: the matrix position that every keyboard leaves to a module's push button
 Nets = Mapping[str, str]
 
 CONTROLLER: Nets = {"GND": GND, "VCC": V33, "RAW": RAW, "RST": "RST", "D8": Signal.LED_DATA,
@@ -27,15 +28,19 @@ POWER: Mapping[str, Nets] = {
     "battery-switch": {"1": RAW, "2": "BATTERY"},
 }
 MODULE: Mapping[str, Nets] = {
-    "module-connector": {"3V3": V33, "GND": GND, "5V": V5, "LED": "LED-END", "SDA": Signal.SDA, "SCL": Signal.SCL,
+    "module-connector": {"3V3": V33, "GND": GND, "RAW": RAW, "SDA": Signal.SDA, "SCL": Signal.SCL,
                          "MOSI": Signal.MOSI, "MISO": Signal.MISO, "SCLK": Signal.SCLK, "CS": Signal.MODULE_CS,
-                         "GPIO1": Signal.GPIO1, "GPIO2": Signal.GPIO2},
+                         "GPIO1": Signal.GPIO1, "GPIO2": Signal.GPIO2, "LED": "LED-END", "COL1": Signal.COL1,
+                         **{f"ROW{n}": Signal(f"row{n}") for n in range(5)}},
 }
+# the same as a module sees it: whatever LEDs the data has come through, or none
+MODULE_PORT: Nets = {**MODULE["module-connector"], "LED": Signal.LED_DATA}
 JUMPERS: Mapping[Jumper, Nets] = {
     Jumper.FIVE_VOLTS: {"1": RAW, "2": V5},
     Jumper.COL5: {"1": Signal.COL5, "2": Signal.LED_DATA},
     Jumper.RHS: {"1": Signal.HAND, "2": GND},
     Jumper.LED_BYPASS: {"1": Signal.LED_DATA, "2": "LED-END"},
+    Jumper.LED_LINK: {"1": Signal.LINK_TX, "2": "LED-END"},
 }
 LED_BUFFER: Nets = {"2": Signal.LED_DATA, "3": GND, "4": "LED-BUFFERED", "5": V5}   # SN74LV1T34
 
@@ -75,11 +80,6 @@ def of_board(keyboard: Keyboard) -> Mapping[str, Nets]:
            "led-buffer": LED_BUFFER, "led-buffer-capacitor": {"1": V5, "2": GND},
            "led-resistor": {"1": "LED-BUFFERED", "2": led_net(0, len(keyboard.keys))},
            **{jumper_place(jumper): nets for jumper, nets in JUMPERS.items()}}
-    for bay in keyboard.bays.values():
-        if bay.button:
-            switch = switch_net(*bay.button)
-            out["module-button"] = {"1": col_net(bay.button[1]), "2": switch}
-            out["button-diode"] = {"A": switch, "K": row_net(bay.button[0])}
     return out
 
 

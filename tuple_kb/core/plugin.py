@@ -35,7 +35,7 @@ class Needs:
     brightness: int = 255                                               # of 255: the LEDs' most, which that counts with
     i2c: tuple[int, ...] = ()                                           # its addresses
     features: frozenset[str] = frozenset()                              # what another plugin has to provide
-    button: bool = False                                                # one matrix position, at its bay
+    button: bool = False                                                # a push button from COL1 to ROW4: `schematic.MODULE_KEY`
 
 
 @dataclass(frozen=True)

@@ -7,6 +7,7 @@ from string import Template
 from tuple_kb.core.firmware import Encoder, Layer
 from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design, Half
+from tuple_kb.core.schematic import MODULE_KEY
 
 SIDE = {"lhs": "LEFT", "rhs": "RIGHT"}
 MODIFIERS = frozenset(side + key for side in "LR" for key in ("Shift", "Ctrl", "Alt", "Gui"))
@@ -34,7 +35,7 @@ def positions(design: Design) -> list[Position]:
     halves = {"lhs": lambda x: x - wide, "rhs": lambda x: wide - x}
     found = [Position(side, k.row, k.col, place(k.x), -k.y, k.w, k.h, -k.rot if side == "lhs" else k.rot)
              for row in rows for side, place in halves.items() for k in (row if side == "lhs" else reversed(row))]
-    found += [Position(side, *bay.button, halves[side]((bay.box.x0 + bay.box.x1) / 2 / design.pitch[0]),
+    found += [Position(side, *MODULE_KEY, halves[side]((bay.box.x0 + bay.box.x1) / 2 / design.pitch[0]),
                        -(bay.box.y0 + bay.box.y1) / 2 / design.pitch[1])
               for side in halves for bay in _bays_with_button(design, side)]
     left, top = min(p.x - p.w / 2 for p in found), min(p.y - p.h / 2 for p in found)

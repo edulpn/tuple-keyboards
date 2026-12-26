@@ -78,7 +78,7 @@ class TestEveryController:
         assert roles and frozenset.intersection(*roles)
 
 
-@pytest.mark.parametrize("controller, missing", [("rp2040-ce", []), ("nice-nano", ["led-data", "hand"])])
+@pytest.mark.parametrize("controller, missing", [("rp2040-ce", []), ("nice-nano", ["hand"])])
 def test_the_signals_a_controller_cannot_carry(controller, missing):
     pins = PLUGINS[controller].provides.pins
     holes = {s: hole_for(s, pins) for s in SOCKET}
@@ -102,7 +102,8 @@ def test_the_pin_table_on_the_controllers_page():
     assert rp2040 == {hole: pin.name for hole, pin in PLUGINS["rp2040-ce"].provides.pins.items()}
     assert nrf52840 == {hole: pin.name for hole, pin in PLUGINS["nice-nano"].provides.pins.items()}
     expected = {holes: {s for s in Signal if SOCKET[s][0] == holes} for holes, _ in SOCKET.values()}
-    expected["D8",] |= {s for s, hole in JUMPERED.items() if hole == "D8"}
+    for signal, hole in JUMPERED.items():
+        expected[hole,].add(signal)
     assert socket == expected
 
 

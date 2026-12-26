@@ -38,7 +38,7 @@ Close them with a drop of solder across the two pads, on either face:
 | wired, with or without RGB | 5 V | 5 V, RHS |
 | wireless | COL5 | COL5 |
 
-BYPASS stays open: it is for a module that uses the LEDs' data, and none of ours does. **Never close 5 V on a wireless build:** it puts the battery on lines that aren't made for it. [What each one does](half-board.md#solder-jumpers).
+BYPASS and LINK stay open: they are for a [module with lights](port.md#lights-on-a-module), and none of ours has any. **Never close 5 V on a wireless build:** it puts the battery on lines that aren't made for it. [What each one does](half-board.md#solder-jumpers).
 
 ## 4. Large parts
 
@@ -98,7 +98,7 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 
 1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top.
 2. **Trackpad:** each wire joins two pads of the same name, `RDY` to `RDY`. Don't stick it to the lid yet.
-3. **Knob:** solder its two wires between the holes marked `BUTTON` on both boards. Cut the encoder's pins short and tape them over.
+3. **Knob:** the diode's stripe goes on the side with the printed one. Cut the encoder's pins short and tape them over.
 4. **Try it** with the flat cable. Its contacts face the board at both ends: down on the half board, up on the knob and the trackpad.
 
 ## 10. Case

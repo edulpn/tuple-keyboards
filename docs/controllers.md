@@ -38,7 +38,7 @@ This map puts every bus on pins that have the hardware function on the [RP2040](
 
 | hole | RP2040 | nRF52840 | use |
 |---|---|---|---|
-| D1 | GP0 | P0.06 | [link](power-and-link.md#link-between-the-halves) TX |
+| D1 | GP0 | P0.06 | [link](power-and-link.md#link-between-the-halves) TX on wired builds, LED data of a [module](port.md#lights-on-a-module) on wireless ones |
 | D0 | GP1 | P0.08 | link RX |
 | D2 | GP2 | P0.17 | [module](modules.md#connector) SDA (I2C1) |
 | D3 | GP3 | P0.20 | module SCL (I2C1) |
@@ -62,7 +62,7 @@ This map puts every bus on pins that have the hardware function on the [RP2040](
 | bottom 4 | GP15 | none | COL5 on wired builds |
 | bottom 5 | GP16 | none | [which half](half-board.md#which-half-is-which) it is, on wired builds |
 
-- A wired build uses all 23 of its pins, a wireless one 19 of its 21: it needs no link, no LED data and no pin for its side.
+- A wired build uses all 23 of its pins. A wireless one uses 20 of its 21, as it needs no link, no pin for its side and no data for the keys' LEDs: D0 stays free. What a half doesn't need for itself is on the [module port](port.md).
 - **COL5** is the one line without a pin of its own on the nRF52840 board. A [solder jumper](half-board.md#solder-jumpers) joins it to D8, whose LED data a wireless build doesn't use.
 - **D16 and D10** are the nRF52840's NFC pins. The generated ZMK firmware sets them to ordinary use, which ZMK's nice!nano board [doesn't do by itself](https://zmk.dev/blog/2025/12/09/zephyr-4-1). Some current [leaks between the two](https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/pin.html) when their levels differ, so both are rows, which sit at the same level while the keyboard sleeps.
 - **D5** on the SuperMini also has a [battery voltage divider](https://github.com/sasodoma/nrf52840-promicro) on it. The module chip select is an output, so it should not matter; the first module that uses SPI checks it.

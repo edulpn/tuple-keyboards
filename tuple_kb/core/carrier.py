@@ -8,7 +8,7 @@ Parts on face B are given as seen from above too.
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from tuple_kb.core.board import Drawing, Text, Wire
+from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.parts import Part
 
 
@@ -28,6 +28,5 @@ class Carrier:
     parts: Mapping[str, OnBoard]        # by reference
     wires: tuple[Wire, ...]
     texts: tuple[Text, ...] = ()
-    drawings: tuple[Drawing, ...] = ()
     screws: tuple[tuple[float, float], ...] = ()    # M2, into the cover plate
     corner: float = 1.5                             # mm, the radius of its corners

@@ -67,8 +67,6 @@ BROKEN = {
         with_modules({"lhs": {"inner": "extra", "second": "extra-too"}}, bays=SECOND_BAY),
         {**PLUGINS, "extra": module(signals=(S.MODULE_CS,)),
          "extra-too": replace(module(signals=(S.MODULE_CS,)), id="extra-too")}, ["extra", "extra-too", "module-cs"]),
-    "a column on the hole of the LED data": (Rule.PIN_CLASH, "wired-rgb", TUPLE58, without_pins("rp2040-ce", "B4"),
-                                             ["col5", "led-data", "D8", "rp2040-ce"]),
     "the LED data on a slow pin": (Rule.PIN_FUNCTION, "wired-rgb", TUPLE58,
                                    with_pins("rp2040-ce", D8=ChipPin("GP8", frozenset({"digital"}))), ["led-data", "D8"]),
     "a bus split over two": (
@@ -86,20 +84,23 @@ BROKEN = {
         {**PLUGINS, "extra": module(signals=(S.GPIO1, S.GPIO2), fast=(S.GPIO1,))}, ["extra", "gpio1", "P0.29"]),
     "two modules on one connector": (
         Rule.PART_CLASH, "wired",
-        *beside_the_trackpad(replace(module(), parts={"module-connector": parts.VIK_CONNECTOR})),
+        *beside_the_trackpad(replace(module(), parts={"module-connector": parts.PORT_CONNECTOR})),
         ["rhs", "trackpad-tps43", "extra", "module-connector"]),
     "two devices at one address": (Rule.ADDRESS_CLASH, "wired", *beside_the_trackpad(module(i2c=(0x74,))),
                                    ["trackpad-tps43", "extra", "0x74"]),
     "Bluetooth without a battery": (Rule.FEATURE_MISSING, "wireless", with_build("wireless", power=None), PLUGINS,
                                     ["ble", "battery"]),
-    "a 5 V module on battery": (Rule.RAIL_MISSING, "wireless", *beside_the_trackpad(module(current_ma={"5V": 10.0})),
-                                ["extra", "5V", "nice-nano"]),
+    "a switch that takes 5 V on battery": (
+        Rule.RAIL_MISSING, "wireless", TUPLE58,
+        {**PLUGINS, TUPLE58.switch: replace(PLUGINS[TUPLE58.switch], needs=Needs(current_ma={"5V": 10.0}))}, ["5V", "nice-nano"]),
     "a module that draws too much": (Rule.RAIL_OVER, "wired", *beside_the_trackpad(module(current_ma={"3V3": 180.0})),
                                      ["rhs", "3V3", "200 mA"]),
     "LEDs brighter than USB allows": (
         Rule.USB_OVER, "wired-rgb", TUPLE58,
         {**PLUGINS, "sk6812-mini-e": replace(PLUGINS["sk6812-mini-e"], needs=Needs(signals=(S.LED_DATA,),
                                                                                   key_current_ma={"5V": 9.0}))}, ["500 mA"]),
+    "a module that asks for more than its connector carries": (
+        Rule.PORT, "wireless", *beside_the_trackpad(module(signals=(S.LINK_RX,))), ["extra", "link-rx"]),
     "a module larger than its bay": (
         Rule.BAY_FIT, "wired", *beside_the_trackpad(replace(module(), outline=((-24, -5), (24, -5), (24, 5), (-24, 5)))),
         ["extra", "second", "47 x 44"]),
@@ -113,11 +114,8 @@ BROKEN = {
     "a key outside the matrix": (Rule.MATRIX, "wired", with_keys(Key(x=-1, y=0, row=5, col=0)), PLUGINS, ["row 5", "5 x 6"]),
     "a key past the last column": (Rule.MATRIX, "wired", with_keys(Key(x=-1, y=0, row=0, col=6)), PLUGINS, ["column 6"]),
     "a key before the first row": (Rule.MATRIX, "wired", with_keys(Key(x=-1, y=0, row=-1, col=0)), PLUGINS, ["row -1"]),
-    "a button on a key's position": (
-        Rule.MATRIX, "wired", replace(TUPLE58, bays={"inner": replace(TUPLE58.bays["inner"], button=(0, 0))}), PLUGINS,
-        ["bay 'inner'", "row 0, column 0"]),
-    "a button without a position": (
-        Rule.MATRIX, "wired", replace(TUPLE58, bays={"inner": replace(TUPLE58.bays["inner"], button=None)}), PLUGINS, ["knob-ec11"]),
+    "a key on the position of a module's push button": (
+        Rule.MATRIX, "wired", with_keys(Key(x=-1, y=0, row=4, col=1)), PLUGINS, ["push button", "row 4, column 1"]),
     "a module for the other firmware": (
         Rule.FIRMWARE, "wired", *beside_the_trackpad(replace(module(), firmware=frozenset({"zmk"}))), ["extra", "qmk"]),
     "builds that need different boards": (
@@ -128,7 +126,7 @@ BROKEN = {
     "halves that need different boards": (
         Rule.BOARD, "wired", TUPLE58,
         {**PLUGINS, "trackpad-tps43": replace(PLUGINS["trackpad-tps43"], parts={
-            "module-connector": replace(parts.VIK_CONNECTOR, footprint="another")})}, ["module-connector", "another", "wired/rhs"]),
+            "module-connector": replace(parts.PORT_CONNECTOR, footprint="another")})}, ["module-connector", "another", "wired/rhs"]),
 }
 
 
@@ -149,17 +147,20 @@ def test_every_rule_has_a_design_that_breaks_it():
 def test_rgb_on_the_wireless_build_is_refused():
     with pytest.raises(ResolveError) as error:
         resolve(with_build("wireless", lighting="sk6812-mini-e"), "wireless", PLUGINS)
-    assert {p.rule for p in error.value.problems} == {Rule.RAIL_MISSING, Rule.PIN_FUNCTION, Rule.PIN_CLASH, Rule.FIRMWARE}
+    assert {p.rule for p in error.value.problems} == {Rule.RAIL_MISSING, Rule.PIN_FUNCTION, Rule.FIRMWARE}
+
+
+def test_the_keys_leds_need_the_hole_that_the_last_column_takes_on_a_controller_with_fewer_pins():
+    with pytest.raises(ResolveError) as error:
+        resolve(TUPLE58, "wired-rgb", without_pins("rp2040-ce", "B4"))
+    assert {p.rule for p in error.value.problems} == {Rule.PIN_FUNCTION, Rule.PIN_CLASH}
 
 
 def test_the_led_bypass_is_closed_for_a_module_with_leds_on_a_half_without():
     keyboard, plugins = beside_the_trackpad(module(signals=(S.LED_DATA,)))
     closed = {b: [side for side, half in resolve(keyboard, b, plugins).halves.items() if half.jumpers[Jumper.LED_BYPASS]]
-              for b in ("wired", "wired-rgb")}
-    assert closed == {"wired": ["rhs"], "wired-rgb": []}
-    with pytest.raises(ResolveError) as error:                      # COL5 is on that line there
-        resolve(keyboard, "wireless", plugins)
-    assert {p.rule for p in error.value.problems} == {Rule.PIN_FUNCTION, Rule.PIN_CLASH}
+              for b in ("wired", "wired-rgb", "wireless")}
+    assert closed == {"wired": ["rhs"], "wired-rgb": [], "wireless": []}
 
 
 def test_an_unknown_build_is_refused():

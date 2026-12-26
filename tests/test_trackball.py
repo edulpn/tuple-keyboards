@@ -182,7 +182,7 @@ def test_the_lid_goes_in_with_its_cable_plugged_in():
     x0, *_ = body.CARRIER.outline
     sensor = next(solid for solid in contents.modules(design, "rhs") if solid.name == "trackball-34")
     # 2 mm of it stiff outside the connector, whose contacts are 1 mm above the board
-    end = in_bay(design, "rhs", Prism(box(x0 - 2, -3.25, x0, 3.25), body.BODY.board + 0.9, body.BODY.board + 1.2))
+    end = in_bay(design, "rhs", Prism(box(x0 - 2, -5.75, x0, 5.75), body.BODY.board + 0.9, body.BODY.board + 1.2))
     end = Solid("cable's end", (Step("add", (end,)),), case.tent(design))
     solids = case.parts(design, "rhs")
     lid, frame, half = cad.build_all([solids["lid"], solids["frame"], contents.half_board(design, "rhs")])
