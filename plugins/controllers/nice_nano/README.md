@@ -4,7 +4,7 @@
 
 The controller of the wireless build, with ZMK. One per half: component side up on the `lhs`, down on the `rhs`.
 
-- **The clone** is also sold as ProMicro NRF52840, and ZMK builds it as `nice_nano_v2`. Its three middle pins are 2 mm from where the nice!nano has them, so the half board has a set of holes for each.
+- **The clone** is also sold as ProMicro NRF52840, and ZMK builds it as [`nice_nano`](https://zmk.dev/blog/2025/12/09/zephyr-4-1). Its three middle pins are 2 mm from where the nice!nano has them, so the half board has a set of holes for each.
 - **Doesn't fit:** the "52840nano V1". Its 3.3 V pin isn't regulated and can reach 4.5 V.
 - **Solder jumpers:** close [COL5](../../../docs/half-board.md#solder-jumpers), which has no pin of its own on this board. **Leave 5 V open:** its RAW pin is the battery. Anything that needs 5 V or LED data is refused.
 - **NFC pins:** D16 and D10 are the chip's two NFC pins. The firmware has to set them to ordinary use (`nfct-pins-as-gpios`), which ZMK's `nice_nano` board doesn't do. Both are matrix rows, because some current leaks between them when their levels differ.

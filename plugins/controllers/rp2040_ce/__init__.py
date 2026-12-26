@@ -30,7 +30,6 @@ PLUGIN = Plugin(
         pins={hole: ChipPin(f"GP{gpio}", functions(gpio)) for hole, gpio in GPIO.items()},
         rails_ma={"3V3": 200.0, "5V": 500.0},       # 3V3: the platform's own limit, below the board's regulator
         usb_ma=500.0,
-        features=frozenset({"usb"}),
     ),
     parts={"controller": parts.RP2040_CE, "reset-button": parts.RESET_BUTTON},
 )

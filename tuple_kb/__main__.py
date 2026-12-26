@@ -1,4 +1,4 @@
-"""python3 -m tuple_kb <step> <keyboard> [--build <name>]"""
+"""python3 -m tuple_kb <step> [<keyboard>] [--build <name>]"""
 import argparse
 import sys
 
@@ -14,7 +14,7 @@ def describe(design: Design) -> str:
         lines += [f"  {rail:<10} {use.used_ma:.0f} of {use.limit_ma:.0f} mA" for rail, use in half.rails.items()]
         closed = [name for name, is_closed in half.jumpers.items() if is_closed]
         lines += [f"  solder jumpers to close: {', '.join(closed) or 'none'}"]
-    lines += ["", f"USB: {design.usb.used_ma:.0f} of {design.usb.limit_ma:.0f} mA for both halves",
+    lines += ["", f"USB: {design.usb.used_ma:.0f} of {design.usb.limit_ma:.0f} mA",
               f"half board, the same for every build: {', '.join(design.board)}"]
     return "\n".join(lines)
 
@@ -24,17 +24,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m tuple_kb")
     steps = parser.add_subparsers(dest="step", required=True)
     step = steps.add_parser("resolve", help="check a keyboard's builds and show what goes where")
-    step.add_argument("keyboard", choices=sorted(keyboards))
+    step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
     step.add_argument("--build", help="only this one; all of them when left out")
     args = parser.parse_args(argv)
 
-    keyboard, plugins, failed = keyboards[args.keyboard], load_plugins(), False
-    for i, build in enumerate([args.build] if args.build else keyboard.builds):
-        try:
-            print(("\n" if i else "") + describe(resolve(keyboard, build, plugins)))
-        except ResolveError as error:
-            print(error, file=sys.stderr)
-            failed = True
+    plugins, texts, failed = load_plugins(), [], False
+    for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
+        for build in [args.build] if args.build else keyboard.builds:
+            try:
+                texts.append(describe(resolve(keyboard, build, plugins)))
+            except ResolveError as error:
+                print(error, file=sys.stderr)
+                failed = True
+    print("\n\n".join(texts))
     return int(failed)
 
 

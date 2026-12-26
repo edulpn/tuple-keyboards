@@ -8,7 +8,7 @@ from tuple_kb.core.plugin import Kind, Plugin
 
 FOLDERS: Mapping[Kind, str] = {
     Kind.CONTROLLER: "controllers", Kind.MATRIX: "matrices", Kind.SWITCH: "switches", Kind.LIGHTING: "lighting",
-    Kind.LINK: "links", Kind.POWER: "power", Kind.MOUNT: "mounts", Kind.MODULE: "modules",
+    Kind.LINK: "links", Kind.POWER: "power", Kind.MODULE: "modules",
 }
 
 
@@ -30,7 +30,12 @@ def load_plugins() -> dict[str, Plugin]:
 
 
 def load_keyboards() -> dict[str, Keyboard]:
-    return {name: importlib.import_module(f"keyboards.{name}").KEYBOARD for name in _folders("keyboards")}
+    """Every keyboard by id."""
+    out = {name: importlib.import_module(f"keyboards.{name}").KEYBOARD for name in _folders("keyboards")}
+    for name, keyboard in out.items():
+        if keyboard.id != name:
+            raise ValueError(f"keyboards/{name} holds the keyboard '{keyboard.id}'")
+    return out
 
 
 def _folders(package: str) -> list[str]:

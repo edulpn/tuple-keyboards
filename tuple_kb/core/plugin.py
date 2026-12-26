@@ -14,7 +14,6 @@ class Kind(StrEnum):
     LIGHTING = "lighting"
     LINK = "link"
     POWER = "power"
-    MOUNT = "mount"
     MODULE = "module"
 
 
@@ -27,6 +26,7 @@ class ChipPin:
 @dataclass(frozen=True)
 class Needs:
     signals: tuple[Signal, ...] = ()
+    fast: tuple[Signal, ...] = ()                                       # those of them it changes faster than 10 kHz
     current_ma: Mapping[str, float] = field(default_factory=dict)       # rail: the most one half draws
     key_current_ma: Mapping[str, float] = field(default_factory=dict)   # the same, per key
     i2c: tuple[int, ...] = ()                                           # its addresses
@@ -38,7 +38,8 @@ class Needs:
 class Provides:
     pins: Mapping[str, ChipPin] = field(default_factory=dict)           # hole (core/signals.py): chip pin
     rails_ma: Mapping[str, float] = field(default_factory=dict)         # rail: the most one half may draw
-    usb_ma: float = 0.0                                                 # the most the keyboard may take from USB
+    usb_ma: float = 0.0                                                 # the most it may take from USB
+    charge_ma: float = 0.0                                              # what charging its battery adds to that
     features: frozenset[str] = frozenset()
     matrix: tuple[int, int] | None = None                               # rows, columns
     pitch: tuple[float, float] | None = None                            # mm between keys, across and along

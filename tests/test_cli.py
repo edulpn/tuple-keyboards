@@ -16,6 +16,10 @@ def test_resolve_shows_every_build():
         "Tuple58, build wired (qmk)", "Tuple58, build wired-rgb (qmk)", "Tuple58, build wireless (zmk)"]
 
 
+def test_resolve_takes_every_keyboard_when_none_is_named():
+    assert run("resolve", "tuple58").stdout in run("resolve").stdout
+
+
 def test_resolve_shows_one_build():
     done = run("resolve", "tuple58", "--build", "wireless")
     assert done.returncode == 0, done.stderr

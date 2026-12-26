@@ -1,6 +1,8 @@
+"""What Tuple58 has to come out as, written out."""
 import pytest
 
 from tuple_kb.core.resolver import resolve
+from tuple_kb.core.signals import Jumper
 from tuple_kb.registry import load_keyboards, load_plugins
 
 PLUGINS = load_plugins()
@@ -8,44 +10,57 @@ TUPLE58 = load_keyboards()["tuple58"]
 DESIGNS = {build: resolve(TUPLE58, build, PLUGINS) for build in TUPLE58.builds}
 
 
-def test_it_has_58_keys():
+def test_it_has_58_keys_a_pitch_apart():
     assert 2 * len(TUPLE58.keys) == 58
+    assert {d.pitch for d in DESIGNS.values()} == {(19.05, 19.05)}
 
 
 def test_the_matrix_is_full():
     used = {(k.row, k.col) for k in TUPLE58.keys} | {TUPLE58.bays["inner"].button}
-    rows, cols = PLUGINS[TUPLE58.matrix].provides.matrix
-    assert rows * cols == len(used)
+    assert {d.matrix for d in DESIGNS.values()} == {(5, 6)}
+    assert used == {(row, col) for row in range(5) for col in range(6)}
 
 
-def test_the_builds_and_their_firmware():
-    assert {build: d.firmware for build, d in DESIGNS.items()} == {"wired": "qmk", "wired-rgb": "qmk", "wireless": "zmk"}
+def test_the_builds_their_controllers_and_firmware():
+    assert {build: (d.controller.id, d.firmware) for build, d in DESIGNS.items()} == {
+        "wired": ("rp2040-ce", "qmk"), "wired-rgb": ("rp2040-ce", "qmk"), "wireless": ("nice-nano", "zmk")}
+
+
+def test_the_parts_fitted_on_each_half():
+    always = {"key-switches": "mx-hotswap-socket", "key-diodes": "1n4148", "reset-button": "button-6mm",
+              "module-connector": "vik-fpc-12"}
+    builds = {"wired": {"controller": "rp2040-ce", "link-jack": "trrs-jack"},
+              "wired-rgb": {"controller": "rp2040-ce", "link-jack": "trrs-jack", "key-leds": "sk6812-mini-e"},
+              "wireless": {"controller": "nice-nano-v2", "battery-socket": "jst-ph-2", "battery-switch": "slide-switch"}}
+    sides = {"lhs": {"module-button": "header-2"}, "rhs": {}}
+    fitted = {(build, side): {place: part.id for place, part in half.parts.items()}
+              for build, d in DESIGNS.items() for side, half in d.halves.items()}
+    assert fitted == {(build, side): always | builds[build] | sides[side] for build in builds for side in sides}
 
 
 def test_the_knob_is_on_the_lhs_and_the_trackpad_on_the_rhs():
-    for design in DESIGNS.values():
-        assert "knob-ec11" in [p.id for p in design.halves["lhs"].plugins]
-        assert "trackpad-tps43" in [p.id for p in design.halves["rhs"].plugins]
+    for d in DESIGNS.values():
+        assert {side: {bay: m.id for bay, m in half.modules.items()} for side, half in d.halves.items()} == {
+            "lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}}
 
 
-def test_every_build_has_the_same_board():
-    wired, *others = (d.board for d in DESIGNS.values())
-    assert all(board == wired for board in others)
-    fitted = {place for d in DESIGNS.values() for half in d.halves.values() for place in half.parts}
-    assert set(wired) == fitted
-
-
-def test_only_the_rgb_build_fits_leds_and_only_the_wireless_one_a_battery():
-    fitted = {build: set(d.halves["lhs"].parts) for build, d in DESIGNS.items()}
-    assert {b for b, places in fitted.items() if "key-leds" in places} == {"wired-rgb"}
-    assert {b for b, places in fitted.items() if "battery-socket" in places} == {"wireless"}
-    assert {b for b, places in fitted.items() if "link-jack" in places} == {"wired", "wired-rgb"}
+def test_the_currents():
+    drawn = {build: {side: {rail: round(use.used_ma) for rail, use in half.rails.items()} for side, half in d.halves.items()}
+             for build, d in DESIGNS.items()}
+    assert drawn == {"wired": {"lhs": {"3V3": 31, "5V": 0}, "rhs": {"3V3": 35, "5V": 0}},
+                     "wired-rgb": {"lhs": {"3V3": 31, "5V": 160}, "rhs": {"3V3": 35, "5V": 160}},
+                     "wireless": {"lhs": {"3V3": 21}, "rhs": {"3V3": 25}}}
+    # a cable adds the halves up; without one each charges by itself, at 100 mA
+    assert {build: round(d.usb.used_ma) for build, d in DESIGNS.items()} == {"wired": 66, "wired-rgb": 386, "wireless": 125}
+    assert {(use.limit_ma, d.usb.limit_ma) for d in DESIGNS.values() for half in d.halves.values()
+            for rail, use in half.rails.items() if rail == "3V3"} == {(200, 500)}
 
 
 def test_the_solder_jumpers_to_close():
-    closed = {build: {side: [name for name, is_closed in half.jumpers.items() if is_closed]
+    closed = {build: {side: {jumper for jumper, is_closed in half.jumpers.items() if is_closed}
                       for side, half in d.halves.items()} for build, d in DESIGNS.items()}
-    wired, wireless = {"lhs": ["5V"], "rhs": ["5V", "RHS"]}, {"lhs": ["COL5"], "rhs": ["COL5"]}
+    wired = {"lhs": {Jumper.FIVE_VOLTS}, "rhs": {Jumper.FIVE_VOLTS, Jumper.RHS}}
+    wireless = {"lhs": {Jumper.COL5}, "rhs": {Jumper.COL5}}
     assert closed == {"wired": wired, "wired-rgb": wired, "wireless": wireless}
 
 

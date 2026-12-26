@@ -1,4 +1,5 @@
 import sys
+from dataclasses import replace
 
 import pytest
 
@@ -48,6 +49,14 @@ def test_a_misplaced_plugin_is_refused(folder, path, plugin, message):
     folder(path, **plugin)
     with pytest.raises(ValueError, match=message):
         registry.load_plugins()
+
+
+def test_a_misnamed_keyboard_is_refused(monkeypatch):
+    monkeypatch.setattr(registry, "_folders", lambda package: ["tuple58"])
+    keyboard = registry.load_keyboards()["tuple58"]
+    monkeypatch.setattr(sys.modules["keyboards.tuple58"], "KEYBOARD", replace(keyboard, id="tuple42"))
+    with pytest.raises(ValueError, match="keyboards/tuple58 holds the keyboard 'tuple42'"):
+        registry.load_keyboards()
 
 
 def test_two_plugins_with_one_name_are_refused(folder):

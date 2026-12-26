@@ -27,7 +27,8 @@ PLUGIN = Plugin(
         pins={hole: ChipPin(pin, functions(pin)) for hole, pin in PINS.items()},
         rails_ma={"3V3": 200.0},                    # the platform's own limit. No 5V: its RAW pin is the battery
         usb_ma=500.0,
-        features=frozenset({"usb", "ble", "charger"}),
+        charge_ma=100.0,                            # as delivered, without its boost jumper
+        features=frozenset({"ble", "charger"}),
     ),
     parts={"controller": parts.NICE_NANO, "reset-button": parts.RESET_BUTTON},
 )

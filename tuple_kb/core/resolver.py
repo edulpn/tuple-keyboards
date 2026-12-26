@@ -1,13 +1,15 @@
 """Turns a keyboard and one of its builds into a Design, or says everything that is wrong with it."""
 from collections import defaultdict
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from types import MappingProxyType
 
 from tuple_kb.core import geometry
 from tuple_kb.core.keyboard import SIDES, Build, Keyboard
+from tuple_kb.core.parts import Part
 from tuple_kb.core.plugin import Kind, Plugin
-from tuple_kb.core.signals import JUMPERED, SHARED, SOCKET, Signal, bus_instances, can_carry, hole_for
+from tuple_kb.core.signals import JUMPERED, SHARED, SOCKET, Jumper, Signal, bus_instances, can_carry, hole_for
 
 OVERLAP_MM2 = 0.01      # less than this is rounding, not an overlap
 
@@ -16,6 +18,7 @@ class Rule(StrEnum):
     UNKNOWN = "unknown"                 # a plugin, side or bay that doesn't exist, or of the wrong kind
     PIN_CLASH = "pin-clash"             # two plugins on one signal (a chip select is a signal), or two signals on one pin
     PIN_FUNCTION = "pin-function"       # a signal on a pin that can't carry it
+    PART_CLASH = "part-clash"           # two plugins with a part in one place, such as the module connector
     ADDRESS_CLASH = "address-clash"     # two devices on one I2C address
     FEATURE_MISSING = "feature-missing"
     RAIL_MISSING = "rail-missing"
@@ -23,7 +26,7 @@ class Rule(StrEnum):
     USB_OVER = "usb-over"
     BAY_FIT = "bay-fit"                 # a module larger than its bay
     PLACE_CLASH = "place-clash"         # keys, bays and controller on top of each other
-    MATRIX = "matrix"                   # a position used twice, missing or outside the matrix
+    MATRIX = "matrix"                   # a position used twice or outside the matrix, or a button with none
     FIRMWARE = "firmware"
     BOARD = "board"                     # the builds would need different boards
 
@@ -49,6 +52,7 @@ class PinUse:
 
 @dataclass(frozen=True)
 class RailUse:
+    """What a half's own plugins draw. On a cable, the 5 V line also carries what the other half takes."""
     used_ma: float
     limit_ma: float
 
@@ -58,18 +62,22 @@ class Half:
     plugins: tuple[Plugin, ...]
     pins: Mapping[Signal, PinUse]
     rails: Mapping[str, RailUse]
-    parts: Mapping[str, str]            # place on the half board: the part fitted there
-    jumpers: Mapping[str, bool]         # solder jumper: closed on this half
+    parts: Mapping[str, Part]           # place on the half board: the part fitted there
+    modules: Mapping[str, Plugin]       # bay: the module in it
+    jumpers: Mapping[Jumper, bool]      # whether it is closed on this half
 
 
 @dataclass(frozen=True)
 class Design:
+    """One build, worked out. Everything downstream reads this and nothing changes it."""
     keyboard: Keyboard
     build: str
+    controller: Plugin
     firmware: str
-    pitch: tuple[float, float]
+    pitch: tuple[float, float]          # mm between keys, across and along
+    matrix: tuple[int, int]             # rows, columns
     halves: Mapping[str, Half]
-    usb: RailUse
+    usb: RailUse                        # what one USB port sees
     board: Mapping[str, str]            # place: footprint, the same for every build of the keyboard
 
 
@@ -93,14 +101,17 @@ def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> De
     for side, on_side in sides.items():
         pins = _pins(on_side, controller)
         rails = _rails(on_side, controller, len(keyboard.keys))
-        parts = {place: p.id for q in on_side for place, p in q.parts.items()}
-        halves[side] = Half(on_side, pins, rails, parts, _jumpers(side, on_side, controller, pins))
-        found = (*_pin_problems(on_side, controller), *_address_problems(on_side), *_feature_problems(on_side),
-                 *_rail_problems(on_side, controller, rails), *_bay_problems(keyboard, side, plugins))
+        parts = {place: part for p in on_side for place, part in p.parts.items()}
+        modules = {bay: plugins[name] for bay, name in keyboard.modules.get(side, {}).items()}
+        jumpers = _jumpers(side, on_side, controller, pins)
+        halves[side] = Half(on_side, *map(MappingProxyType, (pins, rails, parts, modules, jumpers)))
+        found = (*_pin_problems(on_side, controller), *_part_problems(on_side), *_address_problems(on_side),
+                 *_feature_problems(on_side),
+                 *_rail_problems(on_side, controller, rails), *_bay_problems(keyboard, modules))
         problems += [Problem(p.rule, f"{side}: {p.text}") for p in found]
-    usb = RailUse(sum(r.used_ma for h in halves.values() for r in h.rails.values()), controller.provides.usb_ma)
+    usb = _usb(halves, controller, plugins[keyboard.builds[build].link])
     if usb.used_ma > usb.limit_ma:
-        problems.append(Problem(Rule.USB_OVER, f"both halves draw {usb.used_ma:.0f} mA, USB gives {usb.limit_ma:.0f} mA"))
+        problems.append(Problem(Rule.USB_OVER, f"it draws {usb.used_ma:.0f} mA, USB gives {usb.limit_ma:.0f} mA"))
     problems += _place_problems(keyboard, pitch)
     problems += _matrix_problems(keyboard, matrix, plugins)
     problems += _firmware_problems(sides, controller)
@@ -108,7 +119,8 @@ def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> De
     problems += clashes
     if problems:
         raise ResolveError(what, tuple(problems))
-    return Design(keyboard, build, _firmware(controller), pitch, halves, usb, board)
+    return Design(keyboard, build, controller, _firmware(controller), pitch, matrix, MappingProxyType(halves), usb,
+                  MappingProxyType(board))
 
 
 # ---------------------------------------------------------------- which plugins
@@ -163,12 +175,12 @@ def _pins(plugins: tuple[Plugin, ...], controller: Plugin) -> dict[Signal, PinUs
 
 
 def _jumpers(side: str, plugins: tuple[Plugin, ...], controller: Plugin,
-             pins: Mapping[Signal, PinUse]) -> dict[str, bool]:
+             pins: Mapping[Signal, PinUse]) -> dict[Jumper, bool]:
     led_kinds = {p.kind for p in plugins if Signal.LED_DATA in p.needs.signals}
-    return {"5V": "5V" in controller.provides.rails_ma,
-            **{signal.name: signal in pins and pins[signal].hole == hole for signal, hole in JUMPERED.items()},
-            "RHS": side == "rhs" and Signal.HAND in pins,
-            "LED bypass": Kind.MODULE in led_kinds and Kind.LIGHTING not in led_kinds}
+    return {Jumper.FIVE_VOLTS: "5V" in controller.provides.rails_ma,
+            Jumper.COL5: Signal.COL5 in pins and pins[Signal.COL5].hole == JUMPERED[Signal.COL5],
+            Jumper.RHS: side == "rhs" and Signal.HAND in pins,
+            Jumper.LED_BYPASS: Kind.MODULE in led_kinds and Kind.LIGHTING not in led_kinds}
 
 
 def _pin_problems(plugins: tuple[Plugin, ...], controller: Plugin) -> Iterator[Problem]:
@@ -188,12 +200,25 @@ def _pin_problems(plugins: tuple[Plugin, ...], controller: Plugin) -> Iterator[P
                                              f"which {controller.id} doesn't have there")
         elif "." in function:
             buses[function.split(".")[0]][signal] = bus_instances(pins[hole].functions, function)
+        for p in plugins:
+            if signal in p.needs.fast and not can_carry(pins[hole].functions, "fast"):
+                yield Problem(Rule.PIN_FUNCTION, f"{p.id} changes {signal} faster than {controller.id}'s {pins[hole].name} may")
     for hole, signals in on_hole.items():
         if len(signals) > 1:
             yield Problem(Rule.PIN_CLASH, f"{' and '.join(signals)} are both on {hole} of {controller.id}")
     for bus, instances in buses.items():
         if not frozenset.intersection(*instances.values()):
             yield Problem(Rule.PIN_FUNCTION, f"{controller.id}: {', '.join(instances)} are not on one {bus} bus")
+
+
+def _part_problems(plugins: tuple[Plugin, ...]) -> Iterator[Problem]:
+    users = defaultdict(list)
+    for p in plugins:
+        for place in p.parts:
+            users[place].append(p.id)
+    for place, names in users.items():
+        if len(names) > 1:
+            yield Problem(Rule.PART_CLASH, f"{' and '.join(names)} both need the {place}")
 
 
 def _address_problems(plugins: tuple[Plugin, ...]) -> Iterator[Problem]:
@@ -234,14 +259,21 @@ def _rail_problems(plugins: tuple[Plugin, ...], controller: Plugin, rails: Mappi
             yield Problem(Rule.RAIL_OVER, f"{rail} carries {use.used_ma:.0f} mA, the limit is {use.limit_ma:.0f} mA")
 
 
-def _bay_problems(keyboard: Keyboard, side: str, plugins: Mapping[str, Plugin]) -> Iterator[Problem]:
-    for name, module in keyboard.modules.get(side, {}).items():
+def _bay_problems(keyboard: Keyboard, modules: Mapping[str, Plugin]) -> Iterator[Problem]:
+    for name, module in modules.items():
         box = keyboard.bays[name].box
-        if not geometry.box_shape(box).covers(geometry.outline_in_box(plugins[module].outline, box)):
-            yield Problem(Rule.BAY_FIT, f"{module} is larger than bay '{name}' ({box.x1 - box.x0:g} x {box.y1 - box.y0:g} mm)")
+        if not geometry.box_shape(box).covers(geometry.outline_in_box(module.outline, box)):
+            yield Problem(Rule.BAY_FIT, f"{module.id} is larger than bay '{name}' ({box.x1 - box.x0:g} x {box.y1 - box.y0:g} mm)")
 
 
 # ---------------------------------------------------------------- the whole keyboard
+def _usb(halves: Mapping[str, Half], controller: Plugin, link: Plugin) -> RailUse:
+    """Both halves hang on one port when the link carries 5 V; otherwise each goes on USB by itself, to charge."""
+    each = [sum(rail.used_ma for rail in half.rails.values()) for half in halves.values()]
+    used = sum(each) if "5V" in link.needs.current_ma else max(each) + controller.provides.charge_ma
+    return RailUse(used, controller.provides.usb_ma)
+
+
 def _place_problems(keyboard: Keyboard, pitch: tuple[float, float]) -> Iterator[Problem]:
     places = [(f"key at row {k.row}, column {k.col}", geometry.key_shape(k, pitch)) for k in keyboard.keys]
     places += [(f"bay '{name}'", geometry.box_shape(bay.box)) for name, bay in keyboard.bays.items()]
@@ -297,5 +329,5 @@ def _board(fitted: Mapping[str, Mapping[str, tuple[Plugin, ...]]]) -> tuple[dict
     return {place: next(iter(wanted[place])) for place in sorted(wanted)}, problems
 
 
-def _names(names) -> str:
+def _names(names: Iterable[str]) -> str:
     return ", ".join(names)

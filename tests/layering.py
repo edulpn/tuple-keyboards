@@ -1,4 +1,4 @@
-"""The import rules of docs/design/, as a function of a source tree."""
+"""The import rules of docs/code.md, as a function of a source tree."""
 import ast
 import sys
 from collections.abc import Iterator
@@ -15,6 +15,7 @@ LAYERS = {
     "keyboards": (("tuple_kb.core",), ()),
 }
 TOOLS = {"pcbnew": "tuple_kb/backends/kicad", "cadquery": "tuple_kb/backends/cad", "OCP": "tuple_kb/backends/cad"}
+TOP = ("tuple_kb/__init__.py", "tuple_kb/__main__.py", "tuple_kb/registry.py")      # these put the layers together
 PROJECT = ("tuple_kb", "plugins", "keyboards", "tests")
 
 
@@ -24,6 +25,9 @@ def violations(root: Path) -> list[str]:
         for path in sorted((root / folder).rglob("*.py")):
             name = path.relative_to(root).as_posix()
             layer = next((rule for start, rule in LAYERS.items() if name.startswith(start + "/")), None)
+            if layer is None and name not in TOP:
+                out.append(f"{name} is in no layer")
+                continue
             out += [f"{name} imports {module}" for module in _imports(path, name) if not _allowed(name, layer, module)]
     return out
 
@@ -33,7 +37,7 @@ def _allowed(name: str, layer, module: str) -> bool:
     if top in TOOLS:
         return name.startswith(TOOLS[top] + "/")
     if layer is None or top in sys.stdlib_module_names:
-        return True                     # tuple_kb/registry.py and __main__.py put the layers together
+        return True
     project, outside = layer
     if top in PROJECT:
         return any(module == p or module.startswith(p + ".") for p in project)

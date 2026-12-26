@@ -64,6 +64,14 @@ SOCKET: Mapping[Signal, tuple[tuple[str, ...], str]] = {
     Signal.COL5: (("B4",), "digital"),
     Signal.HAND: (("B5",), "digital"),
 }
+class Jumper(StrEnum):
+    """The solder jumpers of a half board, all open as delivered."""
+    FIVE_VOLTS = "5V"           # the controller's RAW pin to the 5 V line
+    COL5 = "COL5"               # the last column to the hole in JUMPERED
+    RHS = "RHS"                 # HAND to ground
+    LED_BYPASS = "LED bypass"   # LED data past the LEDs that aren't fitted, to the module connector
+
+
 # a solder jumper joins the signal to this hole, for a controller with a pin in none of the signal's own
 JUMPERED: Mapping[Signal, str] = {Signal.COL5: "D8"}
 

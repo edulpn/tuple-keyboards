@@ -22,6 +22,8 @@ def test_the_import_rules_hold():
     ("tuple_kb/backends/cad/a.py", "import pcbnew"),
     ("tuple_kb/verify/a.py", "from tuple_kb.render import views"),
     ("tuple_kb/__main__.py", "import pcbnew"),
+    ("tuple_kb/utils/a.py", "import json"),
+    ("tuple_kb/a.py", "import json"),
     ("plugins/modules/a/__init__.py", "import shapely"),
     ("plugins/modules/a/__init__.py", "from plugins.modules import b"),
     ("keyboards/a/__init__.py", "from plugins.modules.knob_ec11 import PLUGIN"),
