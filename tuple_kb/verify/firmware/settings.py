@@ -91,6 +91,7 @@ MODULES = {
         Setting("the trackpad's driver and address", "_$side.overlay", r'@74 \{\s+compatible = "azoteq,iqs5xx";\s+reg = <0x74>;'),
         *(Setting(f"the trackpad's {name}", "_$side.overlay", rf"\n\s+{name};") for name in (
             "one-finger-tap", "two-finger-tap", "press-and-hold", "scroll")),
+        Setting("a notch of scrolling per 2 mm", "_lhs.overlay", r"&listener_$side \{[^}]*input-processors = <&zip_scroll_scaler 1 3>;"),
     ),
 }
 

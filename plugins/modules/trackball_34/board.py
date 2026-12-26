@@ -1,6 +1,6 @@
 """The trackball's sensor board, which hangs under the cup in the half board's opening."""
 from tuple_kb.core import parts
-from tuple_kb.core.board import XY, Wire
+from tuple_kb.core.board import XY, Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.signals import Signal as S
 
@@ -74,8 +74,12 @@ CARRIER = Carrier(
         _wire("CP", SHORT, "F", (5.35, 4.83), (6.8, 4.94)),
         _wire("VCP", SHORT, "F", (5.35, 10.17), (7.0, 10.2), (8.9, 10.2)),
         _wire("1V8", SUPPLY, "F", (5.35, 1.27), (7.0, 1.0), (7.0, -3.0)),
-        *(_wire("GND", TRACK, "F", at, "B") for at in ((0.0, -9.6), (10.8, 1.2), (11.2, 9.0))),
+        *(_wire("GND", TRACK, "F", at, "B") for at in ((0.0, -9.6), (11.7, 1.2), (11.5, 8.0))),
         _wire("GND", TRACK, "F", (-7.0, -2.25), (-8.25, -2.25), (-8.4, -2.1), "B"),
     ),
+    texts=(*(Text(value, (BALL_X + x, y), "F", turn=turn) for value, x, y, turn in (
+        ("4k7", -7.85, -8.2, 0), ("100n", -7.95, 8.15, 0), ("10n", -3.6, -8.45, 0), ("4u7", 3.6, -9.05, 0), ("100n", 7.9, 6.45, 0),
+        ("10n", 6.6, 11.5, 0), ("10u", 10.6, 9.0, 90), ("100n", 10.4, 1.95, 90), ("4u7", 10.4, -2.0, 90))),
+           Text("PIN 1", (BALL_X - 8.5, -4.1), "B")),                       # the sensor's first pin
     screws=tuple((BALL_X + x, y) for x, y in ((-8.9, 10.4), (-8.9, -10.4), (8.8, -9.8), (10.1, 4.9))),
 )

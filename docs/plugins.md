@@ -17,6 +17,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | links | [Bluetooth, no cable](../plugins/links/ble/README.md) | `ble` |
 | power | [One 500 mAh lithium battery per half](../plugins/power/lipo_500/README.md) | `lipo-500` |
 | modules | [Azoteq TPS43 trackpad](../plugins/modules/trackpad_tps43/README.md) | `trackpad-tps43` |
+| modules | [34 mm trackball](../plugins/modules/trackball_34/README.md) | `trackball-34` |
 | modules | [Rotary knob with a push button (EC11)](../plugins/modules/knob_ec11/README.md) | `knob-ec11` |
 
 ## Writing one
@@ -45,7 +46,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | `parts` | what it puts on the half board: a place, and a part from [`parts.py`](../tuple_kb/core/parts.py), which also has its order numbers. The same place needs the same footprint in every build |
 | `outline` | a module's shape in mm about its centre, which has to fit its bay |
 | `carrier` | a module's [own board](modules.md#a-modules-own-board), if it has one: outline, parts, wires, prints |
-| `body` | what a module adds to its lid and cuts out of it, its inserts, and the room it takes under the lid |
+| `body` | what a module adds to its lid and cuts out of it, its inserts, the room it takes under the lid, its cable's way where that isn't straight, and its own printed parts |
 
 A plugin imports `tuple_kb.core` only.
 

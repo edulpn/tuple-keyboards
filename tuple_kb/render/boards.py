@@ -8,6 +8,8 @@ from tuple_kb.build import half_board, module_board
 from tuple_kb.core.board import Board
 from tuple_kb.core.resolver import Design
 
+SHAPE = 1.2                             # a picture's width by its height: a board that is less wide is drawn smaller
+
 
 def pictures(designs: Sequence[Design], folder: Path) -> list[Path]:
     folder.mkdir(parents=True, exist_ok=True)
@@ -26,5 +28,5 @@ def _of(name: str, laid_out: Board, faces: dict[str, str], folder: Path) -> list
         kicad.write(laid_out, board)
         files = {folder / f"{name}-{view}.png": face for view, face in faces.items()}
         for file, face in files.items():
-            kicad.picture(board, face, file, zoom=min(1.0, wide / high))
+            kicad.picture(board, face, file, zoom=min(1.0, wide / high / SHAPE))
     return list(files)

@@ -2,9 +2,11 @@
 
 [Home](../../README.md) › Keyboards › Tuple58
 
-58 keys in the Lily58 layout (29 per half), a knob on the `lhs` and a trackpad on the `rhs`, MX hotswap switches and a gasket-mount case. **Status: designed, not built yet.** The boards, the case and the firmware pass their [checks](../../docs/checks.md).
+58 keys in the Lily58 layout (29 per half), a knob on the `lhs` and a trackpad or a [trackball](../../plugins/modules/trackball_34/README.md) on the `rhs`, MX hotswap switches and a gasket-mount case. **Status: designed, not built yet.** The boards, the case and the firmware pass their [checks](../../docs/checks.md).
 
 ![Tuple58 on the desk, a knob on the left half and a trackpad on the right one](images/case.png)
+
+![the same with the trackball](../../plugins/modules/trackball_34/images/case.png)
 
 *Drawn from the CAD model. The keycaps and the knob are simplified.*
 
@@ -16,7 +18,9 @@
 | `wired-rgb` | the same | USB-C cable | one LED per key | the same |
 | `wireless` | nice!nano v2 or SuperMini nRF52840, ZMK | Bluetooth | no | COL5 |
 
-All three use the same [half board](../../docs/half-board.md). It uses all 30 positions of the [matrix](../../docs/half-board.md#matrix): 29 for keys and one for the knob's push button.
+These have the trackpad. `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball` are the same with the trackball. To change over later takes the other module, its lid and that build's firmware.
+
+All of them use the same [half board](../../docs/half-board.md). It uses all 30 positions of the [matrix](../../docs/half-board.md#matrix): 29 for keys and one for the knob's push button.
 
 ## The half board
 
@@ -72,6 +76,7 @@ The [case](../../docs/case.md) tilts each half by 6°.
 | layer | left hand | right hand | knob |
 |---|---|---|---|
 | `base` | letters, modifiers, space on the thumb | letters, Enter and Backspace on the thumb | volume, press to mute |
+| `mouse`, with the trackball only: on while the ball moves | mouse buttons on `F`, `D`, `S` | mouse buttons on `J`, `K`, `L` | |
 | `fn` | F-keys, mouse buttons for the trackpad, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, Delete, `=` and `\` | page up and down, press to play |
 | `system` | Bluetooth, RGB, bootloader | bootloader | screen brightness |
 

@@ -118,6 +118,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless", "_rhs.overlay", "    scroll;", "", SETTINGS),
     ("wireless", "_rhs.overlay", r'(&pro_micro_i2c \{\s+status = )"okay"', r'\1"disabled"', SETTINGS),
     ("wireless", "config/tuple58.conf", "CONFIG_I2C=y\n", "", SETTINGS),
+    ("wireless", "_lhs.overlay", r"input-processors = <&zip_scroll_scaler 1 3>;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "zmk,physical-layout = &layout;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "zmk,kscan = &kscan;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "transform = <&transform>;", "", SETTINGS),

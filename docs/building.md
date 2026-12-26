@@ -94,12 +94,12 @@ A key that is dead: look at its diode and its socket. A whole row or column: loo
 
 ## 9. Modules
 
-Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md).
+Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md), [trackball](../plugins/modules/trackball_34/README.md#putting-it-together). The trackball's page has all its steps, so skip the rest of this one for it.
 
 1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top.
 2. **Trackpad:** each wire joins two pads of the same name, `RDY` to `RDY`. Don't stick it to the lid yet.
 3. **Knob:** solder its two wires between the holes marked `BUTTON` on both boards. Cut the encoder's pins short and tape them over.
-4. **Try it** with the flat cable. Its contacts face the board at both ends: down on the half board, up on the module.
+4. **Try it** with the flat cable. Its contacts face the board at both ends: down on the half board, up on the knob and the trackpad.
 
 ## 10. Case
 
@@ -110,7 +110,7 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 | the frame's seven holes, from below | M3 |
 | the plate's four holes, from below | M2 |
 | the frame's five holes round the lid, from above | M2, pushed on down to where the hole narrows, its top 3.6 mm below the frame's |
-| the knob's four posts under its lid | M2 |
+| the four posts under the knob's lid, and under the trackball's | M2 |
 
 **Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, and on the three pillars.
 
@@ -121,8 +121,8 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 3. **Wireless:** lay the battery into its place on the tub's floor, lead its wires to the socket and plug it in, with the switch off.
 4. Lower the plate with the board into the tub.
 5. Put the frame on, hold both together and turn them over. Put in the seven M3 screws, first loosely, then crosswise until they are snug.
-6. Screw the knob's board to its lid, or stick the trackpad into its pocket. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
-7. Plug the flat cable in, lay the lid in place without pinching it, and put in the five M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
+6. Screw the knob's or the trackball's board to its lid, or stick the trackpad into its pocket. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
+7. Plug the flat cable in (the trackball's goes down through the board's opening), lay the lid in place without pinching it, and put in the five M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
 8. Stick the feet on, put the keycaps and the knob on.
 
 Press the plate at each corner: it has to give a little and come back everywhere.

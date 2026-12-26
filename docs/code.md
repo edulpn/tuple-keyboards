@@ -53,13 +53,15 @@ KEYBOARD = Keyboard(
     case=CASE,                       # its tent, the lid's screws, the pillars, the battery's place
     layers=LAYERS,                   # the keymap
     builds={
-        "wired": Build(controller="rp2040-ce", link="usb-c"),
-        "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e"),
-        "wireless": Build(controller="nice-nano", link="ble", power="lipo-500"),
+        "wired": Build(controller="rp2040-ce", link="usb-c", modules=KNOB_AND_TRACKPAD),
+        "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e", modules=KNOB_AND_TRACKPAD),
+        "wireless": Build(controller="nice-nano", link="ble", power="lipo-500", modules=KNOB_AND_TRACKPAD),
+        ...                          # and the same three with the trackball
     },
-    modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}},
 )
 ```
+
+A build's `modules` say what goes in each half's bays: `{"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}}`.
 
 `resolve(keyboard, build, plugins)` returns a frozen `Design`: its controller, matrix and modules, every signal on a pin, every rail with its budget, the parts on each half, and the [solder jumpers](half-board.md#solder-jumpers) to close on each half. All later steps take that value and nothing else. Settings come in as arguments, never from environment variables read inside the code.
 

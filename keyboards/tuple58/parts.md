@@ -71,3 +71,26 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | 1u keycap for MX | 56 | 56 | 56 |  |  |
 | 1.5u keycap for MX | 2 | 2 | 2 |  |  |
 | lithium cell, 3.7 V, 500 mAh, with protection and a JST PH plug, 5.5 × 30 × 35 mm at most (503035) |  |  | 2 |  |  |
+
+## `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball`
+
+As above, with these more or fewer:
+
+| | | maker's number | LCSC |
+|---|---|---|---|
+| M2 × 5 pan head screw | +4 |  |  |
+| M2 heat-set insert, 3.6 mm wide, 3 mm long | +4 |  |  |
+| 34 mm trackball, its board, 1.6 mm: `trackball-34-gerbers.zip` | +1 |  |  |
+| laser motion sensor, PixArt PMW3610DM-SUDU | +1 | PMW3610DM-SUDU | [C42442560](https://www.lcsc.com/product-detail/C42442560.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | +2 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
+| 10 nF ceramic capacitor, X7R, 0805 | +2 | CL21B103KBANNNC | [C1710](https://www.lcsc.com/product-detail/C1710.html) |
+| 10 µF ceramic capacitor, X7R, 0805 | +1 | CL21B106KOQNNNE | [C95841](https://www.lcsc.com/product-detail/C95841.html) |
+| 4.7 µF ceramic capacitor, X5R, 0805 | +2 | CL21A475KAQNNNE | [C1779](https://www.lcsc.com/product-detail/C1779.html) |
+| 1.8 V regulator, SOT-23 (Torex XC6206P182MR) | +1 | XC6206P182MR | [C21659](https://www.lcsc.com/product-detail/C21659.html) |
+| 34 mm ball, as in Logitech's M570, M575 and MX Ergo | +1 | PERIPRO-303 |  |
+| lens for the sensor, PixArt LM18-LSI | +1 |  |  |
+| 2 mm ball of silicon nitride (Si3N4) or zirconia, for the bearings | +3 |  |  |
+| 4700 Ω resistor, 0805 | −1 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
+| Azoteq TPS43 trackpad, its board, 1.6 mm: `trackpad-tps43-gerbers.zip` | −1 |  |  |
+| trackpad, Azoteq TPS43 | −1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |
+| stiff bare wire, 0.5 to 0.8 mm thick, 15 mm | −6 |  |  |

@@ -6,7 +6,7 @@ import pytest
 
 from tuple_kb.build.module_board import lay_out
 from tuple_kb.core.board import Placed
-from tuple_kb.core.footprints import FOOTPRINTS, TPS43_PADS, VIK, VIK_MODULE
+from tuple_kb.core.footprints import FOOTPRINTS, TPS43_PADS, VIK, VIK_MODULE, VIK_MODULE_ABOVE
 from tuple_kb.core.resolver import ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
 
@@ -14,7 +14,11 @@ pytest.importorskip("pcbnew")
 from tuple_kb.verify.board import contacts, modules  # noqa: E402
 
 MODULES = {name: plugin for name, plugin in load_plugins().items() if plugin.carrier}
-RULES, LINE = "KiCad's design rules", "its connector on the middle line, open to the right"
+RULES, LINE = "KiCad's design rules", "its connector on the middle line, open to the "
+# where the connector sits: the board's face, where it opens to, and how often the cable has turned over on its way there. It leaves
+# the half's connector to the right. To the trackball's it goes down through the opening and back to the left under the board, and
+# turns over once more to go in from there
+CONNECTORS = {VIK_MODULE: ("B", "right", 1), VIK_MODULE_ABOVE: ("F", "left", 2)}
 SIGNALS = "its connector has the signals and the supply it needs, each on its own contact"
 MET = "its parts' contacts meet their nets"
 
@@ -24,21 +28,27 @@ def faults(name, change=lambda board: board):
 
 
 def with_connector(board, **changes):
-    return replace(board, parts=tuple(replace(p, **changes) if p.footprint is VIK_MODULE else p for p in board.parts))
+    return replace(board, parts=tuple(replace(p, **changes) if p.footprint in CONNECTORS else p for p in board.parts))
+
+
+def connector_of(name):
+    return next(part for part in lay_out(MODULES[name]).parts if part.footprint in CONNECTORS)
 
 
 @pytest.mark.parametrize("name", MODULES)
 def test_it_is_right_and_each_fault_is_found(name):
     assert faults(name) == set()
     assert faults(name, lambda board: replace(board, tracks=board.tracks[1:])) == {RULES}
-    assert LINE in faults(name, lambda board: with_connector(board, at=(12.0, 1.0)))
-    assert LINE in faults(name, lambda board: with_connector(board, turn=-90))
+    connector = connector_of(name)
+    line = LINE + CONNECTORS[connector.footprint][1]
+    assert line in faults(name, lambda board: with_connector(board, at=(connector.at[0], 1.0)))
+    assert line in faults(name, lambda board: with_connector(board, turn=-connector.turn))
     assert "parts inside the board's edge" in faults(name, lambda board: with_connector(board, at=(40.0, 0.0)))
 
 
 @pytest.mark.parametrize("name", MODULES)
 def test_a_wrong_net_is_found(name):
-    connector = next(part for part in lay_out(MODULES[name]).parts if part.footprint is VIK_MODULE)
+    connector = connector_of(name)
     nets = dict(connector.nets)
     assert SIGNALS in faults(name, lambda board: with_connector(board, nets={k: v for k, v in nets.items() if k != "GND"}))
     assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "GPIO1": nets["GPIO2"], "GPIO2": nets["GPIO1"]}))
@@ -47,7 +57,7 @@ def test_a_wrong_net_is_found(name):
     for one, other in combinations(sorted(set(wanted)), 2):
         swap = {one: other, other: one}
         assert MET in faults(name, lambda board, swap=swap: replace(board, parts=tuple(
-            p if p.footprint is VIK_MODULE else replace(p, nets={k: swap.get(str(v), v) for k, v in p.nets.items()}) for p in board.parts)))
+            p if p.footprint in CONNECTORS else replace(p, nets={k: swap.get(str(v), v) for k, v in p.nets.items()}) for p in board.parts)))
 
 
 def test_a_module_whose_contacts_are_not_written_down_is_found():
@@ -65,6 +75,30 @@ def test_names_beside_the_wrong_pads_are_found():
     swap = {"RDY": "SDA", "SDA": "RDY"}
     assert faults("trackpad-tps43", lambda board: replace(board, texts=tuple(
         replace(text, text=swap.get(text.text, text.text)) for text in board.texts))) == {"pads' names beside their pads"}
+
+
+@pytest.mark.parametrize("name, value", [("trackpad-tps43", "100n"), ("trackpad-tps43", "4k7"), *(
+    ("trackball-34", value) for value in ("4k7", "100n", "10n", "10u", "4u7"))])
+def test_a_value_that_is_missing_or_wrong_is_found(name, value):
+    values = "resistors' and capacitors' values beside them"
+    assert faults(name, lambda board: replace(board, texts=tuple(t for t in board.texts if t.text != value))) == {values}
+    assert values in faults(name, lambda board: replace(board, texts=tuple(replace(t, at=(t.at[0] + 4, t.at[1])) for t in board.texts)))
+
+
+def test_the_trackballs_sensor_has_its_first_pin_marked():
+    """On the side it goes in from. It also fits the holes turned by half a turn, but not from the other side."""
+    pads = FOOTPRINTS["pmw3610-below"].pads
+    holes = {(round(x, 2), round(y, 2)) for x, y in (pad.at for pad in pads)}
+
+    def fits(x, y):
+        moved = [(x * a, y * b) for a, b in holes]
+        first, corner = min(moved), min(holes)
+        return {(round(a + corner[0] - first[0], 2), round(b + corner[1] - first[1], 2)) for a, b in moved} == holes
+    assert (fits(1, 1), fits(-1, -1), fits(-1, 1), fits(1, -1)) == (True, True, False, False)
+    board = lay_out(MODULES["trackball-34"])
+    sensor, mark = next(p for p in board.parts if p.ref == "sensor"), next(t for t in board.texts if t.text == "PIN 1")
+    away = {pad.name: mark.shape().distance(sensor.move(pad.shape())) for pad in pads}
+    assert mark.face == "B" and min(away, key=away.get) == "+VCSEL" and away["+VCSEL"] < 1.0
 
 
 def test_a_joint_under_the_connector_is_found():
@@ -89,17 +123,19 @@ def ends(placed, face, half_turn=False):
 @pytest.mark.parametrize(("side", "face"), [("lhs", "F"), ("rhs", "B")])
 @pytest.mark.parametrize("name", MODULES)
 def test_the_cable_joins_equal_signals(name, side, face):
-    """It leaves the half's connector, bends back over itself and enters the module's from the same side, so equal signals have
-    to be at equal heights. Turning the half board over for the rhs mirrors it left to right: heights stay, and the connector's
-    mouth is on the left. So the module goes in turned by half a turn there."""
+    """However often it turns over, each of its lines stays at its height on the middle line, so equal signals have to be at equal
+    heights. Its contacts are on one side, and face the board in both connectors. Turning the half board over for the rhs mirrors it left
+    to right: heights stay, and the connector's mouth is on the left. So the module goes in turned by half a turn there."""
     keyboard = load_keyboards()["tuple58"]
     place, bay = keyboard.places["module-connector"], keyboard.bays["inner"].box
     half = Placed("connector", VIK, (0.0, place.y - (bay.y0 + bay.y1) / 2), place.turn, {})
-    module = next(part for part in lay_out(MODULES[name]).parts if part.footprint is VIK_MODULE)
-    at_the_half, at_the_module = ends(half, face), ends(module, "B", half_turn=side == "rhs")
+    module = connector_of(name)
+    on, _, turned_over = CONNECTORS[module.footprint]
+    at_the_half, at_the_module = ends(half, face), ends(module, on, half_turn=side == "rhs")
+    assert (turned_over % 2 == 1) == (on == "B"), "they face down in the half's, and up only where the module's board is above"
     assert len(at_the_half) == 12
     assert at_the_half == pytest.approx(at_the_module)
-    assert at_the_half != pytest.approx(ends(module, "B", half_turn=side == "lhs"))         # not the other way round
+    assert at_the_half != pytest.approx(ends(module, on, half_turn=side == "lhs"))         # not the other way round
 
 
 def test_the_trackpads_pads_are_as_its_underside_shows():
