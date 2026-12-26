@@ -17,7 +17,7 @@ Both half boards are the same. Lay them down with the thumb keys towards you:
 - **left half (`lhs`):** the controller's place is on the right;
 - **right half (`rhs`):** turned over, so that it is on the left.
 
-Write `L up` and `R up` on the faces you now see. **What faces you is the upper side from here on, and the other one the underside.** Nearly every part can be soldered on the wrong face, so look at those letters each time.
+Write `L up` and `R up` on the faces you now see. **What faces you is the upper side from here on, and the other one the underside.** Nearly every part can be soldered on the wrong face, so look at those letters each time. The board says so too, under its opening: the face you now see has `lhs → switches on this side` on the left half, and `rhs → switches on this side` on the right one.
 
 ## 2. Small parts
 
@@ -38,7 +38,7 @@ Close them with a drop of solder across the two pads, on either face:
 | wired, with or without RGB | 5 V | 5 V, RHS |
 | wireless | COL5 | COL5 |
 
-**Never close 5 V on a wireless build:** it puts the battery on lines that aren't made for it. [What each one does](half-board.md#solder-jumpers).
+BYPASS stays open: it is for a module that uses the LEDs' data, and none of ours does. **Never close 5 V on a wireless build:** it puts the battery on lines that aren't made for it. [What each one does](half-board.md#solder-jumpers).
 
 ## 4. Large parts
 

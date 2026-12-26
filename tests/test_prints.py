@@ -13,7 +13,7 @@ from tuple_kb.verify.board import rules  # noqa: E402
 
 PLUGINS = load_plugins()
 MODULES = [name for name, plugin in PLUGINS.items() if plugin.carrier]
-CLEAR = "prints clear of pads and vias"
+CLEAR = "prints clear of pads, edges and vias"
 
 
 def lay_out(name):
@@ -45,6 +45,26 @@ def test_a_print_across_a_via_or_a_hole_is_found(name, face):
     assert crowded(replace(board, texts=(*board.texts, Text("I", via, face))))
     for at in (via, screw):
         assert crowded(replace(board, drawings=(*board.drawings, dash(at, face))))
+
+
+def test_a_print_in_a_cutout_beside_one_or_off_the_board_is_found():
+    board = lay_out("tuple58")
+    led = next(part for part in board.parts if part.ref == "key-leds-00")
+    opening = next(hole for hole in board.holes if hole.size[0] > 3)
+    x, y = led.point((0.0, -5.05))                              # its cutout is 3.6 mm wide
+    over = opening.at[1] + opening.size[1] / 2
+    for at, found in (((x, y), True), ((x, y + 1.6 + 0.075 + 0.05), True), ((opening.at[0], over + 0.075 + 0.05), True),
+                      ((opening.at[0], over + 0.075 + 0.25), False), (opening.at, True), ((x - 60, y), True)):
+        for face in "FB":
+            assert crowded(replace(board, texts=(), drawings=(dash(at, face),))) == found, (at, face)
+
+
+def test_a_print_on_a_pad_that_is_on_the_other_face_only_is_fine():
+    board = lay_out("trackpad-tps43")
+    connector = next(part for part in board.parts if part.ref == "connector")
+    tab = connector.point(max((pad for pad in connector.footprint.pads if pad.faces == "B"), key=lambda pad: pad.size[0]).at)
+    for face, found in (("F", False), ("B", True)):
+        assert crowded(replace(board, texts=(), drawings=(dash(tab, face),))) == found
 
 
 @pytest.mark.parametrize(("away", "found"), [(0.10, True), (0.20, False)])

@@ -1,7 +1,7 @@
 """The logo of VIK, the module connector's standard, which asks for it on every board that keeps to it.
 
-By Sadek Baroudi, CERN-OHL-P-2.0: https://github.com/sadekbaroudi/vik, `vik-logo-small`. Its lines are drawn wider here than there,
-as JLCPCB prints nothing under 0.15 mm.
+By Sadek Baroudi, CERN-OHL-P-2.0 (`LICENSE-CERN-OHL-P-2.0`): https://github.com/sadekbaroudi/vik, `vik-logo-small`.
+Modified on 2026-12-26: written as Python, its lines 0.15 mm wide and not 0.1, as JLCPCB prints nothing thinner, and its size a choice.
 """
 from tuple_kb.core.board import XY, Drawing
 
@@ -15,5 +15,5 @@ _LINES = (
 
 
 def logo(at: XY, face: str, scale: float = 1.0) -> Drawing:
-    """5.8 mm wide and 5.0 high at its smallest."""
+    """5.9 mm wide and 5.2 high at a scale of 1."""
     return Drawing("VIK", tuple(tuple((x * scale, y * scale) for x, y in line) for line in _LINES), at, face, WIDTH)

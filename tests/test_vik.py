@@ -51,6 +51,16 @@ def test_the_half_board_keeps_to_it():
     assert faults(replace(board, drawings=board.drawings[:1])) == {LOGO}
 
 
+@pytest.mark.parametrize("face", "FB")
+@pytest.mark.parametrize("part", ["module-connector", "controller"])
+def test_a_logo_under_a_part_of_either_half_is_found(part, face):
+    board = half()
+    x, y = next(p.at for p in board.parts if p.ref == part)
+    x += 2.0 if part == "module-connector" else 0.0
+    logos = tuple(replace(logo, at=(x, y)) if logo.name == "VIK" and logo.face == face else logo for logo in board.drawings)
+    assert faults(replace(board, drawings=logos)) == {LOGO}
+
+
 @pytest.mark.parametrize("change", [
     lambda logo: replace(logo, name="tuple"), lambda logo: replace(logo, width=0.1), lambda logo: replace(logo, at=(40.0, 0.0)),
     lambda logo: replace(logo, at=(7.0, 2.5))], ids=["missing", "thin", "beside the board", "on a pin"])

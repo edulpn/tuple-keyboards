@@ -21,7 +21,7 @@ THINNEST = 0.15                                 # mm, the thinnest line that JLC
 def keyboard(board: Board, connector: Placed) -> Iterator[Check]:
     for face in "FB":
         yield _contacts(connector, face, KEYBOARD, everything=True)
-    yield _logo(board, "FB")
+    yield _logo(board, "FB", turned_over=True)
 
 
 def module(board: Board, connector: Placed) -> Iterator[Check]:
@@ -30,7 +30,7 @@ def module(board: Board, connector: Placed) -> Iterator[Check]:
     used = set(connector.nets.values()) & {Signal.SDA, Signal.SCL}
     pulled = {net for part in board.parts if part.ref.startswith("pull-up") and V33 in part.nets.values() for net in part.nets.values()}
     yield Check("VIK: pull-ups for I2C, if it uses that", used <= pulled, ", ".join(sorted(used & pulled)) or "it doesn't")
-    yield _logo(board, "")
+    yield _logo(board, "", turned_over=False)
 
 
 def _contacts(connector: Placed, face: str, order: tuple[str, ...], everything: bool) -> Check:
@@ -45,19 +45,20 @@ def _contacts(connector: Placed, face: str, order: tuple[str, ...], everything: 
     return Check(f"VIK: the connector's contacts on face {face}", not wrong, "; ".join(wrong) or "in its order")
 
 
-def _beside(board: Board, face: str) -> Iterator[Polygon]:
-    """What would cover a print on this face, or be covered by it."""
+def _beside(board: Board, face: str, turned_over: bool) -> Iterator[Polygon]:
+    """What would cover a print on this face, or be covered by it. A board that serves turned over too has every part on either face."""
     for part in board.parts:
-        yield from part.bodies({"F": "up", "B": "down"}[face])
+        for side in ("up", "down") if turned_over else ({"F": "up", "B": "down"}[face],):
+            yield from part.bodies(side)
         yield from (part.move(pad.shape()) for pad in part.footprint.pads if face in pad.faces)
     yield from (text.shape() for text in board.texts if text.face == face)
 
 
-def _logo(board: Board, faces: str) -> Check:
+def _logo(board: Board, faces: str, turned_over: bool) -> Check:
     logos = [drawing for drawing in board.drawings if drawing.name == "VIK"]
     missing = set(faces) - {logo.face for logo in logos} or (set() if logos else {"any face"})
     hidden = [logo for logo in logos if logo.width < THINNEST or not board.whole().contains(logo.shape())
-              or any(logo.shape().intersects(other) for other in _beside(board, logo.face))]
+              or any(logo.shape().intersects(other) for other in _beside(board, logo.face, turned_over))]
     return Check("VIK: its logo", not missing and not hidden,
                  f"not on {', '.join(sorted(missing))}" if missing else "not clear, or too thin" if hidden else
                  f"on {' and '.join(sorted(logo.face for logo in logos))}")

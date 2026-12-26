@@ -16,6 +16,7 @@ from tuple_kb.verify.board import contacts, fit, vik
 from tuple_kb.verify.board.prints import BESIDE
 from tuple_kb.verify.board.rules import by_kicad
 
+NEARER = 0.2                            # mm: how much further from a value the next part has to be
 MOUTH = {VIK_MODULE: (90, "right"), VIK_MODULE_ABOVE: (-90, "left")}       # how each is turned, and where its cable comes from
 CARRIES = schematic.MODULE["module-connector"]     # the half's connector: the same names, whichever way the cable bends
 
@@ -73,12 +74,13 @@ def _value(title: str) -> str:
 
 
 def _has_its_value(ref: str, values: dict[str, str], board: Board) -> bool:
-    """On its own face, close to it, and nearer to it than to any part with another value."""
+    """On its own face, close to it, and clearly nearer to it, from the middle of the word, than to any part with another value."""
     shapes = {part.ref: unary_union([part.move(pad.shape()) for pad in part.footprint.pads]) for part in board.parts}
     face = {"up": "F", "down": "B"}[next(part for part in board.parts if part.ref == ref).footprint.bodies[0][1]]
     others = [shapes[other] for other, value in values.items() if value != values[ref]]
-    return any(text.text == values[ref] and text.face == face and (away := text.shape().distance(shapes[ref])) <= BESIDE
-               and all(away < text.shape().distance(other) for other in others) for text in board.texts)
+    return any(text.text == values[ref] and text.face == face and text.shape().distance(shapes[ref]) <= BESIDE
+               and all(Point(text.at).distance(shapes[ref]) + NEARER < Point(text.at).distance(other) for other in others)
+               for text in board.texts)
 
 
 def _beside_its_pad(text: Text, board: Board) -> bool:

@@ -18,6 +18,6 @@ def by_kicad(board: Board) -> tuple[list[Check], list[Area]]:
     first = "; ".join(f"{f.rule} at {f.at[0]:.1f}, {f.at[1]:.1f}" for f in found[:3])
     return [Check("KiCad's design rules", not found,
                   f"{len(found)} violations: {first}" if found else "no violation, nothing left unconnected"),
-            Check("prints clear of pads and vias", not crowded,
+            Check("prints clear of pads, edges and vias", not crowded,
                   f"{len(crowded)} too near: {'; '.join(crowded[:3])}" if crowded else
-                  f"{PRINT_TO_PAD} mm to every pad and hole, {PRINT_TO_VIA} to every via")], poured
+                  f"{PRINT_TO_PAD} mm to every pad, hole and edge, {PRINT_TO_VIA} to every via")], poured

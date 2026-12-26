@@ -32,13 +32,17 @@ def test_every_parenthesis_has_its_other_half(face):
 def test_the_pattern_keeps_off_everything_else(face):
     lines = [LineString(line) for line in PATTERN[face].placed()]
     others = [part.move(pad.shape()) for part in BOARD.parts for pad in part.footprint.pads]
-    others += [Point(via.at).buffer(via.size / 2) for via in BOARD.vias]
+    others += [part.move(hole.shape()) for part in BOARD.parts for hole in part.footprint.holes]
+    others += [body for part in BOARD.parts for side in ("up", "down") for body in part.bodies(side)]
+    others += [part.move(LineString(line)) for part in BOARD.parts for on, line in part.footprint.marks if on == face]
+    vias = [Point(via.at).buffer(via.size / 2) for via in BOARD.vias]
     others += [text.shape() for text in BOARD.texts if text.face == face]
     others += [drawing.shape() for drawing in BOARD.drawings if drawing.face == face and drawing.name != "pattern"]
     assert not any(MultiLineString(PATTERN[face].placed()[i:i + 2 * STEPS]).convex_hull.intersects(other)
-                   for i in range(0, len(lines), 2 * STEPS) for other in others)
+                   for i in range(0, len(lines), 2 * STEPS) for other in (*others, *vias))
     assert all(BOARD.whole().buffer(-art.EDGE + 0.01).contains(line) for line in lines)
-    assert min(line.distance(other) for line in lines for other in others) >= art.VIA_ROOM - 0.01
+    assert min(line.distance(other) for line in lines for other in vias) >= art.VIA_ROOM - 0.01
+    assert min(line.distance(other) for line in lines for other in others) >= art.ROOM - 0.01
 
 
 @pytest.mark.parametrize("face", "FB")

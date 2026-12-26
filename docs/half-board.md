@@ -27,7 +27,7 @@ What goes in one way round only is marked on both faces: a stripe at each diode'
 
 Besides the labels for the parts, both faces carry the keyboard's name and:
 
-- **Which side is up:** `lhs → switches on this side` on one face, `rhs → switches on this side` on the other. A [check](checks.md#the-board) compares that with where the parts go.
+- **Which side is up:** `lhs → switches on this side` and `rhs → sockets on this side` on one face, and the two swapped on the other. A [check](checks.md#the-board) compares that with where the parts go.
 - **A keyboard is a pair of halves,** in three languages. Swift is on the `lhs`'s upper face, Kotlin on the `rhs`'s:
 
   | | |
@@ -37,7 +37,7 @@ Besides the labels for the parts, both faces carry the keyboard's name and:
   | Haskell, on both | `(,) <$> lhs <*> rhs` |
 
 - **Credit:** the maker, the revision and the year, and whose key layout it is.
-- **The empty tuple,** `()`, as a pattern wherever there is room for a whole one.
+- **The empty tuple,** `()`, as a pattern: a grid of them, without those that would meet something else.
 - **The logo** in bare copper, and [VIK's](vik.md#the-logo) beside the module connector.
 
 The words are in the keyboard's own file, [`keyboards/tuple58`](../keyboards/tuple58/__init__.py). The pattern places itself, in [`art.py`](../tuple_kb/build/art.py).

@@ -12,7 +12,7 @@ from tuple_kb.core.board import FACES, XY, Board, Drawing
 WIDE = HIGH = 9.525                     # mm from one pair of parentheses to the next, half a key. Every other column is half of that higher
 TALL, APART, BULGE = 2.4, 0.45, 0.55    # a parenthesis, how far its ends are from the pair's middle, and how far it curves out
 LINE = 0.2
-START = (0.5, -0.5)                     # where one of them is: Tuple58 has room for the most of them with this
+START = (0.5, -3.0)                     # where one of them is: Tuple58 has room for the most of them with this
 EDGE, ROOM, VIA_ROOM = 1.0, 0.5, 0.25   # to the board's edge, to everything else, and to a via
 
 
@@ -21,8 +21,9 @@ def pattern(board: Board) -> tuple[Drawing, ...]:
 
 
 def _free(board: Board, face: str) -> BaseGeometry:
-    side = {"F": "up", "B": "down"}[face]
-    taken = [shape for part in board.parts for shape in (*part.bodies(side), *(part.move(pad.shape()) for pad in part.footprint.pads))]
+    """Clear of every part, whichever half the board is."""
+    taken = [shape for part in board.parts for shape in (*part.bodies("up"), *part.bodies("down"))]
+    taken += [part.move(pad.shape()) for part in board.parts for pad in part.footprint.pads]
     taken += [part.move(hole.shape()) for part in board.parts for hole in part.footprint.holes]
     taken += [part.move(LineString(line)) for part in board.parts for on, line in part.footprint.marks if on == face]
     taken += [area.shape for area in board.areas if area.net is None and not area.tracks]

@@ -8,16 +8,16 @@
 
 | [asked for](https://github.com/sadekbaroudi/vik#vik-keyboard-certification-card) | | Tuple58's half board |
 |---|---|---|
-| FPC connector | required | yes, one on each face; only one is fitted |
+| FPC connector, wired to the specification | required | **wired: yes. Wireless: all but 5 V and RGB.** One on each face, and only one is fitted |
 | Breakout pins | recommended | no |
 | Supplies SPI | required | yes |
 | Supplies I2C | required | yes |
 | I2C on the main board | discouraged | none |
 | I2C pull-ups | for information | none, they are on the module |
-| Supplies RGB | required | **wired: yes. Wireless: no** |
-| Extra GPIO 1 and 2 | required | yes. Digital in every build; analog only on RP2040 pins that can, which our firmware doesn't use |
+| Supplies RGB | required | **wired: yes**, and without LEDs the [BYPASS jumper](half-board.md#solder-jumpers) has to be closed for it. **Wireless: no** |
+| Extra GPIO 1 and 2 | required | analog and digital, on [every controller](controllers.md#pins). Our firmware uses them as digital |
 
-**A wireless half has no RGB data and no 5 V.** VIK's checklist requires the first, so a wireless build isn't fully VIK. It takes every module that needs neither. [Why](modules.md#connector).
+**A wireless half has no RGB data and no 5 V.** VIK requires both lines, so a wireless build isn't fully VIK. It takes every module that needs neither. [Why](modules.md#connector).
 
 ## The modules
 
@@ -43,4 +43,4 @@
 
 ![the half board's connector, with VIK's logo above it](../keyboards/tuple58/images/half-board-lhs.png)
 
-It is printed beside the half board's connector on both faces, and once on each module's board. A [check](checks.md#the-modules-boards) fails when it is missing or covered, or when a connector's contacts aren't in VIK's order. A new module's board gets it with one line: `drawings=(vik.logo((x, y), "F"),)`.
+It is printed beside the half board's connector on both faces, and once on each module's board. On the trackpad's adapter it is on the face that the trackpad covers, as the other one has no room. A [check](checks.md#the-modules-boards) fails when it is missing or covered, or when a connector's contacts aren't in VIK's order. A new module's board gets it with one line: `drawings=(vik.logo((x, y), "F"),)`.
