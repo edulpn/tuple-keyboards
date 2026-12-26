@@ -1,4 +1,4 @@
-from tuple_kb.core import parts
+from tuple_kb.core import parts, vik
 from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.firmware import Qmk, Zmk
@@ -37,6 +37,7 @@ CARRIER = Carrier(
     ),
     texts=(*(Text(name, (x, -12.4), face) for name, x in (("RDY", 6.9), ("SDA", 17.2)) for face in "FB"),
            Text("4k7", (15.7, -10.4), "B"), Text("100n", (12.0, -10.4), "B")),
+    drawings=(vik.logo((12.0, 3.9), "F", 1.1),),
 )
 
 # The trackpad is stuck into a pocket that leaves 1 mm of lid over it, and the adapter hangs 1 mm under its highest part

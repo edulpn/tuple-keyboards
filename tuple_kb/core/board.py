@@ -141,6 +141,24 @@ class Text:
 
 
 @dataclass(frozen=True)
+class Drawing:
+    """Printed lines, such as a logo. They are given as seen on the face they are on."""
+    name: str
+    lines: tuple[tuple[XY, XY], ...]    # from its middle
+    at: XY
+    face: str
+    width: float
+
+    def placed(self) -> tuple[tuple[XY, XY], ...]:
+        side = 1 if self.face == "F" else -1
+        return tuple(((self.at[0] + side * a, self.at[1] + b), (self.at[0] + side * c, self.at[1] + d)) for (a, b), (c, d) in self.lines)
+
+    def shape(self) -> Polygon:
+        """The box it takes."""
+        return box(*unary_union([LineString(line).buffer(self.width / 2) for line in self.placed()]).bounds)
+
+
+@dataclass(frozen=True)
 class Board:
     name: str
     outline: Polygon
@@ -150,6 +168,7 @@ class Board:
     vias: tuple[Via, ...] = ()
     areas: tuple[Area, ...] = ()
     texts: tuple[Text, ...] = ()
+    drawings: tuple[Drawing, ...] = ()
 
     def whole(self) -> Polygon:
         """The board as it is cut, with its openings."""

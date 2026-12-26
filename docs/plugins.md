@@ -45,7 +45,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | `provides` | what others can use: pins (a controller's, by hole: see `tuple_kb/core/signals.py`), rails and features (controllers, batteries), the matrix size, the key pitch |
 | `parts` | what it puts on the half board: a place, and a part from [`parts.py`](../tuple_kb/core/parts.py), which also has its order numbers. The same place needs the same footprint in every build |
 | `outline` | a module's shape in mm about its centre, which has to fit its bay |
-| `carrier` | a module's [own board](modules.md#a-modules-own-board), if it has one: outline, parts, wires, prints |
+| `carrier` | a module's [own board](modules.md#a-modules-own-board), if it has one: outline, parts, wires, prints, and [VIK's logo](vik.md#the-logo) |
 | `body` | what a module adds to its lid and cuts out of it, its inserts, the room it takes under the lid, its cable's way where that isn't straight, and its own printed parts |
 
 A plugin imports `tuple_kb.core` only, and shapely if its shapes need it. A large one can be split over files in its own folder, as the [trackball](../plugins/modules/trackball_34) is.

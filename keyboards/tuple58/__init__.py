@@ -1,6 +1,7 @@
 """Tuple58: the Lily58 key layout (by kata0510, MIT; see NOTICE.md) with a module bay on each half."""
 from keyboards.tuple58.keymap import LAYERS
 from keyboards.tuple58.wires import WIRES
+from tuple_kb.core import vik
 from tuple_kb.core.board import Hole, Text
 from tuple_kb.core.keyboard import Bay, Box, Build, Case, Exit, Key, Keyboard, LidScrew, Place
 
@@ -82,6 +83,14 @@ TEXTS = (
     *_both("ON", 106.2, 24.0),                  # where the battery switch's lever points to
     # inside the controller's outline, for whoever measures there before it goes in
     *_both("D1", 123.9, 22.24), *_both("D0", 123.9, 19.7), *_both("GND", 124.4, 17.16),
+    # Swift on the lhs's upper face, Kotlin on the rhs's, Haskell on both: a keyboard is a pair of halves
+    Text("typealias Keyboard =", (79.0, -64.2), "F"), Text("(lhs: Half, rhs: Half)", (79.0, -66.0), "F"),
+    Text("fun keyboard(lhs: Half, rhs: Half)", (79.0, -64.2), "B"), Text("= lhs to rhs", (79.0, -66.0), "B"),
+    *_both("edulpn · rev 1 · 2026", 79.0, -67.75), *_both("layout: Lily58 by kata0510", 79.0, -69.5),
+    *_both("(,) <$> lhs <*> rhs", 47.7, -65.3),
+    *_both("Tuple58 · rev 1", 127.0, -47.6, 1.4),
+    *(Text(f"{half} → {what} on this side", (127.0, y), face) for face, halves in (("F", ("lhs", "rhs")), ("B", ("rhs", "lhs")))
+      for half, what, y in zip(halves, ("switches", "sockets"), (-49.7, -51.3), strict=True)),
     *_both("RAW", 134.2, 22.24), *_both("GND", 134.2, 19.7), *_both("VCC", 134.2, 14.62),
 )
 
@@ -106,6 +115,7 @@ KEYBOARD = Keyboard(
     apart=frozenset({(4, 0)}),
     screws=SCREWS,
     texts=TEXTS,
+    drawings=tuple(vik.logo((112.6, -20.3), face, 1.1) for face in "FB"),
     wires=WIRES,
     case=Case(
         tent=6.0,

@@ -12,7 +12,7 @@ from tuple_kb.core.check import Check
 from tuple_kb.core.footprints import VIK_MODULE, VIK_MODULE_ABOVE
 from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design
-from tuple_kb.verify.board import contacts, fit
+from tuple_kb.verify.board import contacts, fit, vik
 from tuple_kb.verify.board.prints import BESIDE
 from tuple_kb.verify.board.rules import by_kicad
 
@@ -39,6 +39,7 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
     needs = {schematic.GND, *module.needs.current_ma, *(str(signal) for signal in module.needs.signals)}
     yield Check("its connector has the signals and the supply it needs, each on its own contact",
                 has == needs and len(connector.nets) == len(needs), ", ".join(sorted(has)) or "none")
+    yield from vik.module(board, connector)
     yield Check("its parts' contacts meet their nets", *_met(module, board))
     astray = [text.text for text in board.texts if not _beside_its_pad(text, board)]
     yield Check("pads' names beside their pads", not astray, ", ".join(astray) or "all of them")

@@ -2,7 +2,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from tuple_kb.core.board import Hole, Text, Wire
+from tuple_kb.core.board import Drawing, Hole, Text, Wire
 from tuple_kb.core.firmware import Layer
 
 SIDES = ("lhs", "rhs")
@@ -93,7 +93,8 @@ class Keyboard:
     exits: Mapping[str, Exit]               # by net
     apart: frozenset[tuple[int, int]]       # (row, column) of the keys outside the grid, which `wires` joins to it
     screws: tuple[tuple[float, float], ...] # M2, through the board into the plate
-    texts: tuple[Text, ...]                 # what is printed on the board, beside the logo
+    texts: tuple[Text, ...]                 # what is printed on the board
+    drawings: tuple[Drawing, ...]           # and the logos that go with it
     wires: tuple[Wire, ...]                 # the copper that isn't the keys'
     bays: Mapping[str, Bay]
     case: Case

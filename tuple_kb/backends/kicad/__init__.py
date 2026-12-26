@@ -71,6 +71,14 @@ def write(board: Board, path: Path) -> None:
     for text in board.texts:
         for layer in BARE[text.face] if text.bare else (PRINT[text.face],):
             out.Add(_text(out, text, layer))
+    for drawing in board.drawings:
+        for start, end in drawing.placed():
+            line = pcbnew.PCB_SHAPE(out, pcbnew.SHAPE_T_SEGMENT)
+            line.SetStart(_at(start))
+            line.SetEnd(_at(end))
+            line.SetWidth(_mm(drawing.width))
+            line.SetLayer(PRINT[drawing.face])
+            out.Add(line)
     pcbnew.SaveBoard(str(path), out)
     out = pcbnew.LoadBoard(str(path))           # a pour is only cut around holes and other nets on a board read from a file
     pcbnew.ZONE_FILLER(out).Fill(out.Zones())

@@ -1,11 +1,12 @@
 """The half board: every part of every build at its place, before any copper is drawn."""
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 
 from shapely import affinity
 from shapely.geometry import JOIN_STYLE, Point, Polygon, box
 from shapely.ops import unary_union
 
-from tuple_kb.build import key_copper
+from tuple_kb.build import art, key_copper
 from tuple_kb.core import schematic
 from tuple_kb.core.board import FACES, Area, Board, Hole, Placed
 from tuple_kb.core.footprints import FOOTPRINTS, JUMPER
@@ -37,11 +38,12 @@ def lay_out(design: Design) -> Board:
     for wire in design.keyboard.wires:
         more = wire.copper()
         tracks, vias = (*tracks, *more[0]), (*vias, *more[1])
-    return Board(design.keyboard.id, shape, tuple(_parts(design)), tracks=tracks, vias=vias,
+    board = Board(design.keyboard.id, shape, tuple(_parts(design)), tracks=tracks, vias=vias,
                  holes=(*screw_holes(design.keyboard.screws), *(bay.opening for bay in design.keyboard.bays.values() if bay.opening)),
                  areas=(*pours, Area(None, "FB", antenna(design), tracks=True),
                         *screw_rooms(design.keyboard.screws)),
-                 texts=design.keyboard.texts)
+                 texts=design.keyboard.texts, drawings=design.keyboard.drawings)
+    return replace(board, drawings=(*board.drawings, *art.pattern(board)))
 
 
 def antenna(design: Design) -> Polygon:

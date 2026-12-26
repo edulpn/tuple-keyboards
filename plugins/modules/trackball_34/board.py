@@ -1,5 +1,5 @@
 """The trackball's sensor board, which hangs under the cup in the half board's opening."""
-from tuple_kb.core import parts
+from tuple_kb.core import parts, vik
 from tuple_kb.core.board import XY, Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.signals import Signal as S
@@ -89,5 +89,6 @@ CARRIER = Carrier(
         ("10n", 6.6, 11.5, 0), ("10u", 10.6, 9.0, 90), ("4u7", -3.9, -9.68, 0), ("3V0", 2.2, -10.2, 90), ("1V8", 10.6, -5.0, 90),
         ("100n", 10.4, 1.95, 90), ("4u7", 10.4, -2.0, 90))),
            Text("PIN 1", (BALL_X - 8.5, -4.1), "B")),                       # the sensor's first pin
+    drawings=(vik.logo((BALL_X + 9.05, -2.4), "B"),),
     screws=tuple((BALL_X + x, y) for x, y in ((-8.9, 10.4), (-8.9, -10.4), (8.8, -9.8), (10.1, 4.9))),
 )
