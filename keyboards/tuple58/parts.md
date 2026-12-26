@@ -89,7 +89,7 @@ As above, with these more or fewer:
 | 1.8 V regulator, SOT-23 (Torex XC6206P182MR) | +1 | XC6206P182MR | [C21659](https://www.lcsc.com/product-detail/C21659.html) |
 | 34 mm ball, as in Logitech's M570, M575 and MX Ergo | +1 | PERIPRO-303 |  |
 | lens for the sensor, PixArt LM18-LSI | +1 |  |  |
-| 2 mm ball of silicon nitride (Si3N4) or zirconia, for the bearings | +3 |  |  |
+| 2 mm ball of silicon nitride (Si3N4) or zirconia, if you want bearings that run lighter | +3 |  |  |
 | 4700 Ω resistor, 0805 | −1 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
 | Azoteq TPS43 trackpad, its board, 1.6 mm: `trackpad-tps43-gerbers.zip` | −1 |  |  |
 | trackpad, Azoteq TPS43 | −1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |

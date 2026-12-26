@@ -2,7 +2,7 @@
 
 [Home](../../../README.md) › Docs › [Plugins](../../../docs/plugins.md) › 34 mm trackball
 
-A 34 mm ball on three bearings in the lid, read by a laser sensor underneath, a PixArt PMW3610. All of it is printed but the ball, the bearings' small balls, the screws and the [sensor's board](#the-sensors-board).
+A 34 mm ball on three bearings in the lid, read by a laser sensor underneath, a PixArt PMW3610. All of it is printed but the ball, the screws and the [sensor's board](#the-sensors-board).
 
 ![Tuple58 with the trackball on its right half](images/case.png)
 
@@ -15,7 +15,7 @@ A 34 mm ball on three bearings in the lid, read by a laser sensor underneath, a 
 - **20 of its 34 mm stand above the lid.** Its widest part is 3 mm above the lid, so nothing covers it and it lifts out by hand for cleaning. That also means that it falls out when the keyboard is turned over: for that there is the [carrying ring](#printed-parts).
 - **It is sunk through the half board,** which has a round opening for it under the [bay](../../../docs/modules.md#bays). On top of a closed board it would stand about 12 mm higher.
 - **34 mm** is the size of the ball in Logitech's M570, M575 and MX Ergo, so there are replacements in many colours, such as Perixx's PERIPRO-303. A ball made for a mouse has the surface that such a sensor needs; a plain billiard ball may not.
-- **Three bearings** hold it, 30° below its middle. Each is a printed bar with a 2 mm ceramic ball glued into its end. Another bar has a printed rim instead, to try the ball before the ceramic ones are there. It has more friction.
+- **Three bearings** hold it, 30° below its middle. Each is a small printed bar with a round rim that the ball slides on. **If you want it to run lighter,** print the other kind, which takes a 2 mm ceramic ball glued into its end, as trackball mice have. Both hold the ball equally high and can be changed at any time.
 
 ## The sensor's board
 
@@ -39,8 +39,8 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 | file | how many | |
 |---|---|---|
 | `…-lid-trackball-34` | 1 | the lid with the cup |
-| `…-trackball-34-bearing-for-2mm-ball` | 3 | for the ceramic balls |
-| `…-trackball-34-bearing` | 3 | instead of those, to try the ball |
+| `…-trackball-34-bearing` | 3 | what the ball slides on |
+| `…-trackball-34-bearing-for-2mm-ball` | 3 | instead of those, for ceramic balls |
 | `…-trackball-34-carrying-ring` | 1 | holds the ball in on the way. Put it over the ball with its tabs in the notches, and turn it until it stops. It comes off again to use the ball |
 | `…-trackball-34-cup-to-try` | 1 | the cup without the lid |
 
@@ -51,7 +51,7 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 1. **Solder the small parts,** all on the upper side: the cable connector first, then the regulator, the resistor and the capacitors. Each has its value beside it: `4u7` is 4.7 µF.
 2. **Sensor:** from below, with its lens side up. Its first pin goes in the hole marked `PIN 1`. **It also fits turned the wrong way round,** so look twice. If there is a film on its window, take it off last, and don't touch the window.
 3. **Inserts:** four M2 into the posts under the lid.
-4. **Bearings:** glue a ceramic ball into each bar with a little superglue, let it dry, and push the bars into the cup from inside until they sit on the ground of their holes.
+4. **Bearings:** smooth the rims with fine sandpaper, or glue the ceramic balls in with a little superglue and let it dry. Push the bars into the cup from inside until they sit on the ground of their holes.
 5. **Lens** on the sensor, then the board under the cup, with four M2 × 5 screws, crosswise.
 6. **Cable:** from the half board's connector down through the opening, under the board and back to the module's connector. Its contacts face down at both ends.
 7. Lay the ball in.
