@@ -16,6 +16,11 @@ class Fitted:
     through: bool = False       # its contacts go through the board, so either face will do
 
 
+def _down(names, x: float, y: float) -> tuple[tuple[str, XY], ...]:
+    """A column of contacts 1.78 mm apart, from the front to the back."""
+    return tuple((name, (x, round(y + 1.78 * i, 4))) for i, name in enumerate(names))
+
+
 def _row(names, x0: float, step: float, y: float) -> tuple[tuple[str, XY], ...]:
     return tuple((name, (round(x0 + i * step, 3), y)) for i, name in enumerate(names))
 
@@ -56,6 +61,9 @@ MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
     # Alps EC11E with a switch, from above: A, C and B on the left, C in the middle; the switch's two pins on the right
     "knob-ec11": (("gpio1", (-7.5, 2.5)), ("GND", (-7.5, 0.0)), ("gpio2", (-7.5, -2.5)), ("BUTTON-1", (7.0, -2.5)),
                   ("BUTTON-2", (7.0, 2.5)), ("BUTTON-2", (-7.47, -8.7)), ("BUTTON-1", (-4.93, -8.7))),
+    # PixArt's datasheet r2.4, figures 1 and 5, turned over: pins 1 to 8 without 4 on the left, 16 to 9 on the right, from the front
+    "trackball-34": (*(pin for pin in _down("+VCSEL miso sclk - module-cs 3V0 gpio2 gpio1".split(), -2.45, -3.18) if pin[0] != "-"),
+                     *_down("-VCSEL -VCSEL 1V8 CN CP GND +VCSEL VCP".split(), 8.25, -2.29)),
     # Azoteq's datasheet v1.06, table 2.1 and figure 2.1, turned over: RDY, NRST, GND, VDDHI, SCL, SDA
     "trackpad-tps43": _row(("gpio1", "gpio2", "GND", "3V3", "scl", "sda"), 6.7, 2.0, -14.4),
 }

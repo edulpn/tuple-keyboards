@@ -24,7 +24,8 @@ def test_the_matrix_is_full():
 
 def test_the_builds_their_controllers_and_firmware():
     assert {build: (d.controller.id, d.firmware) for build, d in DESIGNS.items()} == {
-        "wired": ("rp2040-ce", "qmk"), "wired-rgb": ("rp2040-ce", "qmk"), "wireless": ("nice-nano", "zmk")}
+        f"{build}{end}": by for end in ("", "-trackball")
+        for build, by in {"wired": ("rp2040-ce", "qmk"), "wired-rgb": ("rp2040-ce", "qmk"), "wireless": ("nice-nano", "zmk")}.items()}
 
 
 def test_the_parts_fitted_on_each_half():
@@ -40,23 +41,26 @@ def test_the_parts_fitted_on_each_half():
     sides = {"lhs": {"module-button": "header-2", "button-diode": "1n4148w"}, "rhs": {}}
     fitted = {(build, side): {place: part.id for place, part in half.parts.items()}
               for build, d in DESIGNS.items() for side, half in d.halves.items()}
-    assert fitted == {(build, side): always | builds[build] | sides[side] for build in builds for side in sides}
+    assert fitted == {(build, side): always | builds[build.removesuffix("-trackball")] | sides[side] for build in DESIGNS for side in sides}
 
 
-def test_the_knob_is_on_the_lhs_and_the_trackpad_on_the_rhs():
-    for d in DESIGNS.values():
+def test_the_knob_is_on_the_lhs_and_the_pointer_on_the_rhs():
+    for build, d in DESIGNS.items():
         assert {side: {bay: m.id for bay, m in half.modules.items()} for side, half in d.halves.items()} == {
-            "lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}}
+            "lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackball-34" if build.endswith("trackball") else "trackpad-tps43"}}
 
 
 def test_the_currents():
     drawn = {build: {side: {rail: round(use.used_ma) for rail, use in half.rails.items()} for side, half in d.halves.items()}
              for build, d in DESIGNS.items()}
+    for build in ("wired", "wired-rgb", "wireless"):            # the trackball counts as much as the trackpad
+        assert drawn.pop(f"{build}-trackball") == drawn[build]
     assert drawn == {"wired": {"lhs": {"3V3": 30, "5V": 0}, "rhs": {"3V3": 35, "5V": 0}},
                      "wired-rgb": {"lhs": {"3V3": 30, "5V": 111}, "rhs": {"3V3": 35, "5V": 111}},
                      "wireless": {"lhs": {"3V3": 20}, "rhs": {"3V3": 25}}}
     # a cable adds the halves up; without one each charges by itself, at 100 mA
-    assert {build: round(d.usb.used_ma) for build, d in DESIGNS.items()} == {"wired": 65, "wired-rgb": 287, "wireless": 125}
+    assert {build: round(d.usb.used_ma) for build, d in DESIGNS.items() if not build.endswith("trackball")} == {
+        "wired": 65, "wired-rgb": 287, "wireless": 125}
     assert {(use.limit_ma, d.usb.limit_ma) for d in DESIGNS.values() for half in d.halves.values()
             for rail, use in half.rails.items() if rail == "3V3"} == {(200, 500)}
 
@@ -66,7 +70,7 @@ def test_the_solder_jumpers_to_close():
                       for side, half in d.halves.items()} for build, d in DESIGNS.items()}
     wired = {"lhs": {Jumper.FIVE_VOLTS}, "rhs": {Jumper.FIVE_VOLTS, Jumper.RHS}}
     wireless = {"lhs": {Jumper.COL5}, "rhs": {Jumper.COL5}}
-    assert closed == {"wired": wired, "wired-rgb": wired, "wireless": wireless}
+    assert closed == {build: wireless if build.startswith("wireless") else wired for build in DESIGNS}
 
 
 def test_the_controller_is_behind_the_bay():

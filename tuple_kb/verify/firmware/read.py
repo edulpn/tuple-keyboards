@@ -2,7 +2,7 @@
 import json
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 SIDES = ("lhs", "rhs")
 Layer = tuple[tuple[str, ...], tuple[tuple[str, str], ...]]     # the keys, in the layout's order; each knob turned left and right
@@ -35,6 +35,12 @@ class Pointer:
 
 
 @dataclass(frozen=True)
+class Spi:
+    pins: tuple[str, str, str, str]             # SCLK, MOSI, MISO and chip select
+    hz: float                                   # the fastest that its clock can get
+
+
+@dataclass(frozen=True)
 class Leds:
     pin: str
     order: tuple[Key | None, ...]
@@ -56,6 +62,7 @@ class Said:
     link: tuple[str, str] = ("", "")            # TX and RX
     baud: int = 0
     i2c: tuple[str, str] = ("", "")             # SDA and SCL
+    spi: Mapping[str, Spi] = field(default_factory=dict)    # by half
     hand: str = ""                              # the pin that says which half it is
     hand_pulled_up: bool = False
     leds: Leds | None = None
@@ -97,7 +104,7 @@ def qmk(files: Mapping[str, str]) -> Said:
     numbered = _numbered(re.findall(r"L_\w+", re.search(r"enum layers \{(.*?)\}", keymap)[1]))
     return Said(tuple(keys.values()), _qmk_layers(keymap), numbered, knobs, _qmk_pointers(code, defines, rules),
                 dict.fromkeys(SIDES, rows), dict.fromkeys(SIDES, columns), tuple(name for name, on in joined.items() if on),
-                link=link, baud=int(defines.get("SERIAL_USART_SPEED", 0)), i2c=i2c, leds=leds,
+                link=link, baud=int(defines.get("SERIAL_USART_SPEED", 0)), i2c=i2c, spi=_qmk_spi(code, defines), leds=leds,
                 hand=pin, hand_pulled_up=bool(side) and f"gpio_set_pin_input_high({pin});" in side[1])
 
 
@@ -116,12 +123,25 @@ def _qmk_pointers(code: str, defines: Mapping[str, str], rules: Mapping[str, str
     out = {}
     for side, name, own in (("lhs", "LEFT", ""), ("rhs", "RIGHT", "!")):
         if f"POINTING_DEVICE_{name}" in defines:
-            start = re.search(rf"if \({own}is_keyboard_left_impl\(\)\) \{{(.*?)\n    \}}", code, re.DOTALL)
+            start = re.search(rf"if \({own}is_keyboard_left_impl\(\)\) \{{(.*?)\n    \}}", code, re.DOTALL) or re.search(
+                r"bool pointing_device_driver_init\(void\) \{(.*?)\n\}", code, re.DOTALL)
             pulse = re.search(r"gpio_write_pin_low\((\w+)\);(.*)", start[1], re.DOTALL) if start else None
-            out[side] = Pointer("", pulse[1] if pulse else "", bool(pulse) and f"gpio_set_pin_input_high({pulse[1]});" in pulse[2],
+            asks = re.search(r"report_mouse_t pointing_device_driver_get_report\([^)]*\) \{[^}]*?if \(!gpio_read_pin\((\w+)\)\)", code)
+            ready, reset = (defines.get(found[1], found[1]) if found else "" for found in (asks, pulse))
+            out[side] = Pointer(ready, reset, bool(pulse) and f"gpio_set_pin_input_high({pulse[1]});" in pulse[2],
                                 any(one.endswith("ROTATION_180") for one in defines),
                                 rules.get("POINTING_DEVICE_ENABLE") == "yes" and "SPLIT_POINTING_ENABLE" in defines)
     return out
+
+
+def _qmk_spi(code: str, defines: Mapping[str, str]) -> dict[str, Spi]:
+    """Of a driver that moves the pins itself, waiting for whole microseconds: up to one less than it asks for."""
+    pins = tuple(defines.get(f"TRACKBALL_{name}_PIN", "") for name in ("SCLK", "MOSI", "MISO", "CS"))
+    wait = re.search(r"#define HALF_CLOCK (\d+)", code)
+    if not all(pins) or not wait:
+        return {}
+    side = "lhs" if "POINTING_DEVICE_LEFT" in defines else "rhs"
+    return {side: Spi(pins, 1e6 / (2 * (int(wait[1]) - 1)) if int(wait[1]) > 1 else float("inf"))}
 
 
 def zmk(files: Mapping[str, str]) -> Said:
@@ -147,6 +167,7 @@ def zmk(files: Mapping[str, str]) -> Said:
     defined = sorted(re.findall(r"#define (L_\w+) (\d+)", keymap), key=lambda one: int(one[1]))
     return Said(tuple(keys), _zmk_layers(keymap), _numbered(name for name, _ in defined), _zmk_knobs(shared, halves),
                 _zmk_pointers(shared, halves, settings), rows, columns, tuple(side.lower() for side in joined), idle_low=idle_low,
+                spi={side: spi for side, text in halves.items() if (spi := _zmk_spi(text))},
                 nfc_freed=bool(re.search(r"&uicr \{\s*nfct-pins-as-gpios;", shared)),
                 wakes=bool(re.search(r"zmk,kscan-gpio-matrix[^}]*wakeup-source;", shared)), sleeps="CONFIG_ZMK_SLEEP=y" in settings)
 
@@ -171,15 +192,28 @@ def _zmk_pointers(shared: str, halves: Mapping[str, str], settings: str) -> dict
     """The half on USB listens. What the other one reports comes to it through a node that both know."""
     out = {}
     for side, text in halves.items():
-        if label := re.search(r"(\w+): \w+@\w+ \{[^}]*rdy-gpios", text):
+        if label := re.search(r"(\w+): \w+@\w+ \{[^}]*(rdy|irq)-gpios", text):
             own, listens = f"device = <&{label[1]}>", _node(halves[SIDES[0]], rf"(?:listener_{side}: |&)listener_{side}")
             heard = own in listens if side == SIDES[0] else (
                 own in _node(text, f"&pointer_{side}") and 'status = "okay"' in listens
                 and f"device = <&pointer_{side}>" in _node(shared, rf"listener_{side}: \w+"))
-            out[side] = Pointer(_at(_pins(text, "rdy-gpios"), 0), _at(_pins(text, "reset-gpios"), 0),
-                                "GPIO_ACTIVE_LOW" in _property(text, "reset-gpios"), "flip-x;" in text and "flip-y;" in text,
+            held = re.search(r"&gpio(\d) \{\s+[\w-]+ \{\s+gpio-hog;\s+gpios = <(\d+) \(GPIO_ACTIVE_HIGH \| GPIO_PULL_UP\)>;\s+input;", text)
+            reset = f"P{held[1]}.{int(held[2]):02d}" if held else _at(_pins(text, "reset-gpios"), 0)
+            out[side] = Pointer(_at(_pins(text, f"{label[2]}-gpios"), 0), reset,
+                                bool(held) or "GPIO_ACTIVE_LOW" in _property(text, "reset-gpios"),
+                                any(f"{turn}-x;" in text and f"{turn}-y;" in text for turn in ("flip", "invert")),
                                 heard and "CONFIG_ZMK_POINTING=y" in settings)
     return out
+
+
+def _zmk_spi(text: str) -> Spi | None:
+    """Its pins awake and asleep have to be the same ones."""
+    groups = [dict(re.findall(r"NRF_PSEL\(SPIM_(\w+), (\d, \d+)\)", group)) for group in re.findall(r"psels = ([^;]*);", text)]
+    hz = re.search(r"spi-max-frequency = <(\d+)>", text)
+    if not groups or not hz or any(group != groups[0] for group in groups):
+        return None
+    pins = [f"P{port}.{int(number):02d}" for port, number in (groups[0].get(name, "9, 0").split(", ") for name in ("SCK", "MOSI", "MISO"))]
+    return Spi((*pins, _at(_pins(text, "cs-gpios"), 0)), float(hz[1]))
 
 
 READERS = {"qmk": qmk, "zmk": zmk}

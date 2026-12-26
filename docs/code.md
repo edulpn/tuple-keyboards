@@ -24,7 +24,7 @@ Allowed imports, enforced by a test:
 - `backends` imports `core`.
 - `build` imports `core` and `backends`.
 - `verify` and `render` import `core`, `backends` and `build`.
-- `plugins` import `core` only.
+- `plugins` import `core` and files in their own folder, and shapely for shapes.
 - `keyboards` import `core` and files in their own folder, and name their plugins by id.
 - A check in `verify` takes a design and yields `Check`s: what was looked at, whether it passed, and the figure next to its limit.
 - Only `backends/kicad` may import KiCad's Python module, and the same holds for every other outside tool. `core` uses numpy and shapely; it describes solids as plain shapes (extrusions, cylinders, cuts) that `backends/cad` turns into CAD, so a plugin needs no CAD code of its own.
@@ -53,13 +53,15 @@ KEYBOARD = Keyboard(
     case=CASE,                       # its tent, the lid's screws, the pillars, the battery's place
     layers=LAYERS,                   # the keymap
     builds={
-        "wired": Build(controller="rp2040-ce", link="usb-c"),
-        "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e"),
-        "wireless": Build(controller="nice-nano", link="ble", power="lipo-500"),
+        "wired": Build(controller="rp2040-ce", link="usb-c", modules=KNOB_AND_TRACKPAD),
+        "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e", modules=KNOB_AND_TRACKPAD),
+        "wireless": Build(controller="nice-nano", link="ble", power="lipo-500", modules=KNOB_AND_TRACKPAD),
+        ...                          # and the same three with the trackball
     },
-    modules={"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}},
 )
 ```
+
+A build's `modules` say what goes in each half's bays: `{"lhs": {"inner": "knob-ec11"}, "rhs": {"inner": "trackpad-tps43"}}`.
 
 `resolve(keyboard, build, plugins)` returns a frozen `Design`: its controller, matrix and modules, every signal on a pin, every rail with its budget, the parts on each half, and the [solder jumpers](half-board.md#solder-jumpers) to close on each half. All later steps take that value and nothing else. Settings come in as arguments, never from environment variables read inside the code.
 

@@ -57,7 +57,7 @@ def test_the_template_is_not_offered():
 
 
 def test_part_ids_are_unique():
-    ids = [p.id for p in vars(parts).values() if isinstance(p, parts.Part)]
+    ids = [p.id for p in {p for p in vars(parts).values() if isinstance(p, parts.Part)}]       # one part can have two uses, and names
     assert len(ids) == len(set(ids))
 
 

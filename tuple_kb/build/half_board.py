@@ -38,7 +38,7 @@ def lay_out(design: Design) -> Board:
         more = wire.copper()
         tracks, vias = (*tracks, *more[0]), (*vias, *more[1])
     return Board(design.keyboard.id, shape, tuple(_parts(design)), tracks=tracks, vias=vias,
-                 holes=screw_holes(design.keyboard.screws),
+                 holes=(*screw_holes(design.keyboard.screws), *(bay.opening for bay in design.keyboard.bays.values() if bay.opening)),
                  areas=(*pours, Area(None, "FB", antenna(design), tracks=True),
                         *screw_rooms(design.keyboard.screws)),
                  texts=design.keyboard.texts)

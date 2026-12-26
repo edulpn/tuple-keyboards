@@ -14,7 +14,7 @@ from tuple_kb.backends.spice import GROUND, Circuit, SpiceError, run
 from tuple_kb.core import values
 from tuple_kb.core.resolver import resolve
 from tuple_kb.registry import load_keyboards, load_plugins
-from tuple_kb.verify.circuits import checks, leds, link
+from tuple_kb.verify.circuits import checks, leds, link, one_line
 
 ROOT = Path(__file__).parents[1]
 pytestmark = pytest.mark.skipif(not shutil.which("ngspice") and "CI" not in os.environ, reason="needs ngspice")
@@ -33,14 +33,15 @@ def failing(circuit):
     return {c.what for c in circuit(design("wired-rgb")) if not c.ok}
 
 
-@pytest.mark.parametrize("build", ["wired", "wired-rgb", "wireless"])
+@pytest.mark.parametrize("build", load_keyboards()["tuple58"].builds)
 def test_tuple58_passes(build):
     assert [(c.what, c.found) for c in clean(build) if not c.ok] == []
 
 
 def test_a_build_is_checked_for_what_it_has():
-    names = {build: {c.what for c in clean(build)} for build in ("wired", "wired-rgb", "wireless")}
+    names = {build: {c.what for c in clean(build)} for build in ("wired", "wired-rgb", "wireless", "wireless-trackball")}
     assert names["wireless"] == set()
+    assert names["wireless-trackball"] and all("trackball" in name or "sensor" in name for name in names["wireless-trackball"])
     assert {n for n in names["wired-rgb"] - names["wired"]} == {n for n in names["wired-rgb"] if "LED" in n}
 
 
@@ -49,6 +50,11 @@ OFF, RUNNING = PLUG + "without power: ", PLUG + "just unplugged: "
 ROOM, LOW, RAIL = "room above the highest pin", "lowest pin", "3.3 V of the half on USB"
 INTO = "current into a pin whose supply still rises"
 HEARS = "its RX while the other TX sends a zero"
+
+
+LATE, ANSWER = "the sensor's line: a bit is there after", "the sensor's answer is there after"
+ZERO, ONE = "the sensor's zero against a one on MOSI", "the sensor's one against a zero on MOSI"
+THROUGH = "current through the sensor's data pin"
 
 
 def plugging(d):
@@ -63,6 +69,11 @@ def data(d):
     return link.data()
 
 
+def sensor(d):
+    return one_line.line()
+
+
+LOWEST, HIGHEST = (f"the sensor's {which} supply for its pins" for which in ("lowest", "highest"))
 BROKEN = {      # the circuit, what is changed in it: (where, name, value), and the checks that have to fail
     "small resistors at the pins": (plugging, [(values, "LINK_OHMS", 100.0)], {OFF + INTO}),
     "small resistors and no capacitors at the pins": (plugging, [(values, "LINK_OHMS", 100.0), (values, "LINK_FARADS", (0.0, 0.0))],
@@ -83,6 +94,11 @@ BROKEN = {      # the circuit, what is changed in it: (where, name, value), and 
     "ones and zeros too long": (leds.checks, [(values, "LED_HIGH", {0: 0.45e-6, 1: 1.1e-6})],
                                 {"LED data: the longest 0", "LED data: the longest 1"}),
     "no LED resistor": (leds.checks, [(values, "LED_DATA_OHMS", 0.0)], {"LED data: above the LED's supply"}),
+    "a small resistor to the sensor": (sensor, [(values, "ONE_LINE_OHMS", 680.0)], {ZERO, ONE, THROUGH}),
+    "a large resistor to the sensor": (sensor, [(values, "ONE_LINE_OHMS", 22e3)], {LATE}),
+    "the sensor's fastest clock": (sensor, [(values, "ONE_LINE_HZ", 2e6)], {LATE, ANSWER}),
+    "the controller's 3.3 V for the sensor's pins": (sensor, [(values, "SENSOR_SUPPLY", values.LOGIC_VOLTS)], {HIGHEST}),
+    "a regulator that gives too little for them": (sensor, [(values, "SENSOR_SUPPLY", (1.6, 3.06))], {LOWEST, ONE}),
 }
 
 
@@ -97,13 +113,20 @@ def test_a_broken_circuit_fails(fault, monkeypatch):
 def test_every_check_has_a_circuit_that_fails_it():
     covered = set().union(*(expected for _, _, expected in BROKEN.values()))
     # the just unplugged half's capacitors are full, so it can't pull the other one down
-    assert {c.what for c in clean("wired-rgb")} - covered == {RUNNING + RAIL}
+    assert {c.what for c in clean("wired-rgb-trackball")} - covered == {RUNNING + RAIL}
 
 
 def test_the_figures():
     """A change in a model or a value shows here, even one that still passes."""
-    found = {c.what: float(c.found.split()[0]) for c in clean("wired-rgb")}
+    found = {c.what: float(c.found.split()[0]) for c in clean("wired-rgb-trackball")}
     expected = {
+        LOWEST: 2.94,
+        HIGHEST: 3.06,
+        LATE: 540,
+        ZERO: 12,
+        ONE: 76,
+        THROUGH: 0.67,
+        ANSWER: 320,
         OFF + ROOM: 0.26,
         OFF + INTO: 3.6,
         OFF + LOW: -0.37,

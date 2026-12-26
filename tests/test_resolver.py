@@ -23,8 +23,7 @@ def module(**needs) -> Plugin:
 
 def beside_the_trackpad(extra: Plugin):
     """Tuple58 with a second bay, and `extra` in it on the trackpad's half."""
-    keyboard = replace(TUPLE58, bays=SECOND_BAY, modules={"rhs": {"inner": "trackpad-tps43", "second": "extra"}})
-    return keyboard, {**PLUGINS, "extra": extra}
+    return with_modules({"rhs": {"inner": "trackpad-tps43", "second": "extra"}}, bays=SECOND_BAY), {**PLUGINS, "extra": extra}
 
 
 def with_pins(controller: str, **pins: ChipPin):
@@ -43,6 +42,10 @@ def with_build(name: str, **changes):
     return replace(TUPLE58, builds={**TUPLE58.builds, name: replace(TUPLE58.builds[name], **changes)})
 
 
+def with_modules(modules: dict, **changes):
+    return replace(TUPLE58, builds={name: replace(build, modules=modules) for name, build in TUPLE58.builds.items()}, **changes)
+
+
 def with_keys(*keys: Key):
     return replace(TUPLE58, keys=TUPLE58.keys + keys)
 
@@ -55,13 +58,13 @@ def with_moved_key(index: int, **changes):
 BROKEN = {
     "no such plugin": (Rule.UNKNOWN, "wired", with_build("wired", link="telepathy"), PLUGINS, ["telepathy"]),
     "a plugin of the wrong kind": (Rule.UNKNOWN, "wired", with_build("wired", link="lipo-500"), PLUGINS, ["lipo-500", "link"]),
-    "a third half": (Rule.UNKNOWN, "wired", replace(TUPLE58, modules={"middle": {"inner": "knob-ec11"}}), PLUGINS, ["middle"]),
-    "no such bay": (Rule.UNKNOWN, "wired", replace(TUPLE58, modules={"lhs": {"outer": "knob-ec11"}}), PLUGINS, ["outer"]),
+    "a third half": (Rule.UNKNOWN, "wired", with_modules({"middle": {"inner": "knob-ec11"}}), PLUGINS, ["middle"]),
+    "no such bay": (Rule.UNKNOWN, "wired", with_modules({"lhs": {"outer": "knob-ec11"}}), PLUGINS, ["outer"]),
     "two modules on one GPIO": (Rule.PIN_CLASH, "wired", *beside_the_trackpad(module(signals=(S.GPIO1,))),
                                 ["trackpad-tps43", "extra", "gpio1"]),
     "two modules on the chip select": (
         Rule.PIN_CLASH, "wired",
-        replace(TUPLE58, bays=SECOND_BAY, modules={"lhs": {"inner": "extra", "second": "extra-too"}}),
+        with_modules({"lhs": {"inner": "extra", "second": "extra-too"}}, bays=SECOND_BAY),
         {**PLUGINS, "extra": module(signals=(S.MODULE_CS,)),
          "extra-too": replace(module(signals=(S.MODULE_CS,)), id="extra-too")}, ["extra", "extra-too", "module-cs"]),
     "a column on the hole of the LED data": (Rule.PIN_CLASH, "wired-rgb", TUPLE58, without_pins("rp2040-ce", "B4"),
@@ -79,7 +82,7 @@ BROKEN = {
         Rule.PIN_FUNCTION, "wired", TUPLE58,
         with_pins("rp2040-ce", D3=ChipPin("GP9", frozenset({"digital", "fast", "i2c0.scl"}))), ["sda", "scl", "i2c"]),
     "a fast signal on a slow pin": (
-        Rule.PIN_FUNCTION, "wireless", replace(TUPLE58, modules={"rhs": {"inner": "extra"}}),
+        Rule.PIN_FUNCTION, "wireless", with_modules({"rhs": {"inner": "extra"}}),
         {**PLUGINS, "extra": module(signals=(S.GPIO1, S.GPIO2), fast=(S.GPIO1,))}, ["extra", "gpio1", "P0.29"]),
     "two modules on one connector": (
         Rule.PART_CLASH, "wired",
@@ -160,7 +163,7 @@ def test_the_led_bypass_is_closed_for_a_module_with_leds_on_a_half_without():
 
 
 def test_an_unknown_build_is_refused():
-    with pytest.raises(ResolveError, match="no build 'telepathic'; it has wired, wired-rgb, wireless"):
+    with pytest.raises(ResolveError, match="no build 'telepathic'; it has wired, wired-rgb, wireless, wired-trackball"):
         resolve(TUPLE58, "telepathic", PLUGINS)
 
 

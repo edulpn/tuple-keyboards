@@ -22,7 +22,8 @@ Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has i
 **Check two things on paper first,** as makers change them without telling: print the board's picture at its true size (`tuple58-half-board.kicad_pcb`, in KiCad: File, Print, scale 1:1), then lay on it
 
 - **your controllers,** face up on the left half: every pin has to meet its hole, the extra ones at the end and in the middle too;
-- **the trackpad,** on a print of its adapter board: its six pads have to meet the six holes.
+- **the trackpad,** on a print of its adapter board: its six pads have to meet the six holes;
+- **the trackball's sensor,** on a print of its board: its sixteen pins have to meet the holes, and the lens has to go through the cutout.
 
 ## Electronic parts
 
@@ -34,6 +35,10 @@ Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has i
 
 Two of the same kind, from the [list of those that fit](controllers.md). Test each one [as described there](controllers.md) before soldering it in.
 
+### Trackball
+
+The sensor, its lens and the ball come from different places: see [its page](../plugins/modules/trackball_34/README.md#the-sensors-board). Get the ball first, and [print the cup to try it in](../plugins/modules/trackball_34/README.md#printed-parts).
+
 ### Battery
 
 For wireless builds: two single cells of 500 mAh with a protection circuit, at most 5.5 × 30 × 35 mm. **Sellers don't agree on the plug's polarity,** so [check it](building.md#5-battery-wireless-only) before plugging one in.
@@ -44,7 +49,7 @@ For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m. Cable
 
 ## Printed parts
 
-`python3 -m tuple_kb print tuple58` writes the [case's](case.md) eight parts, lying the way they are printed.
+`python3 -m tuple_kb print tuple58` writes the [case's](case.md) eight parts, lying the way they are printed. There is a lid for each module: take those for your build. A module's own parts have its name.
 
 - **No supports.** Four walls, or enough that the screw posts are solid.
 - **ASA, ABS or PETG.** PLA softens in a hot car, and heat-set inserts hold less well in it.

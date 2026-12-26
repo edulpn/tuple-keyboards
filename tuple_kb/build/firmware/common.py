@@ -1,5 +1,5 @@
 """What both firmwares need to know: every key's place and matrix position, the keymap in that order, and pins in text."""
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from itertools import groupby
 from string import Template
@@ -9,6 +9,7 @@ from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design, Half
 
 SIDE = {"lhs": "LEFT", "rhs": "RIGHT"}
+MODIFIERS = frozenset(side + key for side in "LR" for key in ("Shift", "Ctrl", "Alt", "Gui"))
 GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
 
 
@@ -46,6 +47,12 @@ def _bays_with_button(design: Design, side: str):
             yield design.keyboard.bays[name]
 
 
+def layers(design: Design) -> list[Layer]:
+    """The keymap's, without those for a module that this build doesn't have."""
+    fitted = {module.id for half in design.halves.values() for module in half.modules.values()}
+    return [layer for layer in design.keyboard.layers if not layer.module or layer.module in fitted]
+
+
 def names(design: Design, layer: Layer) -> list[str]:
     """The layer's keys, in the order of `positions`."""
     keys, places = layer.keys.split(), positions(design)
@@ -79,14 +86,27 @@ def turns(design: Design, layer: Layer, side: str) -> tuple[str, str]:
 def filled(value, words: Mapping[str, str]):
     """Text, or data with text in it, with every `$signal` replaced by its pin."""
     if isinstance(value, str):
-        return Template(value).substitute(words)
+        try:
+            return Template(value).substitute(words)
+        except KeyError as missing:
+            raise ValueError(f"a plugin's firmware needs ${missing.args[0]}, which this keyboard doesn't have") from None
     if isinstance(value, Mapping):
         return {filled(key, words): filled(item, words) for key, item in value.items()}
     return value
 
 
-def words(half: Half, side: str, pin) -> dict[str, str]:
-    return {signal.value.replace("-", "_"): pin(use.chip) for signal, use in half.pins.items()} | {"SIDE": SIDE[side]}
+def words(design: Design, side: str, pin) -> dict[str, str]:
+    """What the `$` words in a plugin's fragments stand for (`core/firmware.py`)."""
+    out = {signal.value.replace("-", "_"): pin(use.chip) for signal, use in design.halves[side].pins.items()} | {"SIDE": SIDE[side]}
+    for number, layer in enumerate(layers(design)):
+        out[f"layer_{layer.name}"] = str(number)
+        out[f"positions_{layer.name}"] = _numbers(name != "___" for name in names(design, layer))
+    out["positions_held"] = _numbers(name in MODIFIERS or name.startswith("@") for name in names(design, layers(design)[0]))
+    return out
+
+
+def _numbers(which: Iterable[bool]) -> str:
+    return " ".join(str(i) for i, one in enumerate(which) if one)
 
 
 def pins(half: Half, kind: str, pin) -> list[str]:
@@ -98,4 +118,4 @@ def is_module(plugin: Plugin, half: Half) -> bool:
     return plugin.id in {module.id for module in half.modules.values()}
 
 
-__all__ = ["GAP", "SIDE", "Position", "encoders", "filled", "is_module", "lines", "names", "pins", "positions", "turns", "words"]
+__all__ = ["GAP", "SIDE", "Position", "encoders", "filled", "is_module", "layers", "lines", "names", "pins", "positions", "turns", "words"]
