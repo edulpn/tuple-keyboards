@@ -17,5 +17,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 COPY requirements.txt /tmp/requirements.txt
 RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/requirements.txt
 
-RUN python3 -c "import pcbnew, shapely; print('KiCad', pcbnew.Version())" && ngspice --version > /dev/null
+RUN python3 -c "import cadquery, pcbnew, shapely, vtk; print('KiCad', pcbnew.Version())" && ngspice --version > /dev/null
 WORKDIR /work

@@ -1,8 +1,9 @@
 from tuple_kb.core import parts
 from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
-from tuple_kb.core.plugin import Kind, Needs, Plugin
+from tuple_kb.core.plugin import Body, Kind, Needs, Plugin
 from tuple_kb.core.signals import Signal as S
+from tuple_kb.core.solids import Prism, rectangle
 
 TRACK = 0.25                        # mm
 W, H = 43.5, 40.5                   # mm, Azoteq's TPS43 at its largest: 43.30 x 40.30, +/- 0.2
@@ -37,6 +38,16 @@ CARRIER = Carrier(
            Text("4k7", (15.7, -10.4), "B"), Text("100n", (12.0, -10.4), "B")),
 )
 
+# The trackpad is stuck into a pocket that leaves 1 mm of lid over it, and the adapter hangs 1 mm under its highest part
+OVERLAY, THICK = 1.0, 2.03 * 1.1
+BODY = Body(
+    # and a groove on top shows where it is, inside the pocket's edge, where the trackpad backs the thin lid
+    lid_cut=(Prism(rectangle((W + 0.4, H + 0.4), 0.5), -5.0, -OVERLAY),
+             Prism(rectangle((W - 2.0, H - 2.0), 3.0).difference(rectangle((W - 3.6, H - 3.6), 2.2)), -0.3, 1.0)),
+    board=-OVERLAY - THICK - 1.0,
+    fills=(Prism(rectangle((W, H)), -OVERLAY - THICK, -OVERLAY),),
+)
+
 PLUGIN = Plugin(
     id="trackpad-tps43",
     kind=Kind.MODULE,
@@ -45,5 +56,6 @@ PLUGIN = Plugin(
     needs=Needs(signals=(S.SDA, S.SCL, S.GPIO1, S.GPIO2), current_ma={"3V3": 5.0}, i2c=(0x74,)),
     parts={"module-connector": parts.VIK_CONNECTOR},
     carrier=CARRIER,
+    body=BODY,
     outline=((-W / 2, -H / 2), (W / 2, -H / 2), (W / 2, H / 2), (-W / 2, H / 2)),
 )

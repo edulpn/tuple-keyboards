@@ -12,7 +12,7 @@ What has to pass before anything is released. Each check reads the same [design 
 | [modules' boards](#the-modules-boards) | the same rules, and a cable that reaches |
 | [circuit simulation](#circuit-simulation) | the link's pins while it is plugged in and pulled out, its data, the LEDs' supply and data |
 | power budget | USB current with RGB at its cap; battery runtime per half |
-| case | no overlaps, clearances, assembly paths, printing without supports, every module in its bay |
+| [case](#the-case) | nothing overlaps, the plate moves freely, the parts go together and print without supports |
 | firmware | QMK and ZMK compile for every build; pins and key positions match the copper; each half knows its side; the nRF52840's NFC pins are freed, and its matrix can wake it from deep sleep |
 | same board | every build of a keyboard uses the same Gerbers |
 | documentation | the figures quoted on a page match what the checks returned |
@@ -40,6 +40,18 @@ Also part of `check`, for each module the keyboard uses:
 - **Contacts:** every contact of the encoder and of the trackpad has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
 - **Prints:** a pad's name is beside that pad.
 - **The cable:** a test follows all twelve lines from the half to the module, on both halves.
+
+## The case
+
+Also part of `check`. The CAD model of the [case](case.md) is compared with everything that goes in it: the half board with every part at its full height, the module, the battery, the keycaps up and pressed, and the largest USB-C plugs in both ports.
+
+- **Nothing overlaps**, on either half.
+- **The plate moves:** pushed up, down and to all four sides as far as it can go, with the board, the keycaps, the module's cable and both plugs, it touches nothing.
+- **It goes together:** the plate with the board on it can be lowered into the tub.
+- **It prints:** every part is one whole piece, and lying as it is printed, no face leans out by more than 52° from upright. That is 45° and the tent. A flat step may reach 0.5 mm past the layer before it, one line of plastic.
+- **The inserts hold:** every heat-set insert has at least 0.8 mm of plastic all round, over its whole length.
+
+What it doesn't cover: how stiff the parts are, how much a printer is off, and the knob's two wires.
 
 ## Circuit simulation
 

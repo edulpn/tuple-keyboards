@@ -6,7 +6,7 @@ One reversible board per keyboard, the same for both halves and for every build.
 
 ## Both ways up
 
-The controller, the LEDs' light, the keys and the connectors face up on both halves; the small parts and the hotswap sockets are soldered on the underside. Flipping the board swaps its faces and mirrors the holes, so each part needs a pattern that works from both sides:
+The controller, the LEDs' light, the keys, the USB-C jack, the battery switch and the module connector face up on both halves. The small parts, the hotswap sockets, the battery socket and the reset button go on the underside. Flipping the board swaps its faces and mirrors the holes, so each part needs a pattern that works from both sides:
 
 | part | how |
 |---|---|
@@ -14,8 +14,8 @@ The controller, the LEDs' light, the keys and the connectors face up on both hal
 | hotswap sockets, LEDs, LED buffer | pads on both faces |
 | [module connector](modules.md#connector) | one footprint per face, each with VIK's pin order as seen from that face |
 | [link jack](power-and-link.md#why-usb-c) | one set of holes: the USB-C jack's pattern is its own mirror image, with the two data lines swapped |
-| [battery socket](power-and-link.md#battery) | three holes, `+ − +`: the socket goes in the pair marked for the face that is up. In a plain two-hole footprint the battery would be reversed on one half. In the wrong pair it is reversed too, so check with a meter before the controller goes in |
-| battery switch | works either way round, but its on position changes sides. **The board doesn't mark it yet:** which way the lever has to point is still to be confirmed on the part |
+| [battery socket](power-and-link.md#battery) | three holes, `+ − +`: the socket goes in the pair marked on the face it sits on, the underside. In a plain two-hole footprint the battery would be reversed on one half. In the wrong pair it is reversed too, so check with a meter before the controller goes in |
+| battery switch | works either way round. The lever joins the middle contact to [the end it points to](https://www.littelfuse.com/assetdocs/littelfuse-ck-slide-js-series-datasheet?assetguid=aba42b08-0d2c-423b-813d-a2faa5a3bb14), so on is towards the keys on both halves. Both faces have `ON` on that side |
 | diodes, resistors, capacitors, fuse | pads on both faces, joined through the board |
 | reset button, knob button header | work either way round |
 
@@ -67,7 +67,7 @@ Both boards are the same, and the firmware has to know its side: the key map is 
 
 ## Reset button
 
-A through-hole button joins the controller's RST pin to ground, and can be reached through the case. The controller's own buttons can't: on the `rhs` it is face down. Pressing it twice starts the bootloader, on the nice!nano [as delivered](https://nicekeyboards.com/docs/nice-nano/getting-started), and on the RP2040 because the generated firmware switches on QMK's [double-tap reset](https://docs.qmk.fm/platformdev_rp2040).
+A through-hole button on the underside joins the controller's RST pin to ground. A paper clip reaches it through a hole in the bottom of the case. The controller's own buttons can't: on the `rhs` it is face down. Pressing it twice starts the bootloader, on the nice!nano [as delivered](https://nicekeyboards.com/docs/nice-nano/getting-started), and on the RP2040 because the generated firmware switches on QMK's [double-tap reset](https://docs.qmk.fm/platformdev_rp2040).
 
 ## Switches
 

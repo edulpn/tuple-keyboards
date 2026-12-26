@@ -31,7 +31,7 @@ The jumper is open as delivered and closed on wired builds only. Left open on a 
 For wireless builds only.
 
 - **One single-cell lithium battery per half, 500 mAh**, with its own protection circuit. The nice!nano v2 charges at 100 mA as delivered; its faster setting is only for cells [above 500 mAh](https://nicekeyboards.com/docs/nice-nano/pinout-schematic).
-- A through-hole JST PH socket and a slide switch. The socket's [three holes](half-board.md#both-ways-up) keep the polarity right on both halves. Both faces mark it, because it is not standard between battery sellers.
+- A through-hole JST PH socket and a slide switch. The socket is on the underside of the board, beside the battery: with its plug in it is [8 mm tall](https://www.jst-mfg.com/product/pdf/eng/ePH.pdf), more than there is room for above the board. The socket's [three holes](half-board.md#both-ways-up) keep the polarity right on both halves. Both faces mark it, because it is not standard between battery sellers.
 - The switch disconnects the battery from the controller, charger included: the battery charges only with the switch on.
 - **Expected runtime**, from [ZMK's published power figures](https://zmk.dev/power-profiler), never asleep, 2 % of the time typing:
 

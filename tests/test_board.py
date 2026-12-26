@@ -117,6 +117,8 @@ def test_a_print_missing_on_one_face_is_found(face):
 
 def test_a_mark_under_the_socket_and_a_label_between_two_parts_are_found():
     assert printed(lambda t: replace(t, at=(t.at[0], 14.8)) if t.text == "+" else t) == {"+ and - at the battery's holes"}
+    for x in (118.6, 110.0):                    # at the switch's other end, and hidden under it
+        assert printed(lambda t, x=x: replace(t, at=(x, 24.0)) if t.text == "ON" else t) == {"ON at the battery switch"}
     middle = (143.4, (18.2 + 14.9) / 2)
     assert printed(lambda t: replace(t, at=middle) if t.text == "470" and t.at[1] > 14 else t) == {"labels beside their own parts"}
 
@@ -136,7 +138,7 @@ def test_everything_fits_and_each_misfit_is_found():
     whole = board()
     screws, room = "screw heads clear of parts and copper", antenna(design("wired-rgb"))
     assert misfits(whole) == set()
-    assert "parts apart from each other" in misfits(moved("reset-button", (131.0, 10.0)))
+    assert "parts apart from each other" in misfits(moved("link-jack", (131.0, 10.0)))
     assert "parts inside the board's edge" in misfits(moved("reset-button", (152.0, -5.0)))
     assert misfits(whole, screws=((129.0, 16.2),)) == {screws}
     assert misfits(whole, places={"module-connector": Place(112.0, -18.0, 90)}) == {"module connector on the bay's middle line"}

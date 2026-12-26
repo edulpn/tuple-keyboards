@@ -107,7 +107,7 @@ FUSE_1812 = _two_ends("fuse-1812-both-faces", (4.45, 0.15), (1.3, 3.4), (5.9, 3.
 JST_PH = Footprint(                                 # JST_PH_B2B-PH-K with a third hole: the socket goes in one pair
     "jst-ph-2-both-ways",
     tuple(Pad(name, (x, 0), (1.2, 1.75), drill=(0.75, 0.75), round=True) for name, x in (("+", -2.0), ("-", 0.0), ("+", 2.0))),
-    bodies=(((-3.95, -2.8, 3.95, 1.7), "up"),),
+    bodies=(((-3.95, -2.8, 3.95, 1.7), "down"),),    # beside the battery: with its plug it is too tall for the upper face
     # its outline in the pair for each face, further from the pins on the side with the slots; open where the third hole is
     marks=_marks(((-1.95, -1.3), (-1.95, -2.8), (3.95, -2.8), (3.95, 1.7), (-1.95, 1.7), (-1.95, 1.3))),
 )
@@ -120,7 +120,7 @@ SLIDE_SWITCH = Footprint(                           # SW_CK_JS202011AQN_DPDT_Ang
 BUTTON_6MM = Footprint(                             # SW_PUSH_6mm
     "button-6mm",
     tuple(Pad(name, (x, y), (2.0, 2.0), drill=(1.1, 1.1), round=True) for x in (-3.25, 3.25) for name, y in (("1", 2.25), ("2", -2.25))),
-    bodies=(((-3.25, -3.0, 3.25, 3.0), "up"),),
+    bodies=(((-3.25, -3.0, 3.25, 3.0), "down"),),    # pressed through a hole in the bottom of the case
 )
 HEADER_2 = Footprint(                               # PinHeader_1x02_P2.54mm
     "header-2",

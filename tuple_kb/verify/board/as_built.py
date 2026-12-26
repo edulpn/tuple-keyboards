@@ -17,6 +17,7 @@ from tuple_kb.verify.board.contacts import FITTED, Fitted
 from tuple_kb.verify.board.prints import battery_marks
 
 UP = {"lhs": "F", "rhs": "B"}           # the face that is up
+DOWN = {"lhs": "B", "rhs": "F"}
 Touches = Mapping[str, frozenset[str]]                          # contact: the nets it touches
 
 
@@ -84,7 +85,7 @@ def half(design: Design, board: Board, side: str) -> Iterator[Check]:
         wrong["link jack's supply"] = []
         expect("link jack's supply", "link-jack", fitted["link-jack"].id, {"5V": "LINK-5V", "GND": "GND"})
     if "battery-socket" in fitted:
-        wrong["battery socket"] = list(battery_marks(board, parts["battery-socket"], UP[side]))     # it goes where the prints say
+        wrong["battery socket"] = list(battery_marks(board, parts["battery-socket"], DOWN[side]))     # it goes where the prints say
         wrong["battery switch"] = _switch(parts["battery-switch"], side)
         wrong["battery's reach"] = _battery_reaches(design, parts, side)
     for what, problems in wrong.items():

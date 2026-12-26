@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from tuple_kb import verify
 from tuple_kb.__main__ import main
 from tuple_kb.backends.spice import GROUND, Circuit, SpiceError, run
 from tuple_kb.core import values
@@ -162,6 +163,7 @@ def test_the_check_command_reports_every_figure_and_fails_on_a_bad_one(monkeypat
     shown = capsys.readouterr().out
     assert all(f"{c.what}: {c.found}" in shown for c in clean("wired-rgb")) and "FAIL" not in shown
     monkeypatch.setattr(values, "USB_DATA_HIGHEST", 5.0)
+    monkeypatch.setattr(verify, "SUITES", {"circuit": verify.SUITES["circuit"]})
     assert main(["check", "tuple58", "--build", "wired-rgb"]) == 1
     assert "FAIL  circuit: a computer on the link jack: highest pin: 5.00 V, at most 3.63 V" in capsys.readouterr().out
 

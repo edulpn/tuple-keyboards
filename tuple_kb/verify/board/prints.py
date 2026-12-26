@@ -26,6 +26,8 @@ def checks(board: Board) -> Iterator[Check]:
     yield Check("labels beside their own parts", not faults, "; ".join(faults[:3]) or f"{len(LABELS)} parts on both faces")
     faults = [fault for face in FACES for fault in battery_marks(board, parts["battery-socket"], face)]
     yield Check("+ and - at the battery's holes", not faults, "; ".join(faults) or "right on both faces")
+    faults = [fault for face in FACES for fault in switch_marks(board, parts["battery-switch"], face)]
+    yield Check("ON at the battery switch", not faults, "; ".join(faults) or "right on both faces")
 
 
 def _label(board: Board, parts: Mapping[str, Placed], face: str, place: str, label: str) -> Iterator[str]:
@@ -43,6 +45,19 @@ def _label(board: Board, parts: Mapping[str, Placed], face: str, place: str, lab
         yield f"{label} on face {face} could be {closest}'s"
 
 
+def switch_marks(board: Board, switch: Placed, face: str) -> Iterator[str]:
+    """The lever joins the common contact to the end it points to (C&K's data sheet), so ON goes beside the controller's end."""
+    found = [text for text in board.texts if text.face == face and text.text == "ON"]
+    if len(found) != 1:
+        yield f"{len(found)} ON on face {face}"
+        return
+    nearest = min(switch.footprint.pads, key=lambda pad: Point(switch.point(pad.at)).distance(Point(found[0].at)))
+    if switch.nets.get(nearest.name) != schematic.RAW:
+        yield f"ON on face {face} is at {switch.nets.get(nearest.name)}"
+    if any(found[0].shape().intersects(body) for body in switch.bodies("up")):
+        yield f"the switch hides ON on face {face}"
+
+
 def battery_marks(board: Board, socket: Placed, face: str) -> Iterator[str]:
     """The holes nearest to the + and the - printed on a face, a socket's width apart, meet the battery's two sides."""
     holes = {}
@@ -55,7 +70,7 @@ def battery_marks(board: Board, socket: Placed, face: str) -> Iterator[str]:
         holes[sign], pad = min(pads, key=lambda p: p[0].distance(Point(found[0].at)))
         if socket.nets.get(pad.name) != net:
             yield f"{sign} on face {face} is at {socket.nets.get(pad.name)}"
-        if any(found[0].shape().intersects(body) for body in socket.bodies("up")):
+        if any(found[0].shape().intersects(body) for side in ("up", "down") for body in socket.bodies(side)):
             yield f"the socket hides {sign} on face {face}"
     if abs(holes["+"].distance(holes["-"]) - PINS) > 0.01:
         yield f"+ and - on face {face} are {holes['+'].distance(holes['-']):.1f} mm apart"

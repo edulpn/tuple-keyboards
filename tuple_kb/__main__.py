@@ -5,11 +5,13 @@ from pathlib import Path
 
 from tuple_kb import verify
 from tuple_kb.build import order
+from tuple_kb.build.case import files as printed
 from tuple_kb.core.resolver import Design, ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
-from tuple_kb.render import boards
+from tuple_kb.render import boards, case
 
-SHARED = {"order": order.files, "render": boards.pictures}         # what every build of a keyboard has in common
+SHARED = {"order": order.files, "print": printed.files,            # what every build of a keyboard has in common
+          "render": lambda design, folder: [*boards.pictures(design, folder), *case.pictures(design, folder)]}
 
 
 def describe(design: Design) -> str:
@@ -42,7 +44,8 @@ def main(argv: list[str] | None = None) -> int:
     for name, what in (("resolve", "work out a keyboard's builds and show what goes where"),
                        ("check", "run the simulations and checks on a keyboard's builds"),
                        ("order", "write the half board and its modules' boards, and the files to order them with"),
-                       ("render", "draw the pictures of those boards")):
+                       ("print", "write the case's parts for a 3D printer, each lying as it is printed"),
+                       ("render", "draw the pictures of the boards and the case")):
         step = steps.add_parser(name, help=what)
         step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
         if name in SHARED:

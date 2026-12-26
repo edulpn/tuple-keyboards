@@ -75,14 +75,14 @@ class Plugin:
     parts: Mapping[str, Part]        # what it puts on the half board: the place, and the part there
     outline: tuple[Point, ...]       # a module's shape, to fit its bay
     carrier: Carrier | None          # a module's own board: outline, parts, wires
-    body: Body                       # solids and keep-outs, openings, screw positions
+    body: Body | None                # what a module adds to its lid and cuts out of it, and the room it takes
     firmware: Mapping[str, Fragment] # "qmk" and/or "zmk"
     checks: tuple[Check, ...]        # its own, run with the platform's
 ```
 
 Its page is the `README.md` in its folder.
 
-A field is added in the phase that first uses it. So far a plugin has no `body` or `checks`, and its `firmware` is only the names.
+A field is added in the phase that first uses it. So far a plugin has no `checks`, and its `firmware` is only the names.
 
 - **A part** (`core/parts`) holds a component's body, footprint, pins, electrical limits, ratings and ordering names. Boards, case, [checks](checks.md), simulations and parts lists read the same object.
 - **Built-in features use the same interface** as modules. The controller, switch and lighting plugins are what prove it is enough.
@@ -117,8 +117,9 @@ It stops the build, naming the plugins involved, when:
 | step | what it does |
 |---|---|
 | `resolve` | works out the builds and shows what goes where |
-| `check` | runs the [board check and the circuit simulation](checks.md) |
+| `check` | runs the [board and case checks and the circuit simulation](checks.md) |
 | `order` | writes the KiCad files of the half board and its modules' boards, and for each the archive of Gerber and drill files to order it with |
-| `render` | draws those boards from both sides |
+| `print` | writes the [case's parts](case.md#printing) as STL and STEP, each lying as it is printed |
+| `render` | draws those boards from both sides, and the case |
 
-`case` and `firmware` follow. Outputs go to `out/<keyboard>/<build>/`; what the builds share, such as the board, goes to `out/<keyboard>/shared/` and has no `--build`.
+`firmware` follows. Outputs go to `out/<keyboard>/<build>/`; what the builds share, the boards and the case, goes to `out/<keyboard>/shared/` and has no `--build`.
