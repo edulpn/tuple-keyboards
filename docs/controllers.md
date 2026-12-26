@@ -29,7 +29,7 @@ The controller sits component side up on the `lhs` and component side down on th
 
 **The antenna** of the nice!nano is at the end away from USB, between D9 and D10, which is also where an RP2040 board has its bottom row. So on a wireless build there are five connected holes under the antenna.
 
-- The half board has a keep-out there: no copper pour, only the five holes and short traces that leave sideways. The [board check](checks.md) covers it.
+- The half board keeps ground away there, on both faces. The pins at that end need their tracks, and the rows pass on the right on their way to the keys: thin lines, about a ninth of the area. The [board check](checks.md#the-board) allows no ground there and no more tracks than that.
 - On [Tuple58](../keyboards/tuple58/README.md#the-bay) that end faces the bay, about 4 mm from the trackpad's edge. The range is tested by hand before the copper is fixed ([risk 5](roadmap.md#risks-to-settle-first)).
 
 ## Pins

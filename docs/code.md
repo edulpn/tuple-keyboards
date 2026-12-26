@@ -9,7 +9,7 @@ How the generator is organised: layers that import in one direction, a keyboard 
 ```
 tuple_kb/
   core/        units, geometry, parts, the design model, the plugin interface, the resolver
-  backends/    kicad, router, cad, qmk, zmk, spice: one folder per outside tool
+  backends/    kicad, cad, qmk, zmk, spice: one folder per outside tool
   build/       half board, module boards, case, firmware, parts list, order files
   verify/      the checks, each a function of a design and its outputs
   render/      pictures for the docs
@@ -25,7 +25,7 @@ Allowed imports, enforced by a test:
 - `build` imports `core` and `backends`.
 - `verify` and `render` import `core`, `backends` and `build`.
 - `plugins` import `core` only.
-- `keyboards` import `core` only, and name their plugins by id.
+- `keyboards` import `core` and files in their own folder, and name their plugins by id.
 - A check in `verify` takes a design and yields `Check`s: what was looked at, whether it passed, and the figure next to its limit.
 - Only `backends/kicad` may import KiCad's Python module, and the same holds for every other outside tool. `core` uses numpy and shapely; it describes solids as plain shapes (extrusions, cylinders, cuts) that `backends/cad` turns into CAD, so a plugin needs no CAD code of its own.
 
@@ -42,7 +42,13 @@ TUPLE58 = Keyboard(
     keys=KEYS,                       # position, angle, size, matrix position
     controller=CONTROLLER,           # where it sits
     bays={"inner": Bay(BAY, button=(4, 1))},     # where, and its button's matrix position
-    copper=hand_laid,                # optional: nets laid by hand before the router
+    places=PLACES,                   # where the parts go that belong to no key
+    led_order=LED_ORDER,             # which LED passes its data to which
+    exits=EXITS,                     # how rows and columns reach the controller's pins
+    apart=APART,                     # keys outside the grid of rows and columns
+    wires=WIRES,                     # the copper laid by hand for this keyboard, beside the keys' own
+    screws=SCREWS,
+    texts=TEXTS,                     # what is printed on the board
     builds={
         "wired": Build(controller="rp2040-ce", link="usb-c"),
         "wired-rgb": Build(controller="rp2040-ce", link="usb-c", lighting="sk6812-mini-e"),
@@ -76,7 +82,7 @@ class Plugin:
 
 Its page is the `README.md` in its folder.
 
-A field is added in the phase that first uses it. So far a plugin has no `carrier`, `body` or `checks`, and its `firmware` is only the names; a keyboard has no `copper`.
+A field is added in the phase that first uses it. So far a plugin has no `carrier`, `body` or `checks`, and its `firmware` is only the names.
 
 - **A part** (`core/parts`) holds a component's body, footprint, pins, electrical limits, ratings and ordering names. Boards, case, [checks](checks.md), simulations and parts lists read the same object.
 - **Built-in features use the same interface** as modules. The controller, switch and lighting plugins are what prove it is enough.
@@ -99,11 +105,20 @@ It stops the build, naming the plugins involved, when:
 ## Outside tools
 
 - **KiCad 10**, through its `pcbnew` Python module, inside `backends/kicad` only. That module is due to be replaced by a new interface in a later KiCad, so the rest of the code sees our own board model.
-- **Freerouting**, pinned to one version whose results repeat, with hand-laid copper first.
+- **No autorouter.** All copper is [laid by hand, as code](half-board.md#copper).
 - **CadQuery** for solids, **ngspice** for circuits.
 - **QMK and ZMK** pinned to exact commits, as are third-party ZMK drivers.
 - One container image holds all of it, for CI and local use.
 
 ## Commands
 
-`python3 -m tuple_kb <step> <keyboard> [--build <name>]`, with the steps `resolve`, `board`, `case`, `firmware`, `check`, `render`, `order`. Outputs go to `out/<keyboard>/<build>/`; what the builds share goes to `out/<keyboard>/shared/`.
+`python3 -m tuple_kb <step> <keyboard> [--build <name>]`, in the [container](../CONTRIBUTING.md):
+
+| step | what it does |
+|---|---|
+| `resolve` | works out the builds and shows what goes where |
+| `check` | runs the [board check and the circuit simulation](checks.md) |
+| `order` | writes the half board's KiCad file, and the archive of Gerber and drill files to order it with |
+| `render` | draws the half board from both sides |
+
+`case` and `firmware` follow. Outputs go to `out/<keyboard>/<build>/`; what the builds share, such as the board, goes to `out/<keyboard>/shared/` and has no `--build`.

@@ -4,5 +4,5 @@
 
 Optional, on wired builds only: the LEDs run from USB's 5 V. Leave them off and the keyboard works without RGB.
 
-- **Current:** 36 mA per LED at full white and [1 mA when dark](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf). The firmware caps the brightness at 32 of 255, which is 5.5 mA per LED and about 320 mA for Tuple58.
+- **Current:** 36 mA per LED at full white and [1 mA when dark](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf). The firmware caps the brightness at 20 of 255, which is 3.8 mA per LED and about 220 mA for Tuple58's 58.
 - **Not built yet:** the footprint is the one of Compose's RGB boards, and nobody has reported a working board so far.

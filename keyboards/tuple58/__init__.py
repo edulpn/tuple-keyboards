@@ -1,5 +1,7 @@
 """Tuple58: the Lily58 key layout (by kata0510, MIT; see NOTICE.md) with a module bay on each half."""
-from tuple_kb.core.keyboard import Bay, Box, Build, Key, Keyboard
+from keyboards.tuple58.wires import WIRES
+from tuple_kb.core.board import Text
+from tuple_kb.core.keyboard import Bay, Box, Build, Exit, Key, Keyboard, Place
 
 STAGGER = (0.0, 0.0, 0.25, 0.375, 0.25, 0.125)          # pinky, pinky, ring, middle, index, inner
 
@@ -16,6 +18,74 @@ KEYS = tuple(Key(x=c, y=STAGGER[c] - r, row=r, col=c) for c in range(6) for r in
 BAY = Box(105.8, -53.2, 152.8, -9.2)
 CONTROLLER = Box(120.15, -7.2, 138.45, 26.3)
 
+# mm. The strip on the controller's left has the battery's parts at the back and the LED buffer near D8. The one on its
+# right has the link, with the jack's mouth at the edge that faces the other half.
+PLACES = {
+    "battery-switch": Place(112.4, 25.6),
+    "battery-socket": Place(112.4, 16.5),
+    "jumper-led-bypass": Place(110.4, 9.8, 180),
+    "jumper-col5": Place(114.2, 9.8, 180),
+    "led-buffer": Place(111.4, 5.6),
+    "led-buffer-capacitor": Place(105.1, 7.9, -90),
+    "led-resistor": Place(111.4, 1.6),
+    "button-diode": Place(114.4, -30.23, 180),
+    "jumper-rhs": Place(134.4, -13.4),
+    "jumper-5v": Place(142.6, 24.8),
+    "link-fuse": Place(147.6, 23.2, 180),
+    "link-jack": Place(146.7, 13.6, 90),
+    "link-resistor-tx": Place(143.4, 14.9, 180),
+    "link-resistor-rx": Place(143.4, 10.9, 180),
+    "link-capacitor-tx": Place(143.4, 18.2),
+    "link-capacitor-rx": Place(143.4, 6.7),
+    "reset-button": Place(147.4, -5.0),
+    "module-connector": Place(112.0, -18.0, 90),
+    "module-button": Place(109.4, -31.5, 90),
+}
+
+# the strip with the controller, the bay below it, down to the inner thumb key
+OUTLINE = (Box(95.0, -55.0, 152.8, 26.8),)
+
+
+# rows go round the controller's right side, the first one outermost; columns come up below their pins. The upper three first
+# go down, clear of the nRF52840's antenna
+EXITS = {
+    "row0": Exit("D21", 140.9, 106.5, -10.8), "row1": Exit("D18", 140.25), "row2": Exit("D15", 139.6),
+    "row3": Exit("D16", 138.3, 105.3, -51.7),
+    "col0": Exit("D14", 138.95, 105.9, -11.45), "col1": Exit("D9", 121.68, 105.3, -12.1),
+    "col2": Exit("B1", 124.22), "col3": Exit("B2", 126.76),
+    "col4": Exit("B3", 129.3), "col5": Exit("B4", 131.84, 105.9, -52.4),
+}
+
+# M2 screws into the plate, outside the bay, whose opening goes through the plate. The outer columns have no room for one
+# between their keys: there the board hangs on its switches
+SCREWS = ((35.0, -65.0), (59.5, -64.5), (97.5, -70.0), (100.5, 21.5), (146.5, 3.0))
+
+
+def _both(text: str, x: float, y: float, size: float = 1.0, turn: float = 0.0) -> tuple[Text, Text]:
+    """The same words on both faces, as either one can be up."""
+    return tuple(Text(text, (x, y), face, size, turn) for face in "FB")
+
+
+TEXTS = (
+    Text("(tuple)", (146.0, -34.0), "F", 4.5, 90, bare=True),
+    Text("(tuple)", (146.0, -34.0), "B", 4.5, 90, bare=True),
+    # each beside its part, and clearly nearer to it than to any other: a check compares them
+    *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.6), *_both("COL5", 116.6, 11.4),
+    *_both("680p", 143.4, 19.9), *_both("470", 143.4, 16.25), *_both("470", 143.4, 12.3), *_both("680p", 143.1, 8.45),
+    *_both("FUSE", 148.6, 25.7), *_both("330", 111.4, 0.1), *_both("100n", 105.1, 4.0, turn=90),
+    *_both("RESET", 147.4, -8.7), *_both("BATTERY", 112.4, 20.8),
+    # above the holes for the socket on the face that is up, where the socket doesn't cover them
+    Text("+", (110.4, 19.1), "F", 1.2), Text("-", (112.4, 19.1), "F", 1.2),
+    Text("+", (114.4, 19.1), "B", 1.2), Text("-", (112.4, 19.1), "B", 1.2),
+)
+
+
+def _led_order() -> tuple[int, ...]:
+    """Down one column after the other, thumb keys included, away from the controller; the inner thumb key comes last."""
+    at = {(k.row, k.col): i for i, k in enumerate(KEYS)}
+    return (*(at[position] for col in range(5, -1, -1) for position in sorted(at) if position[1] == col and position != (4, 0)), at[4, 0])
+
+
 KEYBOARD = Keyboard(
     id="tuple58",
     title="Tuple58",
@@ -23,6 +93,14 @@ KEYBOARD = Keyboard(
     matrix="direct-5x6",
     keys=KEYS,
     controller=CONTROLLER,
+    places=PLACES,
+    outline=OUTLINE,
+    led_order=_led_order(),
+    exits=EXITS,
+    apart=frozenset({(4, 0)}),
+    screws=SCREWS,
+    texts=TEXTS,
+    wires=WIRES,
     bays={"inner": Bay(BAY, button=(4, 1))},
     builds={
         "wired": Build(controller="rp2040-ce", link="usb-c"),

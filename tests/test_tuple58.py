@@ -1,6 +1,7 @@
 """What Tuple58 has to come out as, written out."""
 import pytest
 
+from tuple_kb.core import values
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.signals import Jumper
 from tuple_kb.registry import load_keyboards, load_plugins
@@ -33,7 +34,7 @@ def test_the_parts_fitted_on_each_half():
              "link-resistor-tx": "resistor-470", "link-resistor-rx": "resistor-470",
              "link-capacitor-tx": "capacitor-680p", "link-capacitor-rx": "capacitor-680p"}
     leds = {"key-leds": "sk6812-mini-e", "led-capacitors": "capacitor-100n", "led-buffer": "sn74lv1t34",
-            "led-resistor": "resistor-330"}
+            "led-resistor": "resistor-330", "led-buffer-capacitor": "capacitor-100n"}
     builds = {"wired": cable, "wired-rgb": cable | leds,
               "wireless": {"controller": "nice-nano-v2", "battery-socket": "jst-ph-2", "battery-switch": "slide-switch"}}
     sides = {"lhs": {"module-button": "header-2", "button-diode": "1n4148w"}, "rhs": {}}
@@ -72,3 +73,10 @@ def test_the_controller_is_behind_the_bay():
     bay, controller = TUPLE58.bays["inner"].box, TUPLE58.controller
     assert controller.y0 >= bay.y1
     assert controller.x0 + controller.x1 == pytest.approx(bay.x0 + bay.x1)
+
+
+def test_the_printed_values_are_the_ones_the_simulations_use():
+    printed = {text.text for text in TUPLE58.texts}
+    assert {f"{values.LINK_OHMS:.0f}", f"{values.LINK_CAPACITOR * 1e12:.0f}p", f"{values.LED_DATA_OHMS:.0f}"} <= printed
+    front, back = (sorted(text.text for text in TUPLE58.texts if text.face == face) for face in "FB")
+    assert front == back

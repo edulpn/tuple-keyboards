@@ -22,7 +22,7 @@ A PS/2 pointing stick on the nRF52840 is a known sixth: VIK's pointing-stick mod
 
 1. **Core:** the [design model](code.md#the-design-model), parts, plugin interface, resolver, layer test, CI. Done when [Tuple58](../keyboards/tuple58/README.md) resolves in all three builds and every resolver rule has a test that breaks it.
 2. **[Risks](#risks-to-settle-first) 1 to 5**, alongside phase 1 where they need no code from it.
-3. **[Half board](half-board.md):** placement, hand-laid copper, routing, copper and circuit simulation.
+3. **[Half board](half-board.md):** placement, hand-laid copper, and the [checks](checks.md) of both halves as built, copper and circuit.
 4. **[Modules](modules.md):** the knob and the trackpad adapter.
 5. **Case**, with the bays.
 6. **Firmware** for the three builds.

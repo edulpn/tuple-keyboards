@@ -4,7 +4,7 @@ Issues, ideas and fixes are welcome. The platform is at an early stage, so the m
 
 ## Before you open a pull request
 
-- Run the checks (`pip install -r requirements.txt`, then `python3 -m pytest`), and say in the PR what you ran and what passed.
+- Run the checks in the container, which has KiCad and everything else they need: `docker build -t tuple .`, then `docker run --rm -v "$PWD":/work tuple python3 -m pytest -n auto`. Say in the PR what you ran and what passed.
 - Don't commit generated outputs (`out/`, `out_cache/`); releases carry those.
 
 ## Licensing of contributions
