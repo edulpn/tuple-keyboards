@@ -4,9 +4,11 @@ In a USB-C plug every contact slides along its own partner only, and ground and 
 leave after them. So what can go wrong is the rush of current into the other half, and what the data lines carry
 between two halves that are not in the same state.
 """
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from itertools import product
+
+import numpy as np
 
 from tuple_kb.backends.spice import GROUND, Circuit, run, run_all
 from tuple_kb.core import values as v
@@ -17,6 +19,8 @@ RAIL_FARADS = 13e-6             # a half's 5 V line: 10 uF on the controller, an
 LOGIC_FARADS = 10e-6
 LOGIC = v.LOGIC_VOLTS[1]
 CONTROLLER_NEEDS = 3.0          # V on its 3.3 V rail, or it may restart
+LINES = ("tx", "rx")
+MEETS = {"tx": "rx", "rx": "tx"}        # through a straight cable: the jack swaps the pair on the half that is turned over
 
 # s: when the contacts close and open again. The specification gives the order, power before data, but no distance:
 # 100 us is 0.05 mm of a plug pushed in at 0.5 m/s. Ground and 5 V may touch in either order.
@@ -35,6 +39,19 @@ class State:
 ON_USB, OFF, RUNNING = State("on USB", on_usb=True), State("without power", charged=False), State("just unplugged")
 
 
+@dataclass(frozen=True)
+class Corner:
+    """The 5 V supply at its strongest or weakest, from the computer to the controller's RAW pin."""
+    volts: float
+    ohms: float
+
+
+def _corners() -> tuple[Corner, Corner]:
+    strong = Corner(v.USB_VOLTS[1], v.USB_CABLE_OHMS[0] + v.CONTROLLER_FUSE_OHMS[0])
+    weak = Corner(v.USB_VOLTS[0] - v.CONTROLLER_DIODE_VOLTS[1], v.USB_CABLE_OHMS[1] + v.CONTROLLER_FUSE_OHMS[1])
+    return strong, weak
+
+
 def checks(design: Design) -> Iterator[Check]:
     if "5V" not in design.halves["lhs"].rails:                  # no cable in this build
         return
@@ -44,63 +61,79 @@ def checks(design: Design) -> Iterator[Check]:
     yield from _data()
 
 
-def _half(c: Circuit, name: str, state: State, amps: float, sends: float) -> None:
+def _half(c: Circuit, name: str, state: State, supply: Corner, amps: Mapping[str, float], sends: float) -> None:
     """From the jack's contacts to the controller's pins. `sends` is the level on its TX pin."""
     ground, rail, logic = f"{name}.gnd", f"{name}.5v", f"{name}.3v3"
     c.resistor(f"{name}.jack.5v", rail, v.FUSE_OHMS[0])
-    c.capacitor(rail, ground, RAIL_FARADS, v.USB_VOLTS[1] if state.charged else 0.0)
+    c.capacitor(rail, ground, RAIL_FARADS, supply.volts if state.charged else 0.0)
     c.capacitor(logic, ground, LOGIC_FARADS, LOGIC if state.charged else 0.0)
     if state.on_usb:
-        c.voltage(f"{name}.usb", ground, v.USB_VOLTS[1])
-        c.resistor(f"{name}.usb", rail, v.USB_CABLE_OHMS[0] + v.CONTROLLER_FUSE_OHMS[0])
-    # the controller's 3.3 V regulator, and what the half draws from it
+        c.voltage(f"{name}.usb", ground, supply.volts)
+        c.resistor(f"{name}.usb", rail, supply.ohms)
+    # the controller's 3.3 V regulator, and what the half draws once each supply is up
     c.current(rail, logic, f"max(0, min(0.5, (min(v({rail},{ground})-0.3, {LOGIC})-v({logic},{ground}))/0.2))")
-    c.element(logic, ground, ((0, 0), (1.8, 0), (CONTROLLER_NEEDS, amps), (6.0, amps)))
-    for line, level in (("tx", sends), ("rx", None)):
+    c.element(logic, ground, ((0, 0), (1.8, 0), (CONTROLLER_NEEDS, amps["3V3"]), (6.0, amps["3V3"])))
+    c.element(rail, ground, ((0, 0), (2.0, 0), (v.LED_LOWEST_VOLTS, amps["5V"]), (6.0, amps["5V"])))
+    for line in LINES:
         pin = f"{name}.{line}"
         c.resistor(f"{name}.jack.{line}", pin, v.LINK_OHMS)
-        c.capacitor(pin, ground, v.PIN_FARADS + (v.LINK_FARADS[0] if line == "rx" else 0.0))
-        if level is not None and state.charged:
-            c.voltage(f"{pin}.out", ground, level)
+        c.capacitor(pin, ground, v.PIN_FARADS + v.LINK_FARADS[0], sends if state.charged and line == "tx" else 0.0)
+        if line == "tx" and state.charged:
+            c.voltage(f"{pin}.out", ground, sends)
             c.resistor(f"{pin}.out", pin, v.PIN_DRIVE_OHMS[0])
         else:
             c.resistor(pin, logic, v.PIN_PULL_UP_OHMS)
 
 
 def _plugging_in(design: Design, other: State) -> Iterator[Check]:
-    """The cable from a half on USB goes into the other one, and out again. The data lines close at several moments."""
-    amps = max(half.rails["3V3"].used_ma for half in design.halves.values()) / 1000
-    pins = [f"v({half}.{line},{half}.gnd)" for half in "ab" for line in ("tx", "rx")]
-    logic = "v(a.3v3,a.gnd)"
-    jobs = []
-    for (ground_touches, power_touches), data_touches, level in product(POWER_TOUCHES, DATA_TOUCHES, (0.0, LOGIC)):
+    """The cable joins a half on USB to the other one, and is pulled out again. It may already be in either of them."""
+    amps = {rail: max(half.rails[rail].used_ma for half in design.halves.values()) / 1000 for rail in ("3V3", "5V")}
+    signals = [f"v({half}.{line},{half}.gnd)" for half in "ab" for line in (*LINES, "3v3")]
+    jobs, senders = [], []
+    for supply, cable_in, (ground_touches, power_touches), data_touches, sends in product(
+            _corners(), "ab", POWER_TOUCHES, DATA_TOUCHES, (0.0, LOGIC)):
         c = Circuit()
-        _half(c, "a", ON_USB, amps, level)
-        _half(c, "b", other, amps, level)
+        _half(c, "a", ON_USB, supply, amps, sends)
+        _half(c, "b", other, supply, amps, sends)
         c.resistor("a.gnd", GROUND, 1e-3)
-        c.resistor("b.gnd", GROUND, 10e6)                   # only the cable joins the halves' grounds
-        # TX of one half meets RX of the other: the half boards are the same, one turned over
-        for mine, theirs, touching in (("a.jack.5v", "b.jack.5v", (power_touches, POWER_LEAVES)),
-                                       ("a.gnd", "b.gnd", (ground_touches, POWER_LEAVES)),
-                                       ("a.jack.tx", "b.jack.rx", (data_touches, DATA_LEAVES)),
-                                       ("a.jack.rx", "b.jack.tx", (data_touches, DATA_LEAVES))):
-            c.resistor(mine, f"{mine}.wire", v.LINK_CABLE_OHMS[0] / 2)
-            c.inductor(f"{mine}.wire", f"{mine}.plug", v.LINK_CABLE_HENRIES / 2)
-            c.contact(f"{mine}.plug", theirs, touching, 0.01)
-        for line in ("tx", "rx"):
-            for end in ("", ".plug"):                       # half of the cable's capacitance at each of its ends
-                c.capacitor(f"a.jack.{line}{end}", f"a.gnd{end}", v.LINK_CABLE_FARADS / 2)
-        jobs.append((c, (*pins, logic), END, 1e-7))
+        c.resistor("b.gnd", GROUND, 10e6)                       # only the cable joins the halves' grounds
+        plugged = "b" if cable_in == "a" else "a"
+        ends = {"5v": "jack.5v", "gnd": "gnd", "tx": "jack.tx", "rx": "jack.rx"}
+        across = {"5v": "5v", "gnd": "gnd", **MEETS}
+        touching = {"5v": (power_touches, POWER_LEAVES), "gnd": (ground_touches, POWER_LEAVES),
+                    "tx": (data_touches, DATA_LEAVES), "rx": (data_touches, DATA_LEAVES)}
+        for wire, end in ends.items():
+            here = f"{cable_in}.{end}"
+            c.resistor(here, f"{wire}.wire", v.LINK_CABLE_OHMS[0] / 2)
+            c.inductor(f"{wire}.wire", f"{wire}.plug", v.LINK_CABLE_HENRIES / 2)
+            c.contact(f"{wire}.plug", f"{plugged}.{ends[across[wire]]}", touching[wire], 0.01)
+        for line in LINES:                                      # half of the cable's capacitance at each of its ends
+            c.capacitor(f"{cable_in}.jack.{line}", f"{cable_in}.gnd", v.LINK_CABLE_FARADS / 2)
+            c.capacitor(f"{line}.plug", "gnd.plug", v.LINK_CABLE_FARADS / 2)
+        jobs.append((c, signals, END, 1e-7))
+        senders.append(sends)
     waves = run_all(jobs)
+    joined = [w["v(b.rx,b.gnd)"][(w["time"] > DATA_LEAVES - 50e-6) & (w["time"] < DATA_LEAVES)].max()
+              for w, sends in zip(waves, senders, strict=True) if sends == 0.0]
+    pins = [(w[f"v({half}.{line},{half}.gnd)"], w[f"v({half}.3v3,{half}.gnd)"]) for w in waves for half in "ab" for line in LINES]
     where = f"plugging in a half {other.name}"
-    yield at_most(f"{where}: highest pin", max(w[p].max() for w in waves for p in pins), v.PIN_VOLTS[1], "V")
-    yield at_least(f"{where}: lowest pin", min(w[p].min() for w in waves for p in pins), v.PIN_VOLTS[0], "V")
-    yield at_least(f"{where}: 3.3 V of the half on USB", min(w[logic].min() for w in waves), CONTROLLER_NEEDS, "V")
+    yield at_least(f"{where}: room above the highest pin", min(float((_takes(supply) - pin).min()) for pin, supply in pins), 0.0, "V")
+    yield at_least(f"{where}: lowest pin", min(pin.min() for pin, _ in pins), v.PIN_LOWEST, "V")
+    yield at_least(f"{where}: 3.3 V of the half on USB", min(w["v(a.3v3,a.gnd)"].min() for w in waves), CONTROLLER_NEEDS, "V")
+    yield at_most(f"{where}: its RX while the other TX sends a zero", max(joined), v.PIN_READS_LOW, "V")
+
+
+def _takes(supply: np.ndarray) -> np.ndarray:
+    """The highest voltage a pin may have, for the chip's 3.3 V at the same moment."""
+    return np.where(supply < 0.1, v.PIN_UNPOWERED, supply + v.PIN_ABOVE_SUPPLY)
 
 
 def _computer_on_the_link_jack() -> Iterator[Check]:
-    """Plugged into the wrong jack, a computer drives the data lines, at pins that may have no power."""
-    yield at_most("a computer on the link jack: highest pin", v.USB_DATA_HIGHEST, v.PIN_VOLTS[1], "V")
+    """Plugged into the wrong jack, a computer drives the data lines high, at a pin that may have no power, or low against
+    a pin that sends a one."""
+    yield at_most("a computer on the link jack: highest pin", v.USB_DATA_HIGHEST, v.PIN_UNPOWERED, "V")
+    amps = v.LOGIC_VOLTS[1] / (v.PIN_DRIVE_OHMS[0] + v.LINK_OHMS + v.USB_DATA_OHMS)
+    yield at_most("a computer on the link jack: current out of a pin", amps * 1000, v.PINS_AMPS * 1000, "mA", 0)
 
 
 def _data() -> Iterator[Check]:
@@ -112,14 +145,16 @@ def _data() -> Iterator[Check]:
             points += [(i * bit, high * before), (i * bit + 20e-9, high * now)]
     c = Circuit()
     c.waveform("out", GROUND, points)
-    c.resistor("out", "jack", v.PIN_DRIVE_OHMS[1] + v.LINK_OHMS)
+    c.resistor("out", "tx", v.PIN_DRIVE_OHMS[1])
+    c.capacitor("tx", GROUND, v.PIN_FARADS + v.LINK_FARADS[1], high)
+    c.resistor("tx", "jack", v.LINK_OHMS)
     c.capacitor("jack", GROUND, v.LINK_CABLE_FARADS, high)
-    c.resistor("jack", "pin", v.LINK_OHMS)
-    c.capacitor("pin", GROUND, v.PIN_FARADS + v.LINK_FARADS[1], high)
-    c.resistor("pin", GROUND, 50e3)                             # the pull of an input set up the wrong way
-    wave = run(c, ("v(pin)",), len(bits) * bit, bit / 200)
+    c.resistor("jack", "rx", v.LINK_OHMS)
+    c.capacitor("rx", GROUND, v.PIN_FARADS + v.LINK_FARADS[1], high)
+    c.resistor("rx", GROUND, 50e3)                              # the pull of an input set up the wrong way
+    wave = run(c, ("v(rx)",), len(bits) * bit, bit / 200)
     # the receiver looks at the middle of a bit; it may be a quarter of a bit off either way
-    seen = [wave["v(pin)"][abs(wave["time"] / bit - i - 0.5) < 0.25] for i in range(len(bits))]
+    seen = [wave["v(rx)"][abs(wave["time"] / bit - i - 0.5) < 0.25] for i in range(len(bits))]
     ground_shift = 0.25 * v.LINK_CABLE_OHMS[1] / 2 + 0.05       # V, between the halves' grounds with the LEDs on
     yield at_least("link data: a one", min(s.min() for s, b in zip(seen, bits, strict=True) if b) - ground_shift,
                    v.PIN_READS_HIGH, "V")

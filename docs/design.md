@@ -22,7 +22,7 @@ What Tuple has to do, and where each part of the design is described. **Status: 
 3. **One board for every electronic build.** Wired or wireless, with or without RGB: the same Gerbers. What changes is which parts are fitted and which solder jumpers are closed. Leaving the RGB parts off gives a working keyboard without RGB.
 4. **Wired or wireless is chosen when building.** A wireless keyboard has no cable between its halves, and its main half also works over USB.
 5. **Modules are plugins.** Trackpads, knobs, pointing sticks and screens are added without editing the core.
-6. **Easy to build by hand.** Through-hole wherever it is practical. A surface-mount part has to be solderable with an iron and flux, and needs a reason.
+6. **Easy to build by hand.** Every part can be soldered with an iron and flux. The small surface-mount ones all go on the underside, so a board assembler can fit them in one pass instead; nothing depends on that.
 7. **Everything from code.** Boards, case, firmware definitions, parts lists and pictures are generated.
 8. **Checked, not eyeballed.** Every output passes simulations and fit checks, and every check is shown to fail on a deliberately broken input.
 

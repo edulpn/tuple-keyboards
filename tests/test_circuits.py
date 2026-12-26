@@ -44,14 +44,20 @@ def test_a_build_is_checked_for_what_it_has():
 
 PLUG = "plugging in a half "
 OFF, RUNNING = PLUG + "without power: ", PLUG + "just unplugged: "
+ROOM, LOW, RAIL = "room above the highest pin", "lowest pin", "3.3 V of the half on USB"
+HEARS = "its RX while the other TX sends a zero"
 BROKEN = {      # what is changed: (where, name, value), and checks that have to fail
-    "no capacitor at the receiving pin": ([(values, "LINK_FARADS", (0.0, 0.0))],
-                                          {OFF + "highest pin", OFF + "lowest pin", RUNNING + "lowest pin"}),
-    "a controller that gives 5 V logic": ([(link, "LOGIC", 5.0)], {OFF + "highest pin", RUNNING + "highest pin"}),
-    "a poor USB cable": ([(values, "USB_CABLE_OHMS", (12.0, 12.0))], {OFF + "3.3 V of the half on USB"}),
+    "no capacitors at the pins": ([(values, "LINK_FARADS", (0.0, 0.0))], {OFF + LOW, RUNNING + LOW}),
+    "data contacts touch first": ([(link, "POWER_TOUCHES", ((60e-6, 60e-6),)), (link, "DATA_TOUCHES", (2e-6,))], {OFF + ROOM}),
+    "a pin that takes only its own supply": ([(values, "PIN_ABOVE_SUPPLY", 0.0)], {OFF + ROOM, RUNNING + ROOM}),
+    "TX joined to TX": ([(link, "MEETS", {"tx": "tx", "rx": "rx"})], {OFF + HEARS, RUNNING + HEARS}),
+    "a poor USB cable": ([(values, "USB_CABLE_OHMS", (12.0, 12.0))], {OFF + RAIL}),
     "a computer above USB's limit": ([(values, "USB_DATA_HIGHEST", 5.0)], {"a computer on the link jack: highest pin"}),
+    "no resistors in the link": ([(values, "LINK_OHMS", 1.0), (values, "USB_DATA_OHMS", 5.0)],
+                                 {"a computer on the link jack: current out of a pin"}),
     "resistors too large for the speed": ([(values, "LINK_OHMS", 22e3)], {"link data: a one", "link data: a zero"}),
-    "a fuse for half the current": ([(values, "FUSE_OHMS", (0.18, 2.0))], {"supply of the far half's last LED"}),
+    "a fuse for half the current": ([(values, "FUSE_OHMS", (0.15, 1.0))], {"supply of the far half's last LED"}),
+    "a second diode before RAW": ([(values, "CONTROLLER_DIODE_VOLTS", (0.0, 0.8))], {"supply of the far half's last LED"}),
     "a buffer for 5 V logic": ([(values, "BUFFER_READS_HIGH", 3.5)], {"the controller's one at the LED buffer"}),
     "a buffer that needs 4.5 V": ([(values, "BUFFER_VOLTS", (4.5, 5.5))], {"the LED buffer's lowest supply"}),
     "a large LED resistor": ([(values, "LED_DATA_OHMS", 22e3)], {"LED data: the shortest 0", "LED data: the shortest 1"}),
@@ -72,13 +78,58 @@ def test_a_broken_circuit_fails(fault, monkeypatch):
 def test_every_check_has_a_circuit_that_fails_it():
     covered = set().union(*(expected for _, expected in BROKEN.values()))
     # the just unplugged half's capacitors are full, so it can't pull the other one down
-    assert {c.what for c in clean("wired-rgb")} - covered == {RUNNING + "3.3 V of the half on USB"}
+    assert {c.what for c in clean("wired-rgb")} - covered == {RUNNING + RAIL}
 
 
-def test_the_figures_on_the_half_board_page():
-    page = (ROOT / "docs" / "half-board.md").read_text()
+def test_the_figures():
+    """A change in a model or a value shows here, even one that still passes."""
+    found = {c.what: float(c.found.split()[0]) for c in clean("wired-rgb")}
+    expected = {
+        OFF + ROOM: 0.26,
+        OFF + LOW: -0.30,
+        OFF + RAIL: 3.16,
+        OFF + HEARS: 0.00,
+        RUNNING + HEARS: 0.00,
+        RUNNING + ROOM: 0.21,
+        RUNNING + LOW: -0.08,
+        RUNNING + RAIL: 3.39,
+        "a computer on the link jack: highest pin": 3.60,
+        "a computer on the link jack: current out of a pin": 20,
+        "link data: a one": 2.45,
+        "link data: a zero": 0.73,
+        "supply of the far half's last LED": 3.75,
+        "the LED buffer's lowest supply": 3.75,
+        "the controller's one at the LED buffer": 3.15,
+        "LED data: the shortest 0": 340,
+        "LED data: the longest 0": 360,
+        "LED data: the shortest 1": 890,
+        "LED data: the longest 1": 910,
+        "LED data: above the LED's supply": 0.00,
+    }
+    assert found.keys() == expected.keys()
+    for what, value in expected.items():
+        assert found[what] == pytest.approx(value, abs=3 if value > 100 else 0.021), what      # ns, or V and mA
+
+
+def test_ground_and_5_volts_touch_in_every_order():
+    assert {(ground > power) - (ground < power) for ground, power in link.POWER_TOUCHES} == {-1, 0, 1}
+    assert max(max(p) for p in link.POWER_TOUCHES) < min(link.DATA_TOUCHES) < link.DATA_LEAVES < link.POWER_LEAVES
+
+
+def test_the_limits_are_the_datasheets():
+    assert (values.PIN_LOWEST, values.PIN_ABOVE_SUPPLY, values.PIN_UNPOWERED) == (-0.5, 0.5, 3.63)      # RP2040 5.5.3, 5.5.2
+    assert (values.PIN_READS_LOW, values.PIN_READS_HIGH, values.PINS_AMPS) == (0.8, 2.0, 0.05)          # RP2040 5.5.3
+    assert (values.LED_LOWEST_VOLTS, values.LED_READS_LOW, values.LED_READS_HIGH) == (3.7, 0.3, 0.7)    # SK6812 MINI-E
+    assert (values.BUFFER_READS_LOW, values.BUFFER_READS_HIGH) == (0.8, 2.1)                            # SN74LV1T34
+
+
+@pytest.mark.parametrize("page, pattern, what", [
+    ("half-board.md", r"last LED gets about ([\d.]+) V", "supply of the far half's last LED"),
+    ("power-and-link.md", r"at worst ([\d.]+) V below its limit", RUNNING + ROOM),
+])
+def test_the_figures_on_the_pages(page, pattern, what):
     found = {c.what: c.found for c in clean("wired-rgb")}
-    assert re.search(r"last LED gets about ([\d.]+ V)", page)[1] == found["supply of the far half's last LED"].split(",")[0]
+    assert re.search(pattern, (ROOT / "docs" / page).read_text())[1] == found[what].split()[0]
 
 
 def test_the_check_command_reports_every_figure_and_fails_on_a_bad_one(monkeypatch, capsys):

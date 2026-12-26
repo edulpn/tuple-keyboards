@@ -10,7 +10,7 @@ Each is a small experiment with a pass mark, done before the design that depends
 
 | | question | pass | if it fails, or how it was settled |
 |---|---|---|---|
-| 1 | Does the [link](power-and-link.md#why-usb-c) survive plugging in while powered? | in simulation, no pin above 3.63 V or below −0.5 V | **Settled.** TRRS failed; a USB-C jack passes |
+| 1 | Does the [link](power-and-link.md#why-usb-c) survive plugging in while powered? | in simulation, from both ends of the cable, no pin past what its datasheet allows | **Settled.** TRRS failed; a USB-C jack passes |
 | 2 | Do the [LEDs](half-board.md#rgb) get enough supply, and data they can read? | in simulation, over USB's voltage range and the parts' tolerances: 3.7 V at the far half's last LED at the brightness cap, and data within the LED's limits | **Settled.** A diode in the supply has no room; a buffer chip passes |
 | 3 | Does the [trackpad](modules.md#first-modules) sleep under ZMK? | on the bench, a TPS43 wired by hand to a nice!nano: 46 µA or less on average when untouched (twice the datasheet's low-power figure) | change the driver, or a larger battery |
 | 4 | Does the [controller](controllers.md#how-it-sits-on-the-board) fit face down, USB port included, and do its extra pins meet their holes on the nice!nano and on the clone? | clearance in the model and the published hole positions, then a printed and soldered sample | taller sockets, a cutout under the port, moved holes |

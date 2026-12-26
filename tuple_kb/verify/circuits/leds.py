@@ -24,20 +24,20 @@ def supply(design: Design) -> tuple[float, float]:
     """Volts at an LED: the far half's last one with everything lit, and the near half's first one with nothing on."""
     all_amps = design.usb.used_ma / 1000
     far_amps = max(sum(rail.used_ma for rail in half.rails.values()) for half in design.halves.values()) / 1000
-    near = v.USB_VOLTS[0] - all_amps * (v.USB_CABLE_OHMS[1] + v.CONTROLLER_FUSE_OHMS[1])
-    return near - far_amps * (2 * v.FUSE_OHMS[1] + v.LINK_CABLE_OHMS[1] + v.BOARD_OHMS), v.USB_VOLTS[1]
+    raw = v.USB_VOLTS[0] - v.CONTROLLER_DIODE_VOLTS[1] - all_amps * (v.USB_CABLE_OHMS[1] + v.CONTROLLER_FUSE_OHMS[1])
+    return raw - far_amps * (2 * v.FUSE_OHMS[1] + v.LINK_CABLE_OHMS[1] + sum(v.BOARD_OHMS)), v.USB_VOLTS[1]
 
 
 def _data(lowest: float, highest: float) -> Iterator[Check]:
     yield at_least("the LED buffer's lowest supply", lowest, v.BUFFER_VOLTS[0], "V")
     yield at_least("the controller's one at the LED buffer", v.LOGIC_VOLTS[0] - 0.05, v.BUFFER_READS_HIGH, "V")
-    corners = [(volts, ohms) for volts in (lowest, highest) for ohms in v.BUFFER_DRIVE_OHMS]
-    waves = run_all([(_first_led(*corner), ("v(led)",), (len(BITS) + 0.5) * v.LED_BIT, 2e-9) for corner in corners])
+    # the LED's levels are fractions of the supply that drives the data, so the widths are the same at any supply
+    waves = run_all([(_first_led(highest, ohms), ("v(led)",), (len(BITS) + 0.5) * v.LED_BIT, 2e-9) for ohms in v.BUFFER_DRIVE_OHMS])
     widths = {0: [], 1: []}
     peaks = []
-    for (volts, _), wave in zip(corners, waves, strict=True):
-        time, level = wave["time"], wave["v(led)"] / volts
-        peaks.append(wave["v(led)"].max() - volts)
+    for wave in waves:
+        time, level = wave["time"], wave["v(led)"] / highest
+        peaks.append(wave["v(led)"].max() - highest)
         for i, bit in enumerate(BITS):
             now = (time >= i * v.LED_BIT) & (time < (i + 1) * v.LED_BIT)
             widths[bit] += [_seconds(time[now], level[now] > threshold) for threshold in (v.LED_READS_HIGH, v.LED_READS_LOW)]

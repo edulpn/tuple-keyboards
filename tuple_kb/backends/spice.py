@@ -74,7 +74,7 @@ def run(circuit: Circuit, probes: Sequence[str], stop: float, step: float) -> di
         found = next((p for p in (data, data.with_suffix(".data")) if p.exists()), None)
         if found is None:
             raise SpiceError(done.stdout[-1500:] + done.stderr[-1500:])
-        table = np.loadtxt(found)
+        table = np.array(found.read_text().split(), dtype=float).reshape(-1, len(probes) + 1)
     if table[-1, 0] < 0.999 * stop:         # ngspice writes what it has when it gives up part-way
         raise SpiceError(f"stopped at {table[-1, 0]:.3e} of {stop:.3e} s\n" + done.stdout[-1500:] + done.stderr[-1500:])
     return {"time": table[:, 0], **{probe: table[:, i + 1] for i, probe in enumerate(probes)}}
