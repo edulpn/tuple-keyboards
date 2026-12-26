@@ -33,7 +33,7 @@ The keys, their copper and the parts around the controller are described in [Hal
 
 ## The bay
 
-One [bay](../../docs/modules.md#bays) per half, on the inner side. Its size takes a TPS43 trackpad (43 × 40 mm) or a 40 mm round one.
+One [bay](../../docs/modules.md#bays) per half, on the inner side. Its size takes a TPS43 trackpad (43.3 × 40.3 mm) or a 40 mm round one.
 
 The controller and the bay both belong on the inner side, and in one line they need about 80 mm. Beside the keys there are 71 mm, so the half has to grow in one direction:
 

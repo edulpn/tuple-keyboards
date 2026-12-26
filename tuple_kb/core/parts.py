@@ -42,6 +42,7 @@ LINK_CAPACITOR = _capacitor(values.LINK_CAPACITOR)
 FUSE = Part("mf-msmf075", "resettable fuse, 0.75 A, 1812 (Bourns MF-MSMF075)", "fuse-1812-both-faces")
 BATTERY_SOCKET = Part("jst-ph-2", "JST PH 2-pin socket, through-hole", "jst-ph-2-both-ways")     # three holes, + - +
 SLIDE_SWITCH = Part("slide-switch", "slide switch, 0.3 A, through-hole (C&K JS202011AQN)", "slide-switch")
-VIK_CONNECTOR = Part("vik-fpc-12", "VIK connector: 12-pin 0.5 mm FPC", "vik-both-faces")
+VIK_CONNECTOR = Part("vik-fpc-12", "VIK connector: 12-pin 0.5 mm FPC, contacts at the bottom (FPC05012-09200 or Hirose FH12-12S-0.5SH)",
+                     "vik-both-faces")
 RESET_BUTTON = Part("button-6mm", "6 mm push button, through-hole", "button-6mm")
 BUTTON_HEADER = Part("header-2", "2-pin header, through-hole", "header-2")

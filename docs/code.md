@@ -74,7 +74,7 @@ class Plugin:
     provides: Provides               # pins, rails and limits, features, matrix size, key pitch
     parts: Mapping[str, Part]        # what it puts on the half board: the place, and the part there
     outline: tuple[Point, ...]       # a module's shape, to fit its bay
-    carrier: Carrier | None          # its own board, if it has one
+    carrier: Carrier | None          # a module's own board: outline, parts, wires
     body: Body                       # solids and keep-outs, openings, screw positions
     firmware: Mapping[str, Fragment] # "qmk" and/or "zmk"
     checks: tuple[Check, ...]        # its own, run with the platform's
@@ -82,7 +82,7 @@ class Plugin:
 
 Its page is the `README.md` in its folder.
 
-A field is added in the phase that first uses it. So far a plugin has no `carrier`, `body` or `checks`, and its `firmware` is only the names.
+A field is added in the phase that first uses it. So far a plugin has no `body` or `checks`, and its `firmware` is only the names.
 
 - **A part** (`core/parts`) holds a component's body, footprint, pins, electrical limits, ratings and ordering names. Boards, case, [checks](checks.md), simulations and parts lists read the same object.
 - **Built-in features use the same interface** as modules. The controller, switch and lighting plugins are what prove it is enough.
@@ -118,7 +118,7 @@ It stops the build, naming the plugins involved, when:
 |---|---|
 | `resolve` | works out the builds and shows what goes where |
 | `check` | runs the [board check and the circuit simulation](checks.md) |
-| `order` | writes the half board's KiCad file, and the archive of Gerber and drill files to order it with |
-| `render` | draws the half board from both sides |
+| `order` | writes the KiCad files of the half board and its modules' boards, and for each the archive of Gerber and drill files to order it with |
+| `render` | draws those boards from both sides |
 
 `case` and `firmware` follow. Outputs go to `out/<keyboard>/<build>/`; what the builds share, such as the board, goes to `out/<keyboard>/shared/` and has no `--build`.

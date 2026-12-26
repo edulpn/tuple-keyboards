@@ -42,6 +42,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | `provides` | what others can use: pins (a controller's, by hole: see `tuple_kb/core/signals.py`), rails and features (controllers, batteries), the matrix size, the key pitch |
 | `parts` | what it puts on the half board: a place, and a part from `tuple_kb/core/parts.py`. The same place needs the same footprint in every build |
 | `outline` | a module's shape in mm about its centre, which has to fit its bay |
+| `carrier` | a module's [own board](modules.md#a-modules-own-board), if it has one: outline, parts, wires, prints |
 
 A plugin imports `tuple_kb.core` only.
 

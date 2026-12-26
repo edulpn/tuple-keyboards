@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from tuple_kb.core.carrier import Carrier
 from tuple_kb.core.parts import Part
 from tuple_kb.core.signals import Signal
 
@@ -55,3 +56,4 @@ class Plugin:
     provides: Provides = Provides()
     parts: Mapping[str, Part] = field(default_factory=dict)             # place on the half board: the part there
     outline: tuple[tuple[float, float], ...] = ()                       # a module's shape in mm, about its centre
+    carrier: Carrier | None = None                                      # a module's own board

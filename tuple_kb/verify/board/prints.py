@@ -16,7 +16,7 @@ LABELS: Mapping[str, str] = {
     **{schematic.jumper_place(jumper): jumper.removeprefix("LED ").upper() for jumper in Jumper},
     "link-resistor-tx": f"{v.LINK_OHMS:.0f}", "link-resistor-rx": f"{v.LINK_OHMS:.0f}", "led-resistor": f"{v.LED_DATA_OHMS:.0f}",
     "link-capacitor-tx": f"{v.LINK_CAPACITOR * 1e12:.0f}p", "link-capacitor-rx": f"{v.LINK_CAPACITOR * 1e12:.0f}p",
-    "led-buffer-capacitor": f"{v.LED_CAPACITOR * 1e9:.0f}n", "link-fuse": "FUSE", "reset-button": "RESET",
+    "led-buffer-capacitor": f"{v.LED_CAPACITOR * 1e9:.0f}n", "link-fuse": "FUSE", "reset-button": "RESET", "module-button": "BUTTON",
 }
 
 

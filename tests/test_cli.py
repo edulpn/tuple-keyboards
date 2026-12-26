@@ -32,10 +32,12 @@ def test_a_design_that_does_not_resolve_fails_the_command():
     assert "[unknown] no build 'telepathic'" in done.stderr
 
 
-def test_render_draws_both_sides(tmp_path):
+def test_render_draws_every_board_from_both_sides(tmp_path):
     done = run("render", "tuple58", "--out", str(tmp_path))
     assert done.returncode == 0, done.stderr
-    assert [Path(line).stat().st_size > 10_000 for line in done.stdout.splitlines()] == [True, True]
+    drawn = [Path(line) for line in done.stdout.splitlines()]
+    assert {file.name.rsplit("-", 1)[0] for file in drawn} == {"half-board", "knob-ec11", "trackpad-tps43"}
+    assert len(drawn) == 6 and all(file.stat().st_size > 10_000 for file in drawn)
 
 
 def test_the_output_repeats():

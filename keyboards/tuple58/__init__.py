@@ -13,7 +13,7 @@ KEYS = tuple(Key(x=c, y=STAGGER[c] - r, row=r, col=c) for c in range(6) for r in
     Key(x=6.0, y=-3.35, row=4, col=0),          # it and the bay are beside the controller, where every column starts
 )
 
-# mm. The bay takes a 43 x 40 mm trackpad with 2 mm around it, right of the inner column and just above the inner
+# mm. The bay takes a 43.3 x 40.3 mm trackpad with 1.8 mm around it, right of the inner column and just above the inner
 # thumb key; the controller is 2 mm behind it, on the same centre line.
 BAY = Box(105.8, -53.2, 152.8, -9.2)
 CONTROLLER = Box(120.15, -7.2, 138.45, 26.3)
@@ -28,7 +28,7 @@ PLACES = {
     "led-buffer": Place(111.4, 5.6),
     "led-buffer-capacitor": Place(105.1, 7.9, -90),
     "led-resistor": Place(111.4, 1.6),
-    "button-diode": Place(114.4, -30.23, 180),
+    "button-diode": Place(114.4, -41.23, 180),
     "jumper-rhs": Place(134.4, -13.4),
     "jumper-5v": Place(142.6, 24.8),
     "link-fuse": Place(147.6, 23.2, 180),
@@ -38,8 +38,8 @@ PLACES = {
     "link-capacitor-tx": Place(143.4, 18.2),
     "link-capacitor-rx": Place(143.4, 6.7),
     "reset-button": Place(147.4, -5.0),
-    "module-connector": Place(112.0, -18.0, 90),
-    "module-button": Place(109.4, -31.5, 90),
+    "module-connector": Place(112.0, -31.2, 90),
+    "module-button": Place(109.4, -42.5, 90),
 }
 
 # the strip with the controller, the bay below it, down to the inner thumb key
@@ -47,12 +47,12 @@ OUTLINE = (Box(95.0, -55.0, 152.8, 26.8),)
 
 
 # rows go round the controller's right side, the first one outermost; columns come up below their pins. The upper three first
-# go down, clear of the nRF52840's antenna
+# go down, clear of the nRF52840's antenna; the next three go up, over the module connector
 EXITS = {
-    "row0": Exit("D21", 140.9, 106.5, -10.8), "row1": Exit("D18", 140.25), "row2": Exit("D15", 139.6),
+    "row0": Exit("D21", 140.9, 106.5, -10.8), "row1": Exit("D18", 140.25, 105.3, -23.6), "row2": Exit("D15", 139.6),
     "row3": Exit("D16", 138.3, 105.3, -51.7),
     "col0": Exit("D14", 138.95, 105.9, -11.45), "col1": Exit("D9", 121.68, 105.3, -12.1),
-    "col2": Exit("B1", 124.22), "col3": Exit("B2", 126.76),
+    "col2": Exit("B1", 124.22, 105.78, -24.25), "col3": Exit("B2", 126.76, 106.26, -24.9),
     "col4": Exit("B3", 129.3), "col5": Exit("B4", 131.84, 105.9, -52.4),
 }
 
@@ -73,7 +73,7 @@ TEXTS = (
     *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.6), *_both("COL5", 116.6, 11.4),
     *_both("680p", 143.4, 19.9), *_both("470", 143.4, 16.25), *_both("470", 143.4, 12.3), *_both("680p", 143.1, 8.45),
     *_both("FUSE", 148.6, 25.7), *_both("330", 111.4, 0.1), *_both("100n", 105.1, 4.0, turn=90),
-    *_both("RESET", 147.4, -8.7), *_both("BATTERY", 112.4, 20.8),
+    *_both("RESET", 147.4, -8.7), *_both("BUTTON", 109.4, -46.0), *_both("BATTERY", 112.4, 20.8),
     # above the holes for the socket on the face that is up, where the socket doesn't cover them
     Text("+", (110.4, 19.1), "F", 1.2), Text("-", (112.4, 19.1), "F", 1.2),
     Text("+", (114.4, 19.1), "B", 1.2), Text("-", (112.4, 19.1), "B", 1.2),

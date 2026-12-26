@@ -1,9 +1,6 @@
 """The board as KiCad has it: its design rules, and the resistance on the way of the 5 V supply, worst half first."""
 from collections.abc import Iterator
-from pathlib import Path
-from tempfile import TemporaryDirectory
 
-from tuple_kb.backends import kicad
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.core import schematic
 from tuple_kb.core import values as v
@@ -14,20 +11,15 @@ from tuple_kb.core.signals import Jumper
 from tuple_kb.verify.board import fit
 from tuple_kb.verify.board.as_built import UP
 from tuple_kb.verify.board.resistance import Contact, contacts, ohms, sheet
+from tuple_kb.verify.board.rules import by_kicad
 
 FINE, COARSE = 0.1, 0.25                # mm: the squares for tracks, and for the ground pour
 
 
 def checks(design: Design) -> Iterator[Check]:
     board = lay_out(design)
-    with TemporaryDirectory() as folder:
-        path = Path(folder) / f"{board.name}.kicad_pcb"
-        kicad.write(board, path)
-        found = kicad.check(path)
-        poured = kicad.poured(path)
-    first = "; ".join(f"{f.rule} at {f.at[0]:.1f}, {f.at[1]:.1f}" for f in found[:3])
-    yield Check("KiCad's design rules", not found,
-                f"{len(found)} violations: {first}" if found else "no violation, nothing left unconnected")
+    passes, poured = by_kicad(board)
+    yield passes
     yield from fit.checks(design, board, poured)
     if "link-jack" in design.halves["lhs"].parts:
         near, far = (max(way(board, poured, side) for side in design.halves) for way in (to_the_link, to_the_leds))
