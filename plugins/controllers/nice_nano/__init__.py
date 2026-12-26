@@ -37,4 +37,5 @@ PLUGIN = Plugin(
         features=frozenset({"ble", "charger"}),
     ),
     parts={"controller": parts.NICE_NANO, "reset-button": parts.RESET_BUTTON},
+    items=(parts.Item("pin header, 1 × 40, 2.54 mm, its plastic 2.5 mm high", maker="2.54-1*40P", lcsc="C2337"),),
 )

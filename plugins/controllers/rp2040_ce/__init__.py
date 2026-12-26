@@ -36,4 +36,5 @@ PLUGIN = Plugin(
         usb_ma=500.0,
     ),
     parts={"controller": parts.RP2040_CE, "reset-button": parts.RESET_BUTTON},
+    items=(parts.Item("pin header, 1 × 40, 2.54 mm, its plastic 2.5 mm high", maker="2.54-1*40P", lcsc="C2337"),),
 )

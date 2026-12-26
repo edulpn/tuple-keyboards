@@ -9,4 +9,5 @@ PLUGIN = Plugin(
     firmware={"qmk": Qmk(), "zmk": Zmk()},
     provides=Provides(pitch=(19.05, 19.05)),
     parts={"key-switches": parts.MX_SOCKET},
+    items=(parts.Item("MX switch", per="key"),),
 )
