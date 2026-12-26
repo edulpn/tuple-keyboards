@@ -96,6 +96,10 @@ USB4085 = Footprint(                                # USB_C_Receptacle_GCT_USB40
     bodies=(((-4.475, -8.61, 4.475, 0.56), "up"),),
     clearance=0.15,
 )
+CHIP_0805_BELOW = Footprint(                        # for boards that aren't turned over
+    "0805-below", tuple(Pad(end, (x, 0), (1.2, 1.4), "B") for end, x in (("1", -1.0), ("2", 1.0))),
+    bodies=(((-1.7, -0.8, 1.7, 0.8), "down"),),
+)
 CHIP_0805 = _two_ends("0805-both-faces", (2.0, 0.15), (1.2, 1.4), (3.4, 1.6))        # R_0805_2012Metric_HandSolder
 FUSE_1812 = _two_ends("fuse-1812-both-faces", (4.45, 0.15), (1.3, 3.4), (5.9, 3.6))  # Fuse_1812_4532Metric_HandSolder
 
@@ -132,6 +136,26 @@ VIK = Footprint(
                                    ("", -4.55, -0.686, (1.8, 2.0)), ("", 4.55, -0.686, (1.8, 2.0)))),
     bodies=(((-5.5, -4.3, 5.5, 2.7), "up"),),
 )
+# VIK's module side: the same connector with the signals the other way round, as the cable turns them back. Here under the board
+VIK_MODULE = Footprint(
+    "vik-module-below",
+    tuple(Pad(name, (-x, y), size, "B") for name, x, y, size in (
+        *((n, -2.75 + i * 0.5, 2.038, (0.28, 1.25)) for i, n in enumerate(reversed(VIK_ORDER))),
+        ("", -4.55, -0.686, (1.8, 2.0)), ("", 4.55, -0.686, (1.8, 2.0)))),
+    bodies=(((-5.5, -4.3, 5.5, 2.7), "down"),),
+)
+TPS43_PADS = Footprint(                             # under the six pads on the trackpad's underside, seen from above
+    "tps43-pads",
+    tuple(Pad(name, (x, 0), (1.5, 1.5), drill=(0.9, 0.9), round=True)
+          for name, x in zip(("RDY", "NRST", "GND", "VDDHI", "SCL", "SDA"), (-5.0, -3.0, -1.0, 1.0, 3.0, 5.0), strict=True)),
+)
+EC11 = Footprint(                                   # RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm, about its shaft
+    "ec11-switch",
+    (*(Pad(name, (x, y), (2.0, 2.0), drill=(1.0, 1.0), round=True) for name, x, y in (
+        ("A", -7.5, 2.5), ("C", -7.5, 0.0), ("B", -7.5, -2.5), ("S1", 7.0, -2.5), ("S2", 7.0, 2.5))),
+     *(Pad("", (0.0, y), (3.2, 2.0), drill=(2.8, 1.5), round=True) for y in (5.6, -5.6))),
+    bodies=(((-6.2, -7.0, 6.2, 7.0), "up"),),
+)
 SOT_23_5 = Footprint(                               # SOT-23-5_HandSoldering, pins 1 to 5
     "sot-23-5-both-faces",
     tuple(Pad(name, (side * x, y), (1.56, 0.65), face) for face, side in (("F", 1), ("B", -1))
@@ -147,4 +171,4 @@ JUMPER = Footprint(                                 # two pads a blob of solder 
 
 FOOTPRINTS: Mapping[str, Footprint] = {f.id: f for f in (
     MX_HOTSWAP, SK6812_MINI_E, DIODE, PRO_MICRO, USB4085, CHIP_0805, FUSE_1812, JST_PH, SLIDE_SWITCH, BUTTON_6MM, HEADER_2,
-    VIK, SOT_23_5, JUMPER)}
+    VIK, VIK_MODULE, CHIP_0805_BELOW, TPS43_PADS, EC11, SOT_23_5, JUMPER)}

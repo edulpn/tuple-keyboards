@@ -12,22 +12,37 @@ from tuple_kb.core.resolver import Design
 
 TOUCHING = 0.01                         # mm2: less than this is rounding
 AT_THE_EDGE = ("link-jack", "battery-switch")   # they are reached from outside the case
+SIDEWAYS = 0.25                         # mm a cable's two ends may be apart sideways
 ANTENNA_COPPER = 12.0                   # % of the area round the antenna: the tracks from the pins there, and nothing broad
 
 
 def checks(design: Design, board: Board, poured: list[Area]) -> Iterator[Check]:
-    parts = [(part.ref, side, body) for part in board.parts for side in ("up", "down") for body in part.bodies(side)]
-    overlaps = [f"{a} and {b}" for (a, side_a, one), (b, side_b, other) in combinations(parts, 2)
-                if side_a == side_b and a != b and one.intersection(other).area > TOUCHING]
-    yield _none("parts apart from each other", overlaps)
-    yield _none("parts inside the board's edge", [ref for ref, _, body in parts if ref not in AT_THE_EDGE
-                                                  and body.difference(board.outline).area > TOUCHING])
+    yield from parts(board)
+    yield _none("module connector on the bay's middle line", list(_off_the_middle(design)))
     yield _none("screw heads clear of parts and copper", list(_under_screws(design, board, poured)))
     yield from _antenna(antenna(design), board, poured)
 
 
+def parts(board: Board) -> Iterator[Check]:
+    bodies = [(part.ref, side, body) for part in board.parts for side in ("up", "down") for body in part.bodies(side)]
+    overlaps = [f"{a} and {b}" for (a, side_a, one), (b, side_b, other) in combinations(bodies, 2)
+                if side_a == side_b and a != b and one.intersection(other).area > TOUCHING]
+    yield _none("parts apart from each other", overlaps)
+    yield _none("parts inside the board's edge", [ref for ref, _, body in bodies if ref not in AT_THE_EDGE
+                                                  and body.difference(board.outline).area > TOUCHING])
+
+
 def _none(what: str, faults: list[str]) -> Check:
     return Check(what, not faults, "; ".join(faults[:3]) or "nothing in the way")
+
+
+def _off_the_middle(design: Design) -> Iterator[str]:
+    """A module is turned by half a turn on the rhs, as its connector is there. Only on the middle line is the module's
+    connector still straight above the half's, which a flat cable needs."""
+    for name, bay in design.keyboard.bays.items():
+        off = design.keyboard.places["module-connector"].y - (bay.box.y0 + bay.box.y1) / 2
+        if abs(off) > SIDEWAYS:
+            yield f"{off:+.1f} mm from it in bay '{name}'"
 
 
 def _under_screws(design: Design, board: Board, poured: list[Area]) -> Iterator[str]:

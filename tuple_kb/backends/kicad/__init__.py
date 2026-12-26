@@ -96,10 +96,10 @@ def plot(path: Path, folder: Path) -> None:
         subprocess.run(["kicad-cli", "pcb", "export", *what, "--output", f"{folder}/", path], check=True, capture_output=True, text=True)
 
 
-def picture(path: Path, face: str, file: Path) -> None:
+def picture(path: Path, face: str, file: Path, zoom: float = 1.0) -> None:
     side = {"F": "top", "B": "bottom"}[face]
     subprocess.run(["kicad-cli", "pcb", "render", "--side", side, "--background", "transparent", "--width", "1600", "--height", "1300",
-                    "--zoom", "1.15", "--output", file, path], check=True, capture_output=True, text=True)
+                    "--zoom", f"{1.15 * zoom:.3f}", "--output", file, path], check=True, capture_output=True, text=True)
 
 
 def poured(path: Path) -> list[Area]:

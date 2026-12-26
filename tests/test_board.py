@@ -7,9 +7,11 @@ from zipfile import ZipFile
 import pytest
 from shapely.geometry import LineString, Point, Polygon, box
 
+from tuple_kb.backends import kicad
 from tuple_kb.build import order
 from tuple_kb.build.half_board import antenna, lay_out
 from tuple_kb.core.board import Area, Track, Via, Wire
+from tuple_kb.core.keyboard import Place
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.signals import Jumper
 from tuple_kb.registry import load_keyboards, load_plugins
@@ -119,9 +121,9 @@ def test_a_mark_under_the_socket_and_a_label_between_two_parts_are_found():
 
 
 # ---------------------------------------------------------------- what fits beside what
-def misfits(changed, screws=None, ground=()):
+def misfits(changed, screws=None, ground=(), places=None):
     d = design("wired-rgb")
-    keyboard = replace(d.keyboard, screws=screws or d.keyboard.screws)
+    keyboard = replace(d.keyboard, screws=screws or d.keyboard.screws, places={**d.keyboard.places, **(places or {})})
     return {c.what for c in fit.checks(replace(d, keyboard=keyboard), changed, list(ground)) if not c.ok}
 
 
@@ -136,6 +138,7 @@ def test_everything_fits_and_each_misfit_is_found():
     assert "parts apart from each other" in misfits(moved("reset-button", (131.0, 10.0)))
     assert "parts inside the board's edge" in misfits(moved("reset-button", (152.0, -5.0)))
     assert misfits(whole, screws=((129.0, 16.2),)) == {screws}
+    assert misfits(whole, places={"module-connector": Place(112.0, -18.0, 90)}) == {"module connector on the bay's middle line"}
     x, y = design("wired-rgb").keyboard.screws[0]
     assert misfits(replace(whole, tracks=(*whole.tracks, Track("RST", "F", 0.25, ((x - 3, y + 1.5), (x + 3, y + 1.5)))))) == {screws}
     assert misfits(whole, ground=[Area("GND", "F", room)]) == {"no ground round the antenna"}
@@ -145,13 +148,13 @@ def test_everything_fits_and_each_misfit_is_found():
 
 def test_a_solder_jumper_gets_no_paste(tmp_path):
     path = tmp_path / "board.kicad_pcb"
-    copper.kicad.write(board(), path)
+    kicad.write(board(), path)
     with_paste = {f.GetReference() for f in pcbnew.LoadBoard(str(path)).GetFootprints() for p in f.Pads() if p.IsOnLayer(pcbnew.F_Paste)}
     assert "link-fuse" in with_paste and not any(ref.startswith("jumper-") for ref in with_paste)
 
 
 def test_the_order_files_repeat(tmp_path):
-    archives = [order.half_board(design("wired"), tmp_path / n)[1] for n in "ab"]
+    archives = [order.files(design("wired"), tmp_path / n)[1] for n in "ab"]
     first, second = (sha256(archive.read_bytes()).hexdigest() for archive in archives)      # a diff of them would take minutes
     assert first == second
     names = ZipFile(archives[0]).namelist()
@@ -205,8 +208,8 @@ def test_the_contacts_are_those_of_kicads_library(part, library, name, numbers):
 # ---------------------------------------------------------------- the copper
 def rules(changed, tmp_path):
     path = tmp_path / "board.kicad_pcb"
-    copper.kicad.write(changed, path)
-    return {v.rule for v in copper.kicad.check(path)}
+    kicad.write(changed, path)
+    return {v.rule for v in kicad.check(path)}
 
 
 def test_a_missing_track_is_found(tmp_path):

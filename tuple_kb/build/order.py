@@ -5,19 +5,25 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from tuple_kb.backends import kicad
-from tuple_kb.build.half_board import lay_out
+from tuple_kb.build import half_board, module_board
+from tuple_kb.core.board import Board
 from tuple_kb.core.resolver import Design
 
 DATED = re.compile(r"^(%TF\.CreationDate|; #@! TF\.CreationDate|; DRILL file|G04 Created by|\s*\"CreationDate\").*\n", re.MULTILINE)
 LONG_AGO = (2000, 1, 1, 0, 0, 0)
 
 
-def half_board(design: Design, folder: Path) -> tuple[Path, Path]:
-    """The half board's KiCad file and the archive to order it with."""
+def files(design: Design, folder: Path) -> list[Path]:
+    """For the half board and for each module's board: its KiCad file and the archive to order it with."""
     folder.mkdir(parents=True, exist_ok=True)
-    name = f"{design.keyboard.id}-half-board"
+    boards = {f"{design.keyboard.id}-half-board": half_board.lay_out(design)}
+    boards |= {module.id: module_board.lay_out(module) for module in module_board.on_boards(design)}
+    return [file for name, laid_out in boards.items() for file in _for_one(name, laid_out, folder)]
+
+
+def _for_one(name: str, laid_out: Board, folder: Path) -> tuple[Path, Path]:
     board, archive = folder / f"{name}.kicad_pcb", folder / f"{name}-gerbers.zip"
-    kicad.write(lay_out(design), board)
+    kicad.write(laid_out, board)
     with TemporaryDirectory() as plots, ZipFile(archive, "w", ZIP_DEFLATED) as out:
         kicad.plot(board, Path(plots))
         for file in sorted(Path(plots).iterdir()):

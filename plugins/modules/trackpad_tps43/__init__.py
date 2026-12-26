@@ -1,16 +1,49 @@
 from tuple_kb.core import parts
+from tuple_kb.core.board import Text, Wire
+from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.plugin import Kind, Needs, Plugin
 from tuple_kb.core.signals import Signal as S
 
-W, H = 43.0, 40.0                   # mm, Azoteq's TPS43
+TRACK = 0.25                        # mm
+W, H = 43.5, 40.5                   # mm, Azoteq's TPS43 at its largest: 43.30 x 40.30, +/- 0.2
+
+# An adapter under the trackpad, which is stuck to the cover plate with its notch at the back. Six bent wires join it to the
+# trackpad's labelled pads, so its small cable connector stays unused. RDY is GPIO 1 and NRST is GPIO 2
+CARRIER = Carrier(
+    outline=(5.0, -16.0, 19.0, 7.0),
+    parts={
+        "trackpad": OnBoard("tps43-pads", 11.7, -14.4, {"RDY": S.GPIO1, "NRST": S.GPIO2, "GND": "GND", "VDDHI": "3V3",
+                                                         "SCL": S.SCL, "SDA": S.SDA}),
+        "connector": OnBoard("vik-module-below", 11.7, 0.0, {"GND": "GND", "3V3": "3V3", "SDA": S.SDA, "SCL": S.SCL,
+                                                              "GPIO1": S.GPIO1, "GPIO2": S.GPIO2}, turn=90),
+        "pull-up-scl": OnBoard("0805-below", 14.7, -7.9, {"1": S.SCL, "2": "3V3"}, turn=90),
+        "pull-up-sda": OnBoard("0805-below", 16.7, -7.9, {"1": S.SDA, "2": "3V3"}, turn=90),
+        "capacitor": OnBoard("0805-below", 12.5, -7.9, {"1": "GND", "2": "3V3"}, turn=90),
+    },
+    wires=(
+        Wire(S.GPIO1, TRACK, ("B", (9.66, 0.25), (8.4, 0.25), "F", (6.7, -1.45), (6.7, -14.4))),
+        Wire(S.GPIO2, TRACK, ("B", (9.66, 1.25), (6.9, 1.25), (6.9, -12.6), (8.7, -14.4))),
+        Wire(S.SCL, TRACK, ("B", (9.66, -1.25), (7.7, -1.25), (7.7, -8.6), (9.7, -10.6), (14.7, -10.6), (14.7, -14.4))),
+        Wire(S.SCL, TRACK, ("B", (14.7, -8.9), (14.7, -10.6))),
+        Wire(S.SDA, TRACK, ("B", (9.66, -1.75), (8.85, -1.75), (8.4, -2.2), "F", (16.7, -10.5), (16.7, -14.4))),
+        Wire(S.SDA, TRACK, ("B", (16.7, -8.9), (16.7, -14.4))),
+        Wire("3V3", TRACK, ("B", (9.66, -2.75), (10.6, -2.75), (10.6, -9.6), "F", (12.7, -11.7), (12.7, -14.4))),
+        Wire("3V3", TRACK, ("B", (10.6, -5.95), (16.7, -5.95), (16.7, -6.9))),
+        *(Wire("3V3", TRACK, ("B", (x, -5.95), (x, -6.9))) for x in (12.5, 14.7)),
+        Wire("GND", TRACK, ("B", (9.66, -2.25), (11.2, -2.25), "F")),
+        Wire("GND", TRACK, ("B", (12.5, -8.9), (11.3, -8.9), "F")),
+    ),
+    texts=(*(Text(name, (x, -12.4), face) for name, x in (("RDY", 6.9), ("SDA", 17.2)) for face in "FB"),
+           Text("4k7", (15.7, -10.4), "B"), Text("100n", (12.0, -10.4), "B")),
+)
 
 PLUGIN = Plugin(
     id="trackpad-tps43",
     kind=Kind.MODULE,
     title="Azoteq TPS43 trackpad",
     firmware=frozenset({"qmk", "zmk"}),
-    needs=Needs(signals=(S.SDA, S.SCL, S.GPIO1, S.GPIO2),       # GPIO 1 = RDY, GPIO 2 = reset
-                current_ma={"3V3": 5.0}, i2c=(0x74,)),
+    needs=Needs(signals=(S.SDA, S.SCL, S.GPIO1, S.GPIO2), current_ma={"3V3": 5.0}, i2c=(0x74,)),
     parts={"module-connector": parts.VIK_CONNECTOR},
+    carrier=CARRIER,
     outline=((-W / 2, -H / 2), (W / 2, -H / 2), (W / 2, H / 2), (-W / 2, H / 2)),
 )

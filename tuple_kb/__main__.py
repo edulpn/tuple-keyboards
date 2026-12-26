@@ -7,9 +7,9 @@ from tuple_kb import verify
 from tuple_kb.build import order
 from tuple_kb.core.resolver import Design, ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
-from tuple_kb.render import half_board
+from tuple_kb.render import boards
 
-SHARED = {"order": order.half_board, "render": half_board.pictures}         # what every build of a keyboard has in common
+SHARED = {"order": order.files, "render": boards.pictures}         # what every build of a keyboard has in common
 
 
 def describe(design: Design) -> str:
@@ -41,8 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     steps = parser.add_subparsers(dest="step", required=True)
     for name, what in (("resolve", "work out a keyboard's builds and show what goes where"),
                        ("check", "run the simulations and checks on a keyboard's builds"),
-                       ("order", "write the half board and the files to order it with"),
-                       ("render", "draw the pictures of the half board")):
+                       ("order", "write the half board and its modules' boards, and the files to order them with"),
+                       ("render", "draw the pictures of those boards")):
         step = steps.add_parser(name, help=what)
         step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
         if name in SHARED:
