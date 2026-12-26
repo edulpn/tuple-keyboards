@@ -14,6 +14,7 @@ from tuple_kb.verify.firmware import compare
 BUILDS = ("wired", "wired-rgb", "wireless")
 KEYS, KNOB, LINK, HAND = ("every key is on its switch's row and column", "each knob is on its encoder's contacts", "the halves can talk",
                           "each half knows its side")
+I2C = "I2C is on the module's lines"
 NFC, WAKES = "the NFC pins are ordinary ones", "any key wakes a sleeping half"
 
 
@@ -50,6 +51,7 @@ def test_it_matches_the_half_board(build):
     ("wired", "keyboard.json", '"pin_a": "NO_PIN"', '"pin_a": "GP28"', {KNOB}),
     ("wired", "config.h", "GP0", "GP1", {LINK}),
     ("wired", "config.h", "115200", "230400", {LINK}),
+    ("wired", "config.h", "GP3", "GP5", {I2C}),
     ("wired", "/wired.c", "GP16", "GP17", {HAND}),
     ("wired", "/wired.c", "input_high(GP16)", "input(GP16)", {HAND}),
     ("wireless", "_rhs.overlay", "&gpio1 11 ", "&gpio1 6 ", {KEYS}),

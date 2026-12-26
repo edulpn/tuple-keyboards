@@ -25,6 +25,7 @@ class Said:
     columns: Mapping[str, list[str]]
     link: tuple[str, str] = ("", "")            # TX and RX
     baud: int = 0
+    i2c: tuple[str, str] = ("", "")             # SDA and SCL
     hand: str = ""                              # the pin that says which half it is
     hand_pulled_up: bool = False
     nfc_freed: bool = False
@@ -50,9 +51,10 @@ def qmk(files: Mapping[str, str]) -> Said:
     side = re.search(r"bool is_keyboard_left_impl\(void\) \{(.*?)\n\}", code, re.DOTALL)
     reads = re.search(r"return gpio_read_pin\((\w+)\);", side[1]) if side else None
     pin = reads[1] if reads else ""
-    return Said(tuple(keys), knobs, dict.fromkeys(SIDES, rows), dict.fromkeys(SIDES, columns),
-                (defines.get("SERIAL_USART_TX_PIN", ""), defines.get("SERIAL_USART_RX_PIN", "")), int(defines.get("SERIAL_USART_SPEED", 0)),
-                pin, bool(side) and f"gpio_set_pin_input_high({pin});" in side[1])
+    link, i2c = ((defines.get(one, ""), defines.get(other, "")) for one, other in (
+        ("SERIAL_USART_TX_PIN", "SERIAL_USART_RX_PIN"), ("I2C1_SDA_PIN", "I2C1_SCL_PIN")))
+    return Said(tuple(keys), knobs, dict.fromkeys(SIDES, rows), dict.fromkeys(SIDES, columns), link,
+                int(defines.get("SERIAL_USART_SPEED", 0)), i2c, pin, bool(side) and f"gpio_set_pin_input_high({pin});" in side[1])
 
 
 def zmk(files: Mapping[str, str]) -> Said:

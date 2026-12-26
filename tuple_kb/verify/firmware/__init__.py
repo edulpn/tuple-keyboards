@@ -35,6 +35,7 @@ def compare(design: Design, files: Mapping[str, str]) -> Iterator[Check]:
     yield _none("each knob is on its encoder's contacts", list(_knobs(design, said, copper)), f"{len(said.knobs)} on this keyboard")
     if design.firmware == "qmk":
         yield _none("the halves can talk", list(_link(said, copper)), f"TX, RX and {values.LINK_BAUD} baud")
+        yield _none("I2C is on the module's lines", list(_i2c(design, said, copper)), "SDA and SCL" if said.i2c[0] else "not used")
         yield _none("each half knows its side", list(_hand(design, said, copper)), "by the RHS jumper, with a pull-up")
     else:
         rows = {pin for side in said.rows for pin in said.rows[side]} | {pin for side in said.columns for pin in said.columns[side]}
@@ -106,6 +107,13 @@ def _link(said: "read.Said", copper: Mapping[str, Copper]) -> Iterator[str]:
             yield f"{side}: TX and RX are on {' and '.join(nets)}"
     if said.baud != values.LINK_BAUD:
         yield f"{said.baud} baud, simulated at {values.LINK_BAUD}"
+
+
+def _i2c(design: Design, said: "read.Said", copper: Mapping[str, Copper]) -> Iterator[str]:
+    for side, half in design.halves.items():
+        nets = tuple(copper[side].nets.get(pin, "nothing") for pin in said.i2c)
+        if any(module.needs.i2c for module in half.modules.values()) and nets != (Signal.SDA, Signal.SCL):
+            yield f"{side}: {' and '.join(said.i2c)} are on {' and '.join(nets)}"
 
 
 def _hand(design: Design, said: "read.Said", copper: Mapping[str, Copper]) -> Iterator[str]:

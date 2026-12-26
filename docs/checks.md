@@ -59,7 +59,7 @@ Part of `check`: the [firmware's](firmware.md) source files are read back as tex
 
 - **Keys:** every key of the layout is on the row and column that its switch and diode lead to, on both halves, and none is missing.
 - **Knobs** are on their encoder's contacts, on the right half and only there.
-- **Wired:** TX and RX are on the link's pins at the simulated speed, and the pin that tells the halves apart is the jumper's, with its pull-up on.
+- **Wired:** TX and RX are on the link's pins at the simulated speed, SDA and SCL on the module's, and the pin that tells the halves apart is the jumper's, with its pull-up on.
 - **Wireless:** the NFC pins are freed, and the matrix can wake the chip.
 
 CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
