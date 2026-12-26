@@ -47,7 +47,7 @@ def test_it_matches_the_half_board(build):
     ("wired", "keyboard.json", '"GP29"', '"GP26"', {KEYS}),
     ("wired", "keyboard.json", "COL2ROW", "ROW2COL", {KEYS}),
     ("wired", "keyboard.json", '"GP28"', '"GP27"', {KNOB}),
-    ("wired", "keyboard.json", '"rotary": []', '"none": []', {KNOB}),
+    ("wired", "keyboard.json", '"pin_a": "NO_PIN"', '"pin_a": "GP28"', {KNOB}),
     ("wired", "config.h", "GP0", "GP1", {LINK}),
     ("wired", "config.h", "115200", "230400", {LINK}),
     ("wired", "/wired.c", "GP16", "GP17", {HAND}),

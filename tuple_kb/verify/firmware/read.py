@@ -44,7 +44,8 @@ def qmk(files: Mapping[str, str]) -> Said:
         keys.append(Key(SIDES[side], _at(rows, row), _at(columns, key["matrix"][1]), key["x"] + w / 2, key["y"] + h / 2, w))
     lhs = board.get("encoder", {}).get("rotary", [])
     rhs = board.get("split", {}).get("encoder", {}).get("right", {}).get("rotary", lhs)     # QMK's own rule
-    knobs = {side: (knob["pin_a"], knob["pin_b"]) for side, some in zip(SIDES, (lhs, rhs), strict=True) for knob in some}
+    knobs = {side: (knob["pin_a"], knob["pin_b"]) for side, some in zip(SIDES, (lhs, rhs), strict=True)
+             for knob in some if knob["pin_a"] != "NO_PIN"}
     defines = dict(re.findall(r"^#define (\w+) ?(.*)$", config, re.MULTILINE))
     side = re.search(r"bool is_keyboard_left_impl\(void\) \{(.*?)\n\}", code, re.DOTALL)
     reads = re.search(r"return gpio_read_pin\((\w+)\);", side[1]) if side else None

@@ -70,7 +70,7 @@ def _keyboard(design: Design, added: Mapping) -> dict:
     if knobs:
         out["features"]["encoder"] = True
         out["encoder"] = {"rotary": _rotary(design, "lhs")}
-        out["split"] = {"encoder": {"right": {"rotary": _rotary(design, "rhs")}}}        # empty, or QMK takes the lhs's for both
+        out["split"] = {"encoder": {"right": {"rotary": _rotary(design, "rhs")}}}
     _merge(out, added)
     if "rgb_matrix" in out["features"]:
         chain = [next(p for p in places if (p.side, p.row, p.col) == (side, key.row, key.col))
@@ -96,9 +96,11 @@ def _key(p: common.Position, rows: int) -> dict:
 
 
 def _rotary(design: Design, side: str) -> list[dict]:
-    knob = common.encoders(design).get(side)
+    """A half without a knob has one on no pins: QMK would give it the lhs's, and its driver doesn't compile with an empty list."""
+    if not (knob := common.encoders(design).get(side)):
+        return [{"pin_a": "NO_PIN", "pin_b": "NO_PIN"}]
     chip = {signal: use.chip for signal, use in design.halves[side].pins.items()}
-    return [{"pin_a": chip[knob.a], "pin_b": chip[knob.b], "resolution": 4 * knob.pulses // knob.detents}] if knob else []
+    return [{"pin_a": chip[knob.a], "pin_b": chip[knob.b], "resolution": 4 * knob.pulses // knob.detents}]
 
 
 def _setup(by_side: Mapping[str, str]) -> str:
@@ -120,10 +122,10 @@ def _keymap(design: Design, rgb: bool) -> str:
         codes = [keycodes.qmk(name, known, rgb) for name in common.names(design, layer)]
         out += f"    [{keycodes.layer(layer.name, known)}] = LAYOUT(\n{common.lines(design, codes, ' ' * 8, ',')}\n    ),\n"
     out += "};\n"
-    if knobs := common.encoders(design):
+    if common.encoders(design):
         out += "\n#if defined(ENCODER_MAP_ENABLE)\nconst uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {\n"
         for layer in layers:
-            turns = [layer.knobs.get(side, ("___",) * 3) for side in knobs]
+            turns = [layer.knobs.get(side, ("___",) * 3) for side in design.halves]
             turned = ", ".join(f"ENCODER_CCW_CW({', '.join(keycodes.qmk(name, known, rgb) for name in turn[:2])})" for turn in turns)
             out += f"    [{keycodes.layer(layer.name, known)}] = {{ {turned} }},\n"
         out += "};\n#endif\n"
