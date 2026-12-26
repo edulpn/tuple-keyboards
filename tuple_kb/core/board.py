@@ -4,7 +4,7 @@ Everything is in the lhs's frame, seen from its top: x towards the other half, y
 counter-clockwise. Face F is up on the lhs, face B is up on the rhs.
 """
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
@@ -21,6 +21,7 @@ class Pad:
     faces: str = "FB"
     drill: XY | None = None             # plated through; a slot when the two differ
     round: bool = False                 # rounded ends, a circle when both sizes are equal
+    paste: bool = True                  # solder paste on it when the board is assembled by machine
 
     def shape(self) -> Polygon:
         return _oblong(self.at, self.size) if self.round else _box(self.at, self.size)
@@ -64,6 +65,10 @@ class Placed:
     def move(self, shape):
         """From the footprint's frame to the board's."""
         return affinity.translate(affinity.rotate(shape, self.turn, origin=(0, 0)), *self.at)
+
+    def bodies(self, side: str) -> list[Polygon]:
+        """What it covers on this side, "up" or "down"."""
+        return [self.move(box(*size)) for size, on in self.footprint.bodies if on == side]
 
     def point(self, at: XY) -> XY:
         p = self.move(Point(at))
@@ -113,10 +118,11 @@ class Wire:
 
 @dataclass(frozen=True)
 class Area:
-    """A copper pour of one net, or with no net a region that stays free of copper pours and tracks."""
+    """A copper pour of one net, or with no net a region without pours and vias, and without tracks unless `tracks` lets them in."""
     net: str | None
     faces: str
     shape: Polygon
+    tracks: bool = False
 
 
 @dataclass(frozen=True)
@@ -127,6 +133,10 @@ class Text:
     size: float = 1.0                   # mm, the height of a capital
     turn: float = 0.0
     bare: bool = False                  # bare copper instead of white print
+
+    def shape(self) -> Polygon:
+        """The box it takes, near enough."""
+        return affinity.rotate(_box(self.at, (0.95 * self.size * len(self.text), self.size)), self.turn)
 
 
 @dataclass(frozen=True)
@@ -139,7 +149,6 @@ class Board:
     vias: tuple[Via, ...] = ()
     areas: tuple[Area, ...] = ()
     texts: tuple[Text, ...] = ()
-    widths: Mapping[str, float] = field(default_factory=dict)       # net: track width, where it isn't the usual one
 
     def pads(self) -> Iterator[tuple[Placed, Pad, str | None]]:
         for part in self.parts:

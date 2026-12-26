@@ -22,10 +22,11 @@ CONTROLLER = Box(120.15, -7.2, 138.45, 26.3)
 # right has the link, with the jack's mouth at the edge that faces the other half.
 PLACES = {
     "battery-switch": Place(112.4, 25.6),
-    "battery-socket": Place(112.4, 15.5),
+    "battery-socket": Place(112.4, 16.5),
     "jumper-led-bypass": Place(110.4, 9.8, 180),
     "jumper-col5": Place(114.2, 9.8, 180),
     "led-buffer": Place(111.4, 5.6),
+    "led-buffer-capacitor": Place(105.1, 7.9, -90),
     "led-resistor": Place(111.4, 1.6),
     "button-diode": Place(114.4, -30.23, 180),
     "jumper-rhs": Place(134.4, -13.4),
@@ -33,9 +34,9 @@ PLACES = {
     "link-fuse": Place(147.6, 23.2, 180),
     "link-jack": Place(146.7, 13.6, 90),
     "link-resistor-tx": Place(143.4, 14.9, 180),
-    "link-resistor-rx": Place(143.4, 11.9, 180),
-    "link-capacitor-tx": Place(143.4, 17.6),
-    "link-capacitor-rx": Place(143.4, 8.9),
+    "link-resistor-rx": Place(143.4, 10.9, 180),
+    "link-capacitor-tx": Place(143.4, 18.2),
+    "link-capacitor-rx": Place(143.4, 6.7),
     "reset-button": Place(147.4, -5.0),
     "module-connector": Place(112.0, -18.0, 90),
     "module-button": Place(109.4, -31.5, 90),
@@ -68,14 +69,14 @@ def _both(text: str, x: float, y: float, size: float = 1.0, turn: float = 0.0) -
 TEXTS = (
     Text("(tuple)", (146.0, -34.0), "F", 4.5, 90, bare=True),
     Text("(tuple)", (146.0, -34.0), "B", 4.5, 90, bare=True),
-    *_both("5V", 145.4, 25.7), *_both("RHS", 137.4, -13.4), *_both("LED BYPASS", 108.0, 11.7), *_both("COL5", 116.6, 11.4),
-    *_both("RESET", 147.4, -8.7), *_both("BATTERY", 116.9, 18.4),
-    # above the parts that look alike: the link's capacitors and resistors, its fuse, and the LEDs' resistor
-    *_both("680p", 143.4, 19.15, 0.8), *_both("470", 143.4, 16.25, 0.8), *_both("470", 143.4, 13.4, 0.8), *_both("680p", 143.4, 10.4, 0.8),
-    *_both("FUSE", 149.0, 25.7, 0.8), *_both("330", 111.4, 0.1, 0.8),
-    # the socket goes in the pair of holes marked on the face that is up, its + on the left on either half
-    Text("+", (109.0, 13.8), "F", 1.2), Text("-", (112.4, 13.4), "F", 1.2),
-    Text("+", (115.8, 13.8), "B", 1.2), Text("-", (112.4, 13.4), "B", 1.2),
+    # each beside its part, and clearly nearer to it than to any other: a check compares them
+    *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.6), *_both("COL5", 116.6, 11.4),
+    *_both("680p", 143.4, 19.9), *_both("470", 143.4, 16.25), *_both("470", 143.4, 12.3), *_both("680p", 143.1, 8.45),
+    *_both("FUSE", 148.6, 25.7), *_both("330", 111.4, 0.1), *_both("100n", 105.1, 4.0, turn=90),
+    *_both("RESET", 147.4, -8.7), *_both("BATTERY", 112.4, 20.8),
+    # above the holes for the socket on the face that is up, where the socket doesn't cover them
+    Text("+", (110.4, 19.1), "F", 1.2), Text("-", (112.4, 19.1), "F", 1.2),
+    Text("+", (114.4, 19.1), "B", 1.2), Text("-", (112.4, 19.1), "B", 1.2),
 )
 
 

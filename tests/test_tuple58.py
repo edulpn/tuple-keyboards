@@ -34,7 +34,7 @@ def test_the_parts_fitted_on_each_half():
              "link-resistor-tx": "resistor-470", "link-resistor-rx": "resistor-470",
              "link-capacitor-tx": "capacitor-680p", "link-capacitor-rx": "capacitor-680p"}
     leds = {"key-leds": "sk6812-mini-e", "led-capacitors": "capacitor-100n", "led-buffer": "sn74lv1t34",
-            "led-resistor": "resistor-330"}
+            "led-resistor": "resistor-330", "led-buffer-capacitor": "capacitor-100n"}
     builds = {"wired": cable, "wired-rgb": cable | leds,
               "wireless": {"controller": "nice-nano-v2", "battery-socket": "jst-ph-2", "battery-switch": "slide-switch"}}
     sides = {"lhs": {"module-button": "header-2", "button-diode": "1n4148w"}, "rhs": {}}

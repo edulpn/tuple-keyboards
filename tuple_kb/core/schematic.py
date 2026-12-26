@@ -72,7 +72,8 @@ def of_key(key: Key, led: int, leds: int) -> Mapping[str, Nets]:
 def of_board(keyboard: Keyboard) -> Mapping[str, Nets]:
     """Every part that isn't a key's, by place."""
     out = {"controller": CONTROLLER, "reset-button": {"1": "RST", "2": GND}, **LINK, **POWER, **MODULE,
-           "led-buffer": LED_BUFFER, "led-resistor": {"1": "LED-BUFFERED", "2": led_net(0, len(keyboard.keys))},
+           "led-buffer": LED_BUFFER, "led-buffer-capacitor": {"1": V5, "2": GND},
+           "led-resistor": {"1": "LED-BUFFERED", "2": led_net(0, len(keyboard.keys))},
            **{jumper_place(jumper): nets for jumper, nets in JUMPERS.items()}}
     for bay in keyboard.bays.values():
         if bay.button:

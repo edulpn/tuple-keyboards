@@ -44,7 +44,7 @@ MX_HOTSWAP = Footprint(
     holes=(Hole((0, 0), (4.0, 4.0)), Hole((-5.08, 0), (1.75, 1.75)), Hole((5.08, 0), (1.75, 1.75)),
            *(Hole((side * (_PIN_1[0] + _PIN_2[0]) / 2, (_PIN_1[1] + _PIN_2[1]) / 2),
                   (math.dist(_PIN_1, _PIN_2) + 3.05, 3.05), side * math.degrees(math.atan2(-2.54, 1.27))) for side in (1, -1))),
-    bodies=(((-7.0, 0.6, 7.0, 7.2), "down"),),
+    bodies=(((-7.0, 0.6, 7.0, 7.2), "down"), ((-7.0, -7.0, 7.0, 7.0), "up")),         # the socket, the switch
 )
 SK6812_MINI_E = Footprint(                          # shines up through its cutout, into the switch
     "sk6812-mini-e-both-faces",
@@ -103,7 +103,9 @@ FUSE_1812 = _two_ends("fuse-1812-both-faces", (4.45, 0.15), (1.3, 3.4), (5.9, 3.
 JST_PH = Footprint(                                 # JST_PH_B2B-PH-K with a third hole: the socket goes in one pair
     "jst-ph-2-both-ways",
     tuple(Pad(name, (x, 0), (1.2, 1.75), drill=(0.75, 0.75), round=True) for name, x in (("+", -2.0), ("-", 0.0), ("+", 2.0))),
-    bodies=(((-4.0, -2.85, 4.0, 2.85), "up"),),
+    bodies=(((-3.95, -2.8, 3.95, 1.7), "up"),),
+    # its outline in the pair for each face, further from the pins on the side with the slots; open where the third hole is
+    marks=_marks(((-1.95, -1.3), (-1.95, -2.8), (3.95, -2.8), (3.95, 1.7), (-1.95, 1.7), (-1.95, 1.3))),
 )
 SLIDE_SWITCH = Footprint(                           # SW_CK_JS202011AQN_DPDT_Angled, both poles side by side; its lever at +y
     "slide-switch",
@@ -139,7 +141,7 @@ SOT_23_5 = Footprint(                               # SOT-23-5_HandSoldering, pi
 )
 JUMPER = Footprint(                                 # two pads a blob of solder joins, on either face
     "solder-jumper-both-faces",
-    tuple(Pad(name, (x, 0), (1.0, 1.5), face) for face in "FB" for name, x in (("1", -0.65), ("2", 0.65))),
+    tuple(Pad(name, (x, 0), (1.0, 1.5), face, paste=False) for face in "FB" for name, x in (("1", -0.65), ("2", 0.65))),
     bodies=(((-1.3, -0.9, 1.3, 0.9), "up"),),
 )
 

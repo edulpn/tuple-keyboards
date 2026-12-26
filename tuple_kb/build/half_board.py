@@ -19,7 +19,6 @@ IN_A_KEY = {"key-diodes": (-4.2, key_copper.PARTS_Y), "led-capacitors": (3.6, ke
 SCREW_HOLE, SCREW_ROOM = 2.2, 2.3        # mm: an M2 screw's hole, and the radius its head keeps free of copper
 POUR_EDGE = 0.5                         # mm between the ground pour and the board's edge
 ANTENNA_ROOM, ANTENNA_LENGTH = 3.0, 5.5
-WIDTHS = {schematic.V5: 0.6, schematic.RAW: 0.6, "LINK-5V": 0.6, "BATTERY": 0.6, schematic.V33: 0.4}
 
 
 def lay_out(design: Design) -> Board:
@@ -31,13 +30,12 @@ def lay_out(design: Design) -> Board:
         tracks, vias = (*tracks, *more[0]), (*vias, *more[1])
     return Board(design.keyboard.id, shape, tuple(_parts(design)), tracks=tracks, vias=vias,
                  holes=tuple(Hole(at, (SCREW_HOLE, SCREW_HOLE)) for at in design.keyboard.screws),
-                 areas=(*pours, Area(None, "FB", _antenna(design)),
+                 areas=(*pours, Area(None, "FB", antenna(design), tracks=True),
                         *(Area(None, "FB", Point(at).buffer(SCREW_ROOM)) for at in design.keyboard.screws)),
-                 texts=design.keyboard.texts,
-                 widths=WIDTHS)
+                 texts=design.keyboard.texts)
 
 
-def _antenna(design: Design) -> Polygon:
+def antenna(design: Design) -> Polygon:
     """Around the nRF52840 board's antenna, at the end away from USB: no pour, so that the radio reaches out."""
     b = design.keyboard.controller
     return box(b.x0 - ANTENNA_ROOM, b.y0 - ANTENNA_ROOM, b.x1 + ANTENNA_ROOM, b.y0 + ANTENNA_LENGTH)

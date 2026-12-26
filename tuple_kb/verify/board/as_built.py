@@ -13,8 +13,10 @@ from tuple_kb.core.board import Board, Placed
 from tuple_kb.core.check import Check
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import SOCKET, Signal
-from tuple_kb.verify.board.contacts import FITTED, XY, Fitted
+from tuple_kb.verify.board.contacts import FITTED, Fitted
+from tuple_kb.verify.board.prints import battery_marks
 
+UP = {"lhs": "F", "rhs": "B"}           # the face that is up
 Touches = Mapping[str, frozenset[str]]                          # contact: the nets it touches
 
 
@@ -82,7 +84,7 @@ def half(design: Design, board: Board, side: str) -> Iterator[Check]:
         wrong["link jack's supply"] = []
         expect("link jack's supply", "link-jack", fitted["link-jack"].id, {"5V": "LINK-5V", "GND": "GND"})
     if "battery-socket" in fitted:
-        wrong["battery socket"] = _battery(parts["battery-socket"], side)
+        wrong["battery socket"] = list(battery_marks(board, parts["battery-socket"], UP[side]))     # it goes where the prints say
         wrong["battery switch"] = _switch(parts["battery-switch"], side)
         wrong["battery's reach"] = _battery_reaches(design, parts, side)
     for what, problems in wrong.items():
@@ -95,20 +97,6 @@ def _controller(controller: str) -> Mapping[str, str]:
     nets = {"GND": "GND", "VCC": "3V3", "RAW": "RAW", "RST": "RST", "D8": str(Signal.LED_DATA)}
     nets |= {hole: str(signal) for signal, (holes, _) in SOCKET.items() for hole in holes if hole != "D8"}
     return {pin: net for pin, net in nets.items() if pin in pins}
-
-
-def _battery(socket: Placed, side: str) -> list[str]:
-    """A PH socket seen from above has its two pins 2 mm apart. It goes in the pair of holes marked for the face that is
-    up, with its + pin on the same side of the socket on both halves, or one of the two batteries would be reversed."""
-    seen = []
-    for contact, x in (("+", -1.0), ("-", 1.0)):
-        offset = -1.0                                           # the left pair, seen from above, on either half
-        at: XY = ((x + offset) * (-1 if side == "rhs" else 1), 0.0)
-        nets = {socket.nets.get(p.name) for p in socket.footprint.pads if p.drill and p.shape().contains(Point(at))}
-        wanted = {"BATTERY"} if contact == "+" else {"GND"}
-        if nets != wanted:
-            seen.append(f"{contact} meets {nets}")
-    return seen
 
 
 def _battery_reaches(design: Design, parts: Mapping[str, Placed], side: str) -> list[str]:

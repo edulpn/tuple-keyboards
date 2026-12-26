@@ -130,6 +130,8 @@ def _rules(out) -> None:
     settings.m_HoleToHoleMin = _mm(0.25)
     settings.m_ViasMinSize = _mm(0.5)
     settings.m_MinThroughDrill = _mm(0.3)
+    settings.m_MinSilkTextHeight = _mm(1.0)     # JLCPCB's smallest print that stays readable
+    settings.m_MinSilkTextThickness = _mm(0.15)
     usual = settings.m_NetSettings.GetDefaultNetclass()
     usual.SetClearance(_mm(CLEARANCE))
     usual.SetTrackWidth(_mm(TRACK))
@@ -196,7 +198,8 @@ def _pad(fp, part: Placed, pad: Pad, number: int, nets):
     else:
         item.SetAttribute(pcbnew.PAD_ATTRIB_SMD)
         layers = pcbnew.LSET()
-        for layer in (LAYER[pad.faces], *MASK[pad.faces]):
+        mask, paste = MASK[pad.faces]
+        for layer in (LAYER[pad.faces], mask, *((paste,) if pad.paste else ())):
             layers.AddLayer(layer)
         item.SetLayerSet(layers)
     item.SetPosition(_at(part.point(pad.at)))
@@ -258,7 +261,7 @@ def _zone(out, area: Area, nets):
     if area.net is None:
         zone.SetIsRuleArea(True)
         zone.SetDoNotAllowZoneFills(True)
-        zone.SetDoNotAllowTracks(False)
+        zone.SetDoNotAllowTracks(not area.tracks)
         zone.SetDoNotAllowVias(True)
         zone.SetDoNotAllowPads(False)
         zone.SetDoNotAllowFootprints(False)

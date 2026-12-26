@@ -8,12 +8,12 @@ import pytest
 from shapely.geometry import LineString, Point, Polygon, box
 
 from tuple_kb.build import order
-from tuple_kb.build.half_board import lay_out
+from tuple_kb.build.half_board import antenna, lay_out
 from tuple_kb.core.board import Area, Track, Via, Wire
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.signals import Jumper
 from tuple_kb.registry import load_keyboards, load_plugins
-from tuple_kb.verify.board import as_built, contacts, copper
+from tuple_kb.verify.board import as_built, contacts, copper, fit, prints
 from tuple_kb.verify.board.resistance import SHEET_OHMS, Sheet, ohms
 
 pcbnew = pytest.importorskip("pcbnew")
@@ -86,6 +86,68 @@ def test_a_mark_is_beside_the_pad_it_stands_for(ref, pad):
         near = min((p for p in footprint.pads if face in p.faces), key=lambda p: p.shape().distance(LineString(line)))
         assert near.name == pad
     assert {face for face, _ in footprint.marks} == {"F", "B"}
+
+
+# ---------------------------------------------------------------- the prints
+def printed(change):
+    return {c.what for c in prints.checks(replace(board(), texts=tuple(change(t) for t in board().texts))) if not c.ok}
+
+
+def test_the_prints_are_right():
+    assert printed(lambda t: t) == set()
+
+
+@pytest.mark.parametrize(("one", "other", "what"), [
+    ("+", "-", "+ and - at the battery's holes"),
+    ("5V", "RHS", "labels beside their own parts"),
+    ("470", "680p", "labels beside their own parts"),
+])
+def test_two_prints_the_wrong_way_round_are_found(one, other, what):
+    assert printed(lambda t: replace(t, text={one: other, other: one}.get(t.text, t.text))) == {what}
+
+
+@pytest.mark.parametrize("face", ["F", "B"])
+def test_a_print_missing_on_one_face_is_found(face):
+    for text, what in (("+", "+ and - at the battery's holes"), ("FUSE", "labels beside their own parts")):
+        assert printed(lambda t, text=text: replace(t, text="") if (t.text, t.face) == (text, face) else t) == {what}
+
+
+def test_a_mark_under_the_socket_and_a_label_between_two_parts_are_found():
+    assert printed(lambda t: replace(t, at=(t.at[0], 14.8)) if t.text == "+" else t) == {"+ and - at the battery's holes"}
+    middle = (143.4, (18.2 + 14.9) / 2)
+    assert printed(lambda t: replace(t, at=middle) if t.text == "470" and t.at[1] > 14 else t) == {"labels beside their own parts"}
+
+
+# ---------------------------------------------------------------- what fits beside what
+def misfits(changed, screws=None, ground=()):
+    d = design("wired-rgb")
+    keyboard = replace(d.keyboard, screws=screws or d.keyboard.screws)
+    return {c.what for c in fit.checks(replace(d, keyboard=keyboard), changed, list(ground)) if not c.ok}
+
+
+def moved(ref, at):
+    return replace(board(), parts=tuple(replace(p, at=at) if p.ref == ref else p for p in board().parts))
+
+
+def test_everything_fits_and_each_misfit_is_found():
+    whole = board()
+    screws, room = "screw heads clear of parts and copper", antenna(design("wired-rgb"))
+    assert misfits(whole) == set()
+    assert "parts apart from each other" in misfits(moved("reset-button", (131.0, 10.0)))
+    assert "parts inside the board's edge" in misfits(moved("reset-button", (152.0, -5.0)))
+    assert misfits(whole, screws=((129.0, 16.2),)) == {screws}
+    x, y = design("wired-rgb").keyboard.screws[0]
+    assert misfits(replace(whole, tracks=(*whole.tracks, Track("RST", "F", 0.25, ((x - 3, y + 1.5), (x + 3, y + 1.5)))))) == {screws}
+    assert misfits(whole, ground=[Area("GND", "F", room)]) == {"no ground round the antenna"}
+    across = Track("row0", "F", 2.0, ((room.bounds[0], -6.0), (room.bounds[2], -6.0)))
+    assert "tracks round the antenna" in misfits(replace(whole, tracks=(*whole.tracks, across)))
+
+
+def test_a_solder_jumper_gets_no_paste(tmp_path):
+    path = tmp_path / "board.kicad_pcb"
+    copper.kicad.write(board(), path)
+    with_paste = {f.GetReference() for f in pcbnew.LoadBoard(str(path)).GetFootprints() for p in f.Pads() if p.IsOnLayer(pcbnew.F_Paste)}
+    assert "link-fuse" in with_paste and not any(ref.startswith("jumper-") for ref in with_paste)
 
 
 def test_the_order_files_repeat(tmp_path):
