@@ -2,6 +2,8 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from tuple_kb.core.board import Text, Wire
+
 SIDES = ("lhs", "rhs")
 
 
@@ -27,6 +29,23 @@ class Box:
 
 
 @dataclass(frozen=True)
+class Place:
+    """Where a part sits on the half board, in the lhs's frame."""
+    x: float
+    y: float
+    turn: float = 0.0       # degrees, counter-clockwise
+
+
+@dataclass(frozen=True)
+class Exit:
+    """How a row or column gets from beside the last column to the controller: sideways on face F, up on face B at `x`."""
+    pin: str
+    x: float
+    rise_x: float = 0.0     # first up to `rise` on face F, where the way along is taken
+    rise: float | None = None
+
+
+@dataclass(frozen=True)
 class Bay:
     box: Box
     button: tuple[int, int] | None = None       # matrix position of its module's push button
@@ -48,6 +67,14 @@ class Keyboard:
     matrix: str
     keys: tuple[Key, ...]
     controller: Box
+    places: Mapping[str, Place]             # every part that isn't a key's
+    outline: tuple[Box, ...]                # the board's outline besides the keys
+    led_order: tuple[int, ...]              # the keys by index, as the LED data runs
+    exits: Mapping[str, Exit]               # by net
+    apart: frozenset[tuple[int, int]]       # (row, column) of the keys outside the grid, which `wires` joins to it
+    screws: tuple[tuple[float, float], ...] # M2, through the board into the plate
+    texts: tuple[Text, ...]                 # what is printed on the board, beside the logo
+    wires: tuple[Wire, ...]                 # the copper that isn't the keys'
     bays: Mapping[str, Bay]
     builds: Mapping[str, Build]
     modules: Mapping[str, Mapping[str, str]] = field(default_factory=dict)     # side: bay: plugin
