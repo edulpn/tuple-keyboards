@@ -24,7 +24,7 @@ Allowed imports, enforced by a test:
 - `backends` imports `core`.
 - `build` imports `core` and `backends`.
 - `verify` and `render` import `core`, `backends` and `build`.
-- `plugins` import `core` only.
+- `plugins` import `core` and files in their own folder, and shapely for shapes.
 - `keyboards` import `core` and files in their own folder, and name their plugins by id.
 - A check in `verify` takes a design and yields `Check`s: what was looked at, whether it passed, and the figure next to its limit.
 - Only `backends/kicad` may import KiCad's Python module, and the same holds for every other outside tool. `core` uses numpy and shapely; it describes solids as plain shapes (extrusions, cylinders, cuts) that `backends/cad` turns into CAD, so a plugin needs no CAD code of its own.

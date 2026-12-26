@@ -48,7 +48,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | `carrier` | a module's [own board](modules.md#a-modules-own-board), if it has one: outline, parts, wires, prints |
 | `body` | what a module adds to its lid and cuts out of it, its inserts, the room it takes under the lid, its cable's way where that isn't straight, and its own printed parts |
 
-A plugin imports `tuple_kb.core` only.
+A plugin imports `tuple_kb.core` only, and shapely if its shapes need it. A large one can be split over files in its own folder, as the [trackball](../plugins/modules/trackball_34) is.
 
 ## What stops a build
 

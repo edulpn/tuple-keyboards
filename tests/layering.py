@@ -11,7 +11,7 @@ LAYERS = {
     "tuple_kb/build": (("tuple_kb.core", "tuple_kb.backends", "tuple_kb.build"), None),
     "tuple_kb/verify": (("tuple_kb.core", "tuple_kb.backends", "tuple_kb.build", "tuple_kb.verify"), None),
     "tuple_kb/render": (("tuple_kb.core", "tuple_kb.backends", "tuple_kb.build", "tuple_kb.render"), None),
-    "plugins": (("tuple_kb.core",), ()),
+    "plugins": (("tuple_kb.core",), ("shapely",)),
     "keyboards": (("tuple_kb.core",), ()),
 }
 TOOLS = {"pcbnew": "tuple_kb/backends/kicad",
@@ -42,6 +42,8 @@ def _allowed(name: str, layer, module: str) -> bool:
     project, outside = layer
     if top == "keyboards" and name.startswith("keyboards/"):
         return module.split(".")[1:2] == name.split("/")[1:2]              # a keyboard may be split over files of its own
+    if top == "plugins" and name.startswith("plugins/"):
+        return len(module.split(".")) > 3 and module.split(".")[1:3] == name.split("/")[1:3]       # and so may a plugin
     if top in PROJECT:
         return any(module == p or module.startswith(p + ".") for p in project)
     return outside is None or top in outside
