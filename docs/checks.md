@@ -25,6 +25,7 @@ Part of `python3 -m tuple_kb check`. The rhs is always the same board turned ove
 - **Both halves as built:** every part of the build goes to its place, the right way up, and each of its contacts has to meet the net that the circuit needs: the controller's pins, every switch, diode and LED, the LED buffer, the module connector, the jack, the reset button, the battery socket and its switch. Where the contacts are is written down apart from our footprints, and a test compares most of them with KiCad's own library.
 - **The battery** is the right way round on both halves when its socket goes where the prints say, and it reaches nothing but the controller.
 - **The prints:** every label is beside its own part and clearly nearer to it than to any other, on both faces. So is the name at each of the controller's holes that the [build guide](building.md#6-measure-before-the-controller) measures. Each face says which half has its switches there, and that has to be true.
+- **No print is cut:** every word and line, by its real strokes, is 0.15 mm from each pad and hole and 0.1 mm from each via. KiCad's rules let a print cross a via that the solder mask covers, and it would come out broken there.
 - **VIK:** the module connector's twelve contacts are in [VIK's](vik.md) order as seen from each face, all of them are supplied, and its logo is on both.
 - **What fits:** parts on one side stay apart and inside the edge, none covers another one's soldered pins, nothing is under a screw's head, the module connector is on the [bay's middle line](modules.md#connector), and there is no ground round the [antenna](controllers.md#how-it-sits-on-the-board).
 - **The link crosses:** a straight cable joins one half's TX to the other one's RX.
@@ -36,7 +37,7 @@ What it doesn't cover: how well the solder holds, and whether a part is on the m
 
 Also part of `check`, for each module the keyboard uses:
 
-- **Design rules**, as for the half board, parts that stay apart and inside the edge, and nothing under a screw's head.
+- **Design rules** and whole prints, as for the half board, parts that stay apart and inside the edge, and nothing under a screw's head.
 - **The connector** is on the middle line with its mouth to the right, and carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
 - **Contacts:** every contact of the encoder, of the trackpad and of the trackball's sensor has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
 - **VIK:** the contacts are in [its](vik.md) order for a module, I2C has its pull-ups, and the logo is on the board and nothing covers it.

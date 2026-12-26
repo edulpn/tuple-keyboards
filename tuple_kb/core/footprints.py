@@ -52,7 +52,7 @@ SK6812_MINI_E = Footprint(                          # shines up through its cuto
                     for name, x, y in (("VDD", -1, 1), ("DOUT", -1, -1), ("GND", 1, -1), ("DIN", 1, 1)))),
     holes=(Hole((0, -5.05), (3.6, 3.2), corner=0.5),),
     bodies=(((-3.5, -6.65, 3.5, -3.45), "down"),),
-    marks=_marks(((3.7, -5.4), (3.7, -6.5), (2.6, -6.5))),      # round the ground pad
+    marks=_marks(((3.8, -5.4), (3.8, -6.6), (2.6, -6.6))),      # round the ground pad
 )
 DIODE = replace(_two_ends("sod-123-both-faces", (3.3, 0.15), (1.2, 1.4), (3.9, 1.8), ("K", "A")),       # D_SOD-123
                 marks=tuple((face, ((-0.7, -0.7), (-0.7, 0.7))) for face in "FB"))                      # the cathode's stripe
@@ -183,7 +183,7 @@ SOT_23_5 = Footprint(                               # SOT-23-5_HandSoldering, pi
     tuple(Pad(name, (side * x, y), (1.56, 0.65), face) for face, side in (("F", 1), ("B", -1))
           for name, x, y in (("1", -1.35, 0.95), ("2", -1.35, 0.0), ("3", -1.35, -0.95), ("4", 1.35, -0.95), ("5", 1.35, 0.95))),
     bodies=(((-2.2, -1.6, 2.2, 1.6), "down"),),
-    marks=_marks(((1.1, 1.65), (1.6, 1.65))),                   # beside pin 1
+    marks=_marks(((2.45, 0.65), (2.45, 1.25))),                   # beside pin 1
 )
 JUMPER = Footprint(                                 # two pads a blob of solder joins, on either face
     "solder-jumper-both-faces",

@@ -96,6 +96,29 @@ def check(path: Path) -> list[Violation]:
             for v in (*found["violations"], *found["unconnected_items"]) if v["type"] not in NOT_OURS]
 
 
+def crowded_prints(path: Path, to_pad: float, to_via: float) -> list[str]:
+    """Prints nearer than that to a pad, a hole or a via, by their real strokes. KiCad's own rules let one cross a covered via."""
+    board, found = pcbnew.LoadBoard(str(path)), set()
+    parts = list(board.GetFootprints())
+    vias = [item for item in board.GetTracks() if isinstance(item, pcbnew.PCB_VIA)]
+    for face, layer in PRINT.items():
+        copper = LAYER[face]
+        near = [("a via", via.GetEffectiveShape(copper), to_via, via.GetPosition()) for via in vias]
+        for part in parts:
+            for pad in part.Pads():
+                if pad.IsOnLayer(copper) or pad.GetDrillSize().x:
+                    shape = pad.GetEffectiveShape(copper) if pad.IsOnLayer(copper) else pad.GetEffectiveHoleShape()
+                    near.append((part.GetReference(), shape, to_pad, pad.GetPosition()))
+        items = [*board.GetDrawings(), *(item for part in parts for item in part.GraphicalItems())]
+        for item in items:
+            if item.GetLayer() == layer:
+                stroke = item.GetEffectiveShape(layer)
+                name = item.GetText() if isinstance(item, pcbnew.PCB_TEXT) else "a line"
+                found |= {f"{name} at {what} ({pcbnew.ToMM(at.x):.1f}, {-pcbnew.ToMM(at.y):.1f}), face {face}"
+                          for what, shape, room, at in near if stroke.Collide(shape, _mm(room))}
+    return sorted(found)
+
+
 def plot(path: Path, folder: Path) -> None:
     """Gerber files of every layer that is made, and drill files with the plated holes apart from the others."""
     layers = ",".join(f"{face}.{kind}" for kind in ("Cu", "Mask", "Paste", "Silkscreen") for face in "FB")

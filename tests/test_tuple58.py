@@ -1,4 +1,6 @@
 """What Tuple58 has to come out as, written out."""
+from collections import Counter
+
 import pytest
 
 from tuple_kb.core import values
@@ -82,5 +84,11 @@ def test_the_controller_is_behind_the_bay():
 def test_the_printed_values_are_the_ones_the_simulations_use():
     printed = {text.text for text in TUPLE58.texts}
     assert {f"{values.LINK_OHMS:.0f}", f"{values.LINK_CAPACITOR * 1e12:.0f}p", f"{values.LED_DATA_OHMS:.0f}"} <= printed
-    front, back = (sorted(text.text for text in TUPLE58.texts if text.face == face) for face in "FB")
-    assert front == back
+
+
+def test_the_faces_differ_only_in_their_language_and_in_which_side_they_are():
+    front, back = (Counter(text.text for text in TUPLE58.texts if text.face == face) for face in "FB")
+    assert set(front - back) == {"typealias Keyboard =", "(lhs: Half, rhs: Half)",
+                                 "lhs → switches on this side", "rhs → sockets on this side"}
+    assert set(back - front) == {"fun keyboard(lhs: Half, rhs: Half)", "= lhs to rhs",
+                                 "rhs → switches on this side", "lhs → sockets on this side"}

@@ -28,7 +28,7 @@ def checks(design: Design) -> Iterator[Check]:
 
 def of(module: Plugin, board: Board) -> Iterator[Check]:
     passes, poured = by_kicad(board)
-    yield passes
+    yield from passes
     yield from fit.parts(board)
     yield fit.screws(module.carrier.screws, board, poured)
     connector = next(part for part in board.parts if part.footprint in MOUTH)
