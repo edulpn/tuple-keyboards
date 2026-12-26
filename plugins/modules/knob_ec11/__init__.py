@@ -7,10 +7,10 @@ from tuple_kb.core.signals import Signal as S
 TRACK = 0.25                        # mm
 SIZE = 25.0                         # mm: the knob with room for fingers around it
 
-# The knob's shaft is in the middle. Its bushing goes through the cover plate and a nut holds the board there, so it has no
-# screws. The cable leaves to the right, and the push button's two wires to the half board go in at the front
+# The knob's shaft is in the middle. The bushing on Alps' encoder has no thread for a nut, so four screws hold the board to the
+# cover plate. The cable leaves to the right, and the push button's two wires to the half board go in at the front
 CARRIER = Carrier(
-    outline=(-10.0, -10.5, 17.5, 9.0),
+    outline=(-14.8, -10.8, 17.5, 10.8),
     parts={
         "encoder": OnBoard("ec11-switch", 0.0, 0.0, {"A": S.GPIO1, "B": S.GPIO2, "C": "GND", "S1": "BUTTON-1", "S2": "BUTTON-2"}),
         "connector": OnBoard("vik-module-below", 12.5, 0.0, {"GND": "GND", "GPIO1": S.GPIO1, "GPIO2": S.GPIO2}, turn=90),
@@ -25,6 +25,7 @@ CARRIER = Carrier(
         Wire("BUTTON-2", TRACK, ("F", (7.0, 2.5), (7.0, 6.3), (5.5, 7.8), (-7.8, 7.8), (-9.2, 6.4), (-9.2, -6.97), (-7.47, -8.7))),
     ),
     texts=(Text("BUTTON", (-0.6, -8.7), "F"), Text("BUTTON", (-0.6, -8.7), "B")),
+    screws=((-12.0, -8.0), (-12.0, 8.0), (14.0, -8.0), (14.0, 8.0)),
 )
 
 PLUGIN = Plugin(

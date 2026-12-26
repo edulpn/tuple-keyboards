@@ -25,3 +25,4 @@ class Carrier:
     parts: Mapping[str, OnBoard]        # by reference
     wires: tuple[Wire, ...]
     texts: tuple[Text, ...] = ()
+    screws: tuple[tuple[float, float], ...] = ()    # M2, into the cover plate

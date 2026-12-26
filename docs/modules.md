@@ -30,7 +30,7 @@ A module's [plugin](plugins.md) describes its board as data, with the same parts
 
 | | above | below |
 |---|---|---|
-| [knob](../plugins/modules/knob_ec11/README.md), 27.5 × 19.5 mm | ![](../plugins/modules/knob_ec11/images/above.png) | ![](../plugins/modules/knob_ec11/images/below.png) |
+| [knob](../plugins/modules/knob_ec11/README.md), 32.3 × 21.6 mm | ![](../plugins/modules/knob_ec11/images/above.png) | ![](../plugins/modules/knob_ec11/images/below.png) |
 | [trackpad adapter](../plugins/modules/trackpad_tps43/README.md), 14 × 23 mm | ![](../plugins/modules/trackpad_tps43/images/above.png) | ![](../plugins/modules/trackpad_tps43/images/below.png) |
 
 ## First modules

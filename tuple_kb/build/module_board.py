@@ -1,6 +1,7 @@
 """A module's board, from the carrier its plugin brings."""
 from shapely.geometry import box
 
+from tuple_kb.build.half_board import screw_holes, screw_rooms
 from tuple_kb.core import schematic
 from tuple_kb.core.board import FACES, Area, Board, Placed
 from tuple_kb.core.footprints import FOOTPRINTS
@@ -24,4 +25,5 @@ def lay_out(module: Plugin) -> Board:
     return Board(module.id, shape,
                  tuple(Placed(ref, FOOTPRINTS[p.footprint], (p.x, p.y), p.turn, p.nets) for ref, p in carrier.parts.items()),
                  tracks=tuple(track for tracks, _ in copper for track in tracks), vias=tuple(via for _, vias in copper for via in vias),
-                 areas=tuple(Area(schematic.GND, face, shape.buffer(-POUR_EDGE)) for face in FACES), texts=carrier.texts)
+                 areas=tuple(Area(schematic.GND, face, shape.buffer(-POUR_EDGE)) for face in FACES) + screw_rooms(carrier.screws),
+                 holes=screw_holes(carrier.screws), texts=carrier.texts)

@@ -1,5 +1,5 @@
 """What fits beside what: parts on one side of the board, the screws' heads, the board's edge and the radio's antenna."""
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from itertools import combinations
 
 from shapely.geometry import LineString, Point, Polygon
@@ -20,7 +20,7 @@ ANTENNA_COPPER = 12.0                   # % of the area round the antenna: the t
 def checks(design: Design, board: Board, poured: list[Area]) -> Iterator[Check]:
     yield from parts(board)
     yield _none("module connector on the bay's middle line", list(_off_the_middle(design)))
-    yield _none("screw heads clear of parts and copper", list(_under_screws(design, board, poured)))
+    yield screws(design.keyboard.screws, board, poured)
     yield from _antenna(antenna(design), board, poured)
 
 
@@ -49,13 +49,17 @@ def _off_the_middle(design: Design) -> Iterator[str]:
             yield f"{off:+.1f} mm from it in bay '{name}'"
 
 
-def _under_screws(design: Design, board: Board, poured: list[Area]) -> Iterator[str]:
+def screws(at: Iterable[tuple[float, float]], board: Board, poured: list[Area]) -> Check:
+    return _none("screw heads clear of parts and copper", list(_under_screws(at, board, poured)))
+
+
+def _under_screws(at: Iterable[tuple[float, float]], board: Board, poured: list[Area]) -> Iterator[str]:
     """On either face, as the head is on one and the plate's insert on the other."""
     things = [(part.ref, body) for part in board.parts for side in ("up", "down") for body in part.bodies(side)]
     things += [(f"a pad of {part.ref}", part.move(pad.shape())) for part, pad, _ in board.pads()]
     things += [(f"a track of {net}", shape) for net, shape in _lines(board)]
     things += [(f"the pour of {area.net}", area.shape) for area in poured]
-    for x, y in design.keyboard.screws:
+    for x, y in at:
         head = Point(x, y).buffer(SCREW_ROOM - 0.01)
         yield from (f"{what} at the screw {x:.1f}, {y:.1f}" for what, shape in things if shape.intersects(head))
 

@@ -35,7 +35,7 @@ What it doesn't cover: how well the solder holds, and whether a part is on the m
 
 Also part of `check`, for each module the keyboard uses:
 
-- **Design rules**, as for the half board, and parts that stay apart and inside the edge.
+- **Design rules**, as for the half board, parts that stay apart and inside the edge, and nothing under a screw's head.
 - **The connector** is on the middle line with its mouth to the right, and carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
 - **Contacts:** every contact of the encoder and of the trackpad has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
 - **Prints:** a pad's name is beside that pad.

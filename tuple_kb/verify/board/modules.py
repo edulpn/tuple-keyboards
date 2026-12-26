@@ -23,8 +23,10 @@ def checks(design: Design) -> Iterator[Check]:
 
 
 def of(module: Plugin, board: Board) -> Iterator[Check]:
-    yield by_kicad(board)[0]
+    passes, poured = by_kicad(board)
+    yield passes
     yield from fit.parts(board)
+    yield fit.screws(module.carrier.screws, board, poured)
     connector = next(part for part in board.parts if part.footprint is VIK_MODULE)
     yield Check("its connector on the middle line, open to the right", connector.at[1] == 0 and connector.turn == 90,
                 f"{connector.at[1]:g} mm from it, turned by {connector.turn:g} degrees")

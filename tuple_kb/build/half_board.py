@@ -1,5 +1,5 @@
 """The half board: every part of every build at its place, before any copper is drawn."""
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 
 from shapely import affinity
 from shapely.geometry import JOIN_STYLE, Point, Polygon, box
@@ -21,6 +21,15 @@ POUR_EDGE = 0.5                         # mm between the ground pour and the boa
 ANTENNA_ROOM, ANTENNA_LENGTH = 3.0, 5.5
 
 
+def screw_holes(screws: Iterable[tuple[float, float]]) -> tuple[Hole, ...]:
+    return tuple(Hole(at, (SCREW_HOLE, SCREW_HOLE)) for at in screws)
+
+
+def screw_rooms(screws: Iterable[tuple[float, float]]) -> tuple[Area, ...]:
+    """Where no copper goes, on either face."""
+    return tuple(Area(None, "FB", Point(at).buffer(SCREW_ROOM)) for at in screws)
+
+
 def lay_out(design: Design) -> Board:
     shape = outline(design)
     pours = tuple(Area(schematic.GND, face, shape.buffer(-POUR_EDGE)) for face in FACES)
@@ -29,9 +38,9 @@ def lay_out(design: Design) -> Board:
         more = wire.copper()
         tracks, vias = (*tracks, *more[0]), (*vias, *more[1])
     return Board(design.keyboard.id, shape, tuple(_parts(design)), tracks=tracks, vias=vias,
-                 holes=tuple(Hole(at, (SCREW_HOLE, SCREW_HOLE)) for at in design.keyboard.screws),
+                 holes=screw_holes(design.keyboard.screws),
                  areas=(*pours, Area(None, "FB", antenna(design), tracks=True),
-                        *(Area(None, "FB", Point(at).buffer(SCREW_ROOM)) for at in design.keyboard.screws)),
+                        *screw_rooms(design.keyboard.screws)),
                  texts=design.keyboard.texts)
 
 

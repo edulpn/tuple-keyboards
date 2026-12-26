@@ -55,6 +55,12 @@ def test_a_module_whose_contacts_are_not_written_down_is_found():
     assert {found.what for found in modules.of(module, lay_out(module)) if not found.ok} == {MET}
 
 
+def test_a_screw_on_the_connector_is_found():
+    module = MODULES["knob-ec11"]
+    moved = replace(module, carrier=replace(module.carrier, screws=((14.0, 4.0),)))
+    assert "screw heads clear of parts and copper" in {found.what for found in modules.of(moved, lay_out(module)) if not found.ok}
+
+
 def test_names_beside_the_wrong_pads_are_found():
     swap = {"RDY": "SDA", "SDA": "RDY"}
     assert faults("trackpad-tps43", lambda board: replace(board, texts=tuple(
