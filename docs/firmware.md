@@ -20,7 +20,7 @@ To compile one yourself:
   `qmk compile -kb tuple58/wired -km default`
 
   (or `tuple58/` and the name of another build, with `_` for `-`).
-- **ZMK:** the least work is to put the `firmware` folder into a repository of its own on GitHub and let [ZMK's workflow](https://zmk.dev/docs/user-setup) build it, or to follow the `zmk` job in [our own CI](../.github/workflows/checks.yml), which runs `west build` once per half.
+- **ZMK:** the least work is to put what is in the `firmware` folder, the hidden `.github` too, into a repository of its own on GitHub. It brings [ZMK's workflow](https://zmk.dev/docs/user-setup), which builds both halves and `settings_reset`, or to follow the `zmk` job in [our own CI](../.github/workflows/checks.yml), which runs `west build` once per half.
 
 ## The keymap
 

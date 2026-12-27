@@ -172,6 +172,9 @@ jobs:
             done
             cd "$OLDPWD"
           done
+          cd "$work"
+          west build -s zmk/app -d build/settings_reset -b nice_nano//zmk -- -DSHIELD=settings_reset
+          cp build/settings_reset/zephyr/zmk.uf2 "$OLDPWD/files/settings_reset.uf2"
       - uses: actions/upload-artifact@v7
         with:
           name: firmware-wireless
