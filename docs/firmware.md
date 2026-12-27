@@ -30,15 +30,15 @@ To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Stud
 
 ## Cartridges
 
-A module that carries a memory chip with its [description](module-description.md) is a cartridge. The firmware has no module compiled in: a wired, a wired RGB and a wireless build each work with every cartridge, in both halves.
+A module that carries a memory chip with its [description](module-description.md) is a cartridge. The firmware has no module compiled in: a wired, a wired RGB and a wireless build each work with every cartridge.
 
 - **While the keyboard is on,** a wired half looks for a cartridge every 0.1 s, a wireless one every 0.5 s, every 2 s when it is idle, and not at all in deep sleep. It looks again when it wakes.
 - **What it finds** is read into memory and checked. Only then are the lines set up, so a chip that is blank, damaged or half written leaves the cartridge off. Until then, and without a cartridge, every line of the cartridge is an input that nothing drives.
 - **Taking it out** releases its keys and stops its pointer at the next look. A cartridge of another kind may follow at once.
 - **Its keys and knobs** have places of their own in the keymap: 6 × 5 keys, a push button and three knobs per half. They hold a key called `CARTRIDGE` in QMK and `&cart` in ZMK, which stands for what the description says. Any other key put there wins, also with ZMK Studio, where a knob can't be changed.
 - **A key that is held** while its cartridge is taken out does its release as the key that it was.
-- **The half with the USB cable** does all the typing, so the other one sends it the description: over the link in QMK, over Bluetooth in ZMK. That takes well under a second. Keys pressed before that do nothing.
-- **Writing a description** goes over the USB serial port, to the half with the cable: [how](module-description.md#writing-it-to-the-chip).
+- **One half** does all the typing, the one with the USB cable or, without wires, the lhs. So the other one sends it the description: over the link in QMK, over Bluetooth in ZMK. That takes well under a second. Keys pressed before that do nothing.
+- **Writing a description** goes over a USB serial port of the half that the cartridge is in: [how](module-description.md#writing-it-to-the-chip). A wireless rhs has that port too, and nothing else on USB: it still types over Bluetooth. Without a cable USB stays off, so it costs no battery and the half goes to sleep as before.
 
 **On a battery,** a look takes about half a millisecond of the controller being awake. At 5 mA that is 5 µA on average in use and about 1 µA when idle, which is estimated and not measured. A knob that rests with a contact closed draws about 0.25 mA through the controller's pull-up until the half sleeps.
 
@@ -59,7 +59,7 @@ Never connect both halves of a wired keyboard to USB while the link cable is in 
 - **Which half it is, wired:** the [RHS jumper](half-board.md#solder-jumpers) on a pin with its pull-up on. QMK's own function leaves the pin loose, so ours replaces it.
 - **The link** runs at the 115,200 baud that the [circuit simulation](checks.md#circuit-simulation) uses.
 - **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one.
-- **On the rhs a cartridge is turned** by half a turn, so the firmware turns its keys and its pointer back. A knob needs no such change, as clockwise stays clockwise.
+- **On the rhs a cartridge's board is turned** by half a turn, so the firmware turns its keys and its pointer back. A knob needs no such change, as clockwise stays clockwise.
 - **Trackpad gestures:** tap for a click, two fingers for a right click or to scroll, and hold still for a moment to drag. A step of scrolling takes 2 mm.
 - **Nothing gets lost on the wired link:** it only carries the latest movement, so a half sends how far its pointer has gone in all, and the half on USB takes the difference.
 - **An I2C bus that hangs** doesn't hold up the keys. Both halves have the controller's pull-ups on, so that the bus rests without a cartridge, and give up after a few milliseconds.

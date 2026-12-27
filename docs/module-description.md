@@ -36,14 +36,14 @@ The ones of today's modules: [knob](../plugins/modules/knob_ec11/cartridge.toml)
 
 ## Writing it to the chip
 
-Put the cartridge into the half that has the USB cable. On a wireless keyboard that is the lhs. Every cartridge fits both halves.
+Put the cartridge into its half, and the USB cable into the same half. A cartridge is made for one half and doesn't fit the other, so each half can do this, also on a wireless keyboard.
 
 ```
 python3 -m tuple_kb.cartridge write plugins/modules/knob_ec11/cartridge.toml
 python3 -m tuple_kb.cartridge read
 ```
 
-This needs Python 3.11 on macOS or Linux and nothing else. It finds the keyboard's serial port, writes, reads everything back, and waits until the keyboard says that it runs with the new description. If it is interrupted, the chip's checksum is wrong and the cartridge stays off until it is written again. `encode` writes the bytes to a file instead, for another programmer.
+This needs Python 3.11 on macOS or Linux and nothing else. It finds the half's serial port, says which half it is, writes, reads everything back, and waits until the half says that it runs with the new description. If both halves of a wireless keyboard are on USB, add `--half lhs` or `--half rhs`. If it is interrupted, the chip's checksum is wrong and the cartridge stays off until it is written again. `encode` writes the bytes to a file instead, for another programmer.
 
 A mistake in the file is named with its place before anything is written, such as `knobs[0]: MOSI is already used by keys.columns`.
 
@@ -74,7 +74,7 @@ The first four layers of every keyboard are `base`, `mouse`, `fn` and `system`, 
 
 These are defaults. The keyboard's own keymap has a place for every key and knob of a cartridge in each half, and what is put there [wins](firmware.md#cartridges).
 
-On the rhs a cartridge sits turned by half a turn. The firmware turns the keys and the pointer back, so the first key is always the upper left one, as you see it.
+In a cartridge for the rhs the board sits turned by half a turn. The firmware turns the keys and the pointer back, so the first key is always the upper left one, as you see it, and a description needn't say which half it is for.
 
 ## Sensors
 

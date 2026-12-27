@@ -11,9 +11,18 @@ config TUPLE_CARTRIDGE
     select ZMK_POINTING
 
 config TUPLE_CARTRIDGE_SERIAL
-    bool "A USB serial port to write a cartridge's description over"
+    bool "A serial port to write a cartridge's description over"
     default y
-    depends on TUPLE_CARTRIDGE && ZMK_USB && ZMK_SPLIT_ROLE_CENTRAL
+    depends on TUPLE_CARTRIDGE
     select SERIAL
     select UART_INTERRUPT_DRIVEN
+
+# ZMK switches USB on for the half that talks to the computer only. The other one gets the serial port and nothing else. Without a cable
+# USB stays off, and only a cable keeps a half from sleeping.
+config TUPLE_CARTRIDGE_USB
+    bool "That serial port is on USB, in both halves"
+    default y
+    depends on TUPLE_CARTRIDGE_SERIAL && DT_HAS_ZEPHYR_CDC_ACM_UART_ENABLED
+    select USB
+    select USB_DEVICE_STACK
     select USB_CDC_ACM

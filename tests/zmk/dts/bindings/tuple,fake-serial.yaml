@@ -1,0 +1,5 @@
+description: The serial port of a simulated half, which is on USB in a real one
+
+compatible: "tuple,fake-serial"
+
+include: uart-controller.yaml

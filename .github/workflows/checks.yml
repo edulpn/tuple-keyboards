@@ -203,7 +203,8 @@ jobs:
           for half in lhs rhs; do
             west build -s zmk/app -d "build/$half" -b nrf52_bsim//zmk_test_mock -o=-k0 -- -DSHIELD="fake_bay tuple58_$half" \
               -DZMK_CONFIG="$module/config" -DZMK_EXTRA_MODULES="$module;$OLDPWD/tuple/tests/zmk" -DCARTRIDGES_DIR="$OLDPWD/sources" \
-              -DEXTRA_DTC_OVERLAY_FILE="$OLDPWD/tuple/tests/zmk/simulated.overlay"
+              -DEXTRA_DTC_OVERLAY_FILE="$OLDPWD/tuple/tests/zmk/simulated.overlay" \
+              -DEXTRA_CONF_FILE="$OLDPWD/tuple/tests/zmk/simulated.conf"
           done
           west build -s zmk/app/tests/ble/central -d build/computer -b nrf52_bsim
           python3 "$OLDPWD/tuple/tests/zmk/run.py" tools/bsim/bin build/lhs/zephyr/zmk.exe build/rhs/zephyr/zmk.exe \

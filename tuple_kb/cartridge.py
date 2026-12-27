@@ -1,4 +1,4 @@
-"""Puts a description into a cartridge's memory chip, over the USB cable of the keyboard it is in: docs/module-description.md
+"""Puts a description into a cartridge's memory chip, over the USB cable of the half it is in: docs/module-description.md
 
     python3 -m tuple_kb.cartridge write plugins/modules/knob_ec11/cartridge.toml
 
@@ -22,7 +22,8 @@ from tuple_kb.core.cartridge.binary import HEADER, length_of
 PORTS = ("/dev/cu.usbmodem*", "/dev/ttyACM*")
 PAGE = 32                                       # bytes the chip takes at once
 PATIENCE = 1.0                                  # seconds, for an answer
-STARTING = 2.0                                  # and for the cartridge to start with its new description
+STARTING = 5.0                                  # and for the cartridge to start: a wireless half that is idle looks every 2 s
+HALVES = ("lhs", "rhs")
 
 
 class ChipError(Exception):
@@ -53,17 +54,33 @@ class Port:
         return text
 
 
-def find() -> Port:
-    """The keyboard's: ZMK has a second serial port, for ZMK Studio, and that one doesn't answer."""
+def half_of(port: Port) -> str:
+    """Which half this is, or nothing if it is something else: ZMK has a second serial port, for ZMK Studio, which doesn't answer."""
+    try:
+        said = port.ask("?").split()
+    except (ChipError, OSError):
+        return ""
+    return said[2] if said[:1] == ["cartridge"] and len(said) > 2 and said[2] in HALVES else ""
+
+
+def find(half: str | None) -> Port:
+    """The port of that half, or of the only one that is there. Both halves of a wireless keyboard can be on USB."""
+    found = {}
     for path in sorted(name for pattern in PORTS for name in glob(pattern)):
         port = Port(path)
-        try:
-            if port.ask("?").startswith("cartridge "):
-                return port
-        except (ChipError, OSError):
-            pass
+        side = half_of(port)
+        if side and half in (None, side):
+            found[path] = (side, port)
+        else:
+            port.close()
+    if len(found) == 1:
+        ((_, port),) = found.values()
+        return port
+    for _, port in found.values():
         port.close()
-    raise ChipError(f"no keyboard answers on {' or '.join(PORTS)}")
+    if not found:
+        raise ChipError(f"no {half or 'keyboard'} answers on {' or '.join(PORTS)}")
+    raise ChipError(f"which one? {', '.join(f'{path} is an {side}' for path, (side, _) in found.items())}: add --half or --port")
 
 
 def read(port: Port) -> bytes:
@@ -102,7 +119,8 @@ def _steps(args: argparse.Namespace) -> Iterator[str]:
         yield f"{args.into}: {len(data)} bytes"
         return
     data = cartridge.encode(cartridge.load(args.file)) if args.step == "write" else b""     # before the keyboard is asked for anything
-    port = Port(args.port) if args.port else find()
+    port = Port(args.port) if args.port else find(args.half)
+    yield f"{port.path}: the {half_of(port) or 'port of something else'}"
     if args.step == "write":
         yield write(port, data)
     else:
@@ -121,6 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         step = steps.add_parser(name, help=what)
         if name == "write":
             step.add_argument("file", type=Path)
+        step.add_argument("--half", choices=HALVES, help="which one, if both are on USB")
         step.add_argument("--port", help="its serial port; found by itself when left out")
     try:
         for line in _steps(parser.parse_args(argv)):

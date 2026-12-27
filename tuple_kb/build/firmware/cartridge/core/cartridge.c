@@ -123,6 +123,10 @@ void cartridge_sleep(void) {
     knobs_sleep();
 }
 
+bool cartridge_is_turned(void) {
+    return is_turned;
+}
+
 cartridge_state_t cartridge_state(void) {
     return state;
 }

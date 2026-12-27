@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-MS = 40_000
+MS = 41_000
 MOST_LATE = 0.7              # seconds: from pulling a cartridge out to its keys being released, at two looks a second
 KEYBOARD, MOUSE = 8, 9          # bytes in their reports
 DRIVEN = "currently being driven by the SOC"          # what the simulated chip says when something else moves such a pin
@@ -37,7 +37,9 @@ WANTED = [
     ("a knob in the rhs", keyboard(RIGHT), 28.0), ("its release", keyboard(0), 28.0),
     ("a key that is held in the rhs", keyboard(SEVEN), 29.0), ("let go of by taking the cartridge out", keyboard(0), 29.5),
     ("a pointer in the rhs, turned", mouse(0, -10, 4), 33.0),
+    ("a key of a cartridge whose chip was written in the rhs", keyboard(SEVEN), 39.0), ("its release", keyboard(0), 39.1),
 ]
+WRITTEN = "answer: cartridge 1 rhs running"             # the rhs's serial port, after that
 
 
 def simulate(simulator: Path, lhs: Path, rhs: Path, computer: Path, logs: Path) -> dict[str, str]:
@@ -69,6 +71,8 @@ def reports(said: str) -> list[tuple[float, tuple[int, ...]]]:
 def problems(said: dict[str, str]) -> list[str]:
     found = reports(said["computer"])
     wrong = [f"the {half} drove a line of a cartridge with keys" for half in ("lhs", "rhs") if DRIVEN in said[half]]
+    if WRITTEN not in said["rhs"]:
+        wrong.append("the rhs doesn't say over its serial port that it runs what was written")
     for (what, wanted, due), (at, got) in zip(WANTED, found, strict=False):
         if got != wanted:
             return [*wrong, f"{what}: {got} at {at:.3f} s instead of {wanted} at {due} s"]

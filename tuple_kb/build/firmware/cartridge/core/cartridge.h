@@ -22,6 +22,7 @@ void cartridge_task(void);
 void cartridge_look_every(uint16_t ms);     // how often it looks whether there is a cartridge
 void cartridge_sleep(void);                 // before the controller is switched off: only the keys stay as they are
 
+bool cartridge_is_turned(void);             // so this half is the rhs
 cartridge_state_t cartridge_state(void);
 uint8_t cartridge_changes(void);            // another number after every change of the description, or of whether there is one
 const description_t *cartridge_description(void);                   // NULL unless it is running

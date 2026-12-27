@@ -10,6 +10,7 @@
     adc: fake_adc {
     };
 
+    // the half's USB serial port goes in here, and simulated.overlay makes it another kind of port
     zephyr_udc0: fake_usb {
     };
 };

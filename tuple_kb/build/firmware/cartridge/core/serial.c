@@ -18,7 +18,8 @@ static void answer_status(void) {
     uint16_t length;
     const uint8_t *bytes = cartridge_bytes(&length);
     const description_t *description = cartridge_description();
-    snprintf(text, sizeof(text), "cartridge %d %s %u %04x %.*s\n", DESCRIPTION_FORMAT, names[cartridge_state()], length,
+    snprintf(text, sizeof(text), "cartridge %d %s %s %u %04x %.*s\n", DESCRIPTION_FORMAT, cartridge_is_turned() ? "rhs" : "lhs",
+             names[cartridge_state()], length,
              length ? bytes[6] | bytes[7] << 8 : 0, description ? description->name_length : 0, description ? description->name : "");
     port_say(text);
 }

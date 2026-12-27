@@ -31,3 +31,7 @@
 &kscan {
     status = "disabled";
 };
+
+&cartridge_serial {
+    compatible = "tuple,fake-serial";
+};

@@ -8,6 +8,7 @@ import select
 import subprocess
 import threading
 import tty
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
@@ -166,7 +167,7 @@ def plug(kind, data, ms=1500):
 
 
 def state(answer):
-    return answer.split()[2]
+    return answer.split()[3]
 
 
 def numbers(answer):
@@ -184,8 +185,8 @@ def with_crc(body, form=1):
 
 def test_a_cartridge_starts_and_stops_without_a_restart(bench):
     said = told(bench, "run 600", "state", "lines", *plug("keys", PAD), "state", "unplug", "run 600", "state", "lines")
-    assert said == ["cartridge 1 none 0 0000", "------", f"cartridge 1 running {len(PAD)} {PAD[7]:02x}{PAD[6]:02x} Number pad",
-                    "cartridge 1 none 0 0000", "------"]
+    assert said == ["cartridge 1 lhs none 0 0000", "------", f"cartridge 1 lhs running {len(PAD)} {PAD[7]:02x}{PAD[6]:02x} Number pad",
+                    "cartridge 1 lhs none 0 0000", "------"]
 
 
 def test_unplugging_releases_every_key(bench):
@@ -534,12 +535,20 @@ def test_a_chip_that_isnt_there_cant_be_written(bench):
     assert told(bench, "serial w 0000 00", "serial r 0000 01") == ["error: not written", "error: no chip"]
 
 
-@pytest.fixture
-def keyboard(bench):
+@pytest.mark.parametrize("turned, half", [(False, "lhs"), (True, "rhs")])
+def test_a_chip_can_be_written_in_either_half(bench, turned, half):
+    """And the half says which one it is."""
+    pages = [f"serial w {at:04x} {PAD[at:at + 32].hex()}" for at in range(0, len(PAD), 32)][::-1]
+    *_, status = told(bench, *plug("keys", b"\xFF" * 32), *pages, "run 1000", "serial ?", turned=turned)
+    assert status == f"cartridge 1 {half} running {len(PAD)} {PAD[7]:02x}{PAD[6]:02x} Number pad"
+
+
+@contextmanager
+def half_on_usb(bench, side):
     """The bench behind a serial port, with a blank trackpad cartridge: its path, for tuple_kb/cartridge.py."""
     ours, theirs = pty.openpty()
     tty.setraw(theirs)
-    with subprocess.Popen([bench, "lhs"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as run:
+    with subprocess.Popen([bench, side], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as run:
         run.stdin.write(f"plug pad {'ff' * 32}\nrun 600\n".encode())
         stopped = threading.Event()
 
@@ -559,6 +568,25 @@ def keyboard(bench):
         run.stdin.close()
     os.close(ours)
     os.close(theirs)
+
+
+@pytest.fixture
+def keyboard(bench):
+    with half_on_usb(bench, "lhs") as path:
+        yield path
+
+
+def test_the_command_tells_the_halves_apart(bench, keyboard, capsys, monkeypatch):
+    """A wireless keyboard with both halves on USB."""
+    with half_on_usb(bench, "turned") as rhs:
+        monkeypatch.setattr(tool, "PORTS", (keyboard, rhs))
+        file = str(ROOT / "plugins" / "modules" / "trackpad_tps43" / "cartridge.toml")
+        assert tool.main(["write", file]) == 1
+        assert "which one?" in capsys.readouterr().err
+        assert tool.main(["write", "--half", "rhs", file]) == 0
+        assert f"{rhs}: the rhs" in capsys.readouterr().out
+        assert tool.main(["read", "--half", "lhs"]) == 1, "the other one is still blank"
+        assert "there is no description in this" in capsys.readouterr().err
 
 
 def test_a_description_is_written_and_read_by_the_command(keyboard, capsys, monkeypatch):

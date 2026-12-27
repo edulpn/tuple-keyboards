@@ -37,7 +37,8 @@ def sources(design: Design) -> dict[str, str]:
         "build.yaml": _build(name, sides),
         "config/west.yml": _west(),
         f"config/{name}.conf": _settings(config),
-        **{f"{shield}/{name}_{side}.conf": _settings((main if side == CENTRAL else {}) | QUEUES | QUEUES_OF_ONE[side] | I2C_TIMEOUT)
+        **{f"{shield}/{name}_{side}.conf": _settings((main if side == CENTRAL else {}) | QUEUES | QUEUES_OF_ONE[side] | I2C_TIMEOUT
+                                                     | {"CONFIG_USB_DEVICE_PRODUCT": f'"{design.keyboard.title} {side}"'})
            for side in sides},
         f"config/{name}.keymap": _keymap(design),
         f"{shield}/Kconfig.shield": "".join(f"config SHIELD_{f'{name}_{side}'.upper()}\n"
@@ -152,6 +153,7 @@ def _shared(design: Design) -> str:
     chosen {{
         zmk,kscan = &half;
         zmk,physical-layout = &layout;
+        tuple,cartridge-serial = &cartridge_serial;
     }};
 
     transform: transform {{
@@ -212,6 +214,13 @@ def _shared(design: Design) -> str:
 &layout {{
     transform = <&transform>;
     kscan = <&half>;
+}};
+
+// for the chip of the cartridge in this half
+&zephyr_udc0 {{
+    cartridge_serial: cartridge_serial {{
+        compatible = "zephyr,cdc-acm-uart";
+    }};
 }};
 '''
 
@@ -287,7 +296,7 @@ def _buses(design: Design) -> str:
 
 
 def _listens(design: Design) -> str:
-    """The half on USB: both pointers move the computer's, and a cartridge's chip can be written over a serial port of its own."""
+    """The half that talks to the computer: both pointers move the computer's."""
     listeners = "".join(f'''
     listener_{side}: listener_{side} {{
         compatible = "zmk,input-listener";
@@ -297,10 +306,6 @@ def _listens(design: Design) -> str:
 ''' for number, (side, device) in enumerate({"lhs": "pointer", "rhs": "pointer_rhs"}.items()))
     return f'''
 / {{
-    chosen {{
-        tuple,cartridge-serial = &cartridge_serial;
-    }};
-
     // scrolls, or switches the mouse layer on, as the cartridge's description says
     cart_pointer: cart_pointer {{
         compatible = "tuple,input-processor-cartridge";
@@ -312,12 +317,6 @@ def _listens(design: Design) -> str:
 &zip_temp_layer {{
     require-prior-idle-ms = <{common.TYPING_MS}>;
     excluded-positions = <{" ".join(map(str, common.mouse_layer_keeps(design)))}>;      // any other key switches it off at once
-}};
-
-&zephyr_udc0 {{
-    cartridge_serial: cartridge_serial {{
-        compatible = "zephyr,cdc-acm-uart";
-    }};
 }};
 '''
 

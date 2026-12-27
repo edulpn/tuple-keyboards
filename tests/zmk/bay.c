@@ -1,9 +1,11 @@
 // A module bay for a simulated half: cartridges come and go, their keys and knobs join pins of the simulated chip, and their memory chip and
-// sensor are on its I2C bus. What happens when is in the tables below, in milliseconds since the start. run.py knows what it should lead to.
-#define DT_DRV_COMPAT tuple_fake_i2c
-
+// sensor are on its I2C bus. In the rhs, a computer on the serial port also writes a chip. What happens when is in the tables below, in
+// milliseconds since the start, and run.py knows what it should lead to.
+#include <stdio.h>
+#include <string.h>
 #include <zephyr/drivers/gpio.h>
 #include <zephyr/drivers/i2c.h>
+#include <zephyr/drivers/uart.h>
 #include <zephyr/kernel.h>
 #include "cartridges.h"
 
@@ -11,7 +13,7 @@
 #define ON_RHS DT_PROP(HALF, turned)
 #define CHIP 0x50
 #define SENSOR 0x63
-#define NOBODY 0xFF
+#define PAGE 32
 
 // The simulated chip's own functions, for tests: NRF_GPIO.h of nrf_hw_models
 void nrf_gpio_test_register_out_callback(void (*callback)(unsigned int port, unsigned int pin, bool high));
@@ -30,7 +32,7 @@ static const place_t columns[] = {DT_FOREACH_PROP_ELEM_SEP(HALF, col_gpios, PLAC
 
 enum { GPIO1 = DT_PROP_LEN(HALF, col_gpios), GPIO2, SCLK, MOSI, MISO, CS };
 
-typedef enum { PLUG_PAD, PLUG_SENSOR, UNPLUG, PRESS, RELEASE, CLOSE, OPEN, MOVE } what_t;
+typedef enum { PLUG_PAD, PLUG_SENSOR, PLUG_BLANK, WRITE_PAD, ASK, UNPLUG, PRESS, RELEASE, CLOSE, OPEN, MOVE } what_t;
 
 typedef struct {
     uint32_t at;
@@ -50,6 +52,11 @@ static const step_t steps[] = {
     {29500, UNPLUG},
     {31000, PLUG_SENSOR},
     {33000, MOVE, 10, -4},
+    {34000, UNPLUG},
+    {35000, PLUG_BLANK},
+    {36000, WRITE_PAD},                 // a line at a time, which takes less than a second
+    {38000, ASK},
+    TAP(39000, CS, 3),
 #else
     {12000, PLUG_PAD},
     TAP(13000, 0, 0),                   // the half's own
@@ -69,8 +76,8 @@ static const step_t steps[] = {
 #endif
 };
 
-static const uint8_t *chip;
-static size_t chip_size;
+static uint8_t chip[1024];
+static bool plugged, has_sensor;
 static uint8_t pressed[ARRAY_SIZE(columns)];                        // a bit for each row
 static bool closed[ARRAY_SIZE(columns)];
 static int8_t moved[2];
@@ -96,23 +103,25 @@ static void row_changed(unsigned int port, unsigned int pin, bool high) {
 
 // ---- the bus
 
-static void answer(struct i2c_msg *message, const uint8_t *from, size_t size) {
-    memset(message->buf, 0xFF, message->len);
-    memcpy(message->buf, from, MIN(size, message->len));
+// The first two bytes to the chip say where. More are written there.
+static void ask_chip(const uint8_t *bytes, size_t size, struct i2c_msg *answer) {
+    size_t at = (bytes[0] << 8 | bytes[1]) % sizeof(chip);
+    memcpy(chip + at, bytes + 2, MIN(size - 2, sizeof(chip) - at));
+    if (answer) memcpy(answer->buf, chip + at, MIN(answer->len, sizeof(chip) - at));
+}
+
+// It is read from its only registers, and has its settings thrown away.
+static void ask_sensor(struct i2c_msg *answer) {
+    if (!answer) return;
+    memcpy(answer->buf, moved, MIN(answer->len, sizeof(moved)));
+    memset(moved, 0, sizeof(moved));
 }
 
 static int transfer(const struct device *device, struct i2c_msg *messages, uint8_t count, uint16_t address) {
-    uint8_t who = !chip ? NOBODY : address == CHIP || (address == SENSOR && chip == sensor) ? address : NOBODY;
-    if (who == NOBODY) return -EIO;
-    if (count < 2) return 0;            // a setting of the sensor's
-    const uint8_t *asked = messages[0].buf;
-    if (who == SENSOR) {
-        answer(&messages[1], (const uint8_t *)moved, sizeof(moved));
-        memset(moved, 0, sizeof(moved));
-    } else {
-        size_t at = MIN(asked[0] << 8 | asked[1], chip_size);
-        answer(&messages[1], chip + at, chip_size - at);
-    }
+    struct i2c_msg *answer = count > 1 ? &messages[1] : NULL;
+    if (plugged && address == CHIP) ask_chip(messages[0].buf, messages[0].len, answer);
+    else if (plugged && has_sensor && address == SENSOR) ask_sensor(answer);
+    else return -EIO;
     return 0;
 }
 
@@ -120,19 +129,85 @@ static int configure(const struct device *device, uint32_t settings) {
     return 0;
 }
 
-static DEVICE_API(i2c, api) = {.configure = configure, .transfer = transfer};
+static DEVICE_API(i2c, bus_api) = {.configure = configure, .transfer = transfer};
 
-DEVICE_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL, CONFIG_I2C_INIT_PRIORITY, &api);
+DEVICE_DT_DEFINE(DT_NODELABEL(i2c0), NULL, NULL, NULL, NULL, POST_KERNEL, CONFIG_I2C_INIT_PRIORITY, &bus_api);
+
+// ---- the serial port, in the place of USB
+
+static uart_irq_callback_user_data_t heard;
+static void *heard_with;
+static const char *saying = "";
+
+static void set_heard(const struct device *port, uart_irq_callback_user_data_t callback, void *user_data) {
+    heard = callback;
+    heard_with = user_data;
+}
+
+static void nothing(const struct device *port) {}
+
+static int always(const struct device *port) {
+    return 1;
+}
+
+static int is_saying(const struct device *port) {
+    return *saying != 0;
+}
+
+static int hear(const struct device *port, uint8_t *into, int size) {
+    int count = 0;
+    while (count < size && *saying) into[count++] = *saying++;
+    return count;
+}
+
+// The half's answers go into the log, a line at a time.
+static void answered(const struct device *port, unsigned char character) {
+    static char line[100];
+    static size_t used;
+    if (character != '\n' && used < sizeof(line) - 1) {
+        line[used++] = character;
+        return;
+    }
+    line[used] = 0;
+    used = 0;
+    printk("answer: %s\n", line);
+}
+
+static DEVICE_API(uart, port_api) = {
+    .poll_out = answered, .fifo_read = hear, .irq_rx_enable = nothing, .irq_rx_ready = is_saying, .irq_update = always,
+    .irq_callback_set = set_heard,
+};
+
+DEVICE_DT_DEFINE(DT_CHOSEN(tuple_cartridge_serial), NULL, NULL, NULL, NULL, POST_KERNEL, CONFIG_SERIAL_INIT_PRIORITY, &port_api);
+
+static void say(const char *line) {
+    saying = line;
+    heard(DEVICE_DT_GET(DT_CHOSEN(tuple_cartridge_serial)), heard_with);
+    k_sleep(K_MSEC(50));
+}
+
+// From the last page to the first, as tuple_kb/cartridge.py does.
+static void write_chip(const uint8_t *data, size_t size) {
+    for (int at = (size - 1) / PAGE * PAGE; at >= 0; at -= PAGE) {
+        char line[80];
+        int end = snprintf(line, sizeof(line), "w %04x ", at);
+        for (size_t i = at; i < MIN(at + PAGE, size); i++) end += snprintf(line + end, sizeof(line) - end, "%02x", data[i]);
+        snprintf(line + end, sizeof(line) - end, "\n");
+        say(line);
+    }
+}
 
 // ---- what happens
 
-static void plug(const uint8_t *with, size_t size) {
-    chip = with;
-    chip_size = size;
+static void plug(const uint8_t *holds, size_t size) {
+    memset(chip, 0xFF, sizeof(chip));
+    memcpy(chip, holds, size);
+    has_sensor = holds == sensor;
+    plugged = true;
 }
 
 static void unplug(void) {
-    plug(NULL, 0);
+    plugged = false;
     memset(pressed, 0, sizeof(pressed));
     memset(closed, 0, sizeof(closed));
 }
@@ -141,6 +216,9 @@ static void act(const step_t *step) {
     switch (step->what) {
     case PLUG_PAD: plug(pad, sizeof(pad)); break;
     case PLUG_SENSOR: plug(sensor, sizeof(sensor)); break;
+    case PLUG_BLANK: plug(chip, 0); break;
+    case WRITE_PAD: write_chip(pad, sizeof(pad)); break;
+    case ASK: say("?\n"); break;
     case UNPLUG: unplug(); break;
     case PRESS: pressed[step->one] |= BIT(step->two); break;
     case RELEASE: pressed[step->one] &= ~BIT(step->two); break;
