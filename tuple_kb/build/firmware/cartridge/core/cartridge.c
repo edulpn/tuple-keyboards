@@ -141,10 +141,17 @@ void cartridge_look_every(uint16_t ms) {
     if (until(next_look) > ms) look_after(ms);
 }
 
+// The 3.3 V may be switched off next. A line that is held high would then feed the cartridge, and only the keys' lines have nothing there
+// that takes it.
 void cartridge_sleep(void) {
-    if (state != CARTRIDGE_RUNNING) return;
-    pointer_sleep();
-    knobs_sleep();
+    uint8_t keys = 0;
+    if (state == CARTRIDGE_RUNNING) {
+        pointer_sleep();
+        knobs_stop();
+        for (uint8_t i = 0; i < description.column_count; i++) keys |= 1 << description.columns[i];
+    }
+    for (line_t line = 0; line < LINES; line++)
+        if (!(keys >> line & 1)) port_release(line);
 }
 
 bool cartridge_is_turned(void) {

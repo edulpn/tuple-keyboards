@@ -201,6 +201,8 @@ jobs:
           west config manifest.group-filter -- +babblesim
           west update --fetch-opt=--filter=tree:0
           west zephyr-export
+          # in this version of the simulated chip only the pins of port 0 can wake it, unlike in the real one
+          sed -i 's/HAS_PIN_SENSE {1} /HAS_PIN_SENSE {1, 1} /' modules/bsim_hw_models/nrf_hw_models/src/HW_models/NHW_config.h
           make -C tools/bsim everything > /dev/null
           export BSIM_OUT_PATH=$PWD/tools/bsim BSIM_COMPONENTS_PATH=$PWD/tools/bsim/components
           for half in lhs rhs; do

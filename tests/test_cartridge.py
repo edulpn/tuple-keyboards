@@ -307,6 +307,12 @@ def test_an_open_contact_is_all_that_a_sleeping_knob_costs(bench):
     assert (awake, asleep) == ("iiiiii", "iii--i")
 
 
+def test_a_sleeping_half_holds_no_line_of_a_sensor_high(bench):
+    """Its 3.3 V is switched off then, and a line that is high would feed it."""
+    awake, asleep = told(bench, *ball("lines", "sleep", "lines"))
+    assert awake != asleep == "------"
+
+
 # ---- the other half's description
 
 def has(data):

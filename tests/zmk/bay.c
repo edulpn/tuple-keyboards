@@ -40,13 +40,14 @@ typedef struct {
     int8_t one, two;                    // a column and a row; a line; how far
 } step_t;
 
+// Taps are away from the half's looks at the bay, two a second on the half second: a key has to wake the half by itself
 #define TAP(at, column, row) {at, PRESS, column, row}, {at + 100, RELEASE, column, row}
 #define DETENT(at, first, second) {at, CLOSE, first}, {at + 10, CLOSE, second}, {at + 20, OPEN, first}, {at + 30, OPEN, second}
 
 static const step_t steps[] = {
 #if ON_RHS
     {23000, PLUG_PAD},
-    TAP(27000, CS, 3),                  // turned, its last key is the first one
+    TAP(27100, CS, 3),                  // turned, its last key is the first one
     DETENT(28000, MOSI, MISO),
     {29000, PRESS, CS, 3},
     {29500, UNPLUG},
@@ -56,18 +57,18 @@ static const step_t steps[] = {
     {35000, PLUG_BLANK},
     {36000, WRITE_PAD},                 // a line at a time, which takes less than a second
     {38000, ASK},
-    TAP(39000, CS, 3),
+    TAP(39100, CS, 3),
 #else
     {12000, PLUG_PAD},
-    TAP(13000, 0, 0),                   // the half's own
-    TAP(14000, GPIO1, 0),
+    TAP(13100, 0, 0),                   // the half's own
+    TAP(14100, GPIO1, 0),
     DETENT(14500, MOSI, MISO),
     DETENT(14800, MISO, MOSI),
-    TAP(15000, 1, 4),                   // the push button
+    TAP(15100, 1, 4),                   // the push button
     {15500, PRESS, CS, 3},              // holds fn
     TAP(15700, GPIO1, 0),
     {16000, RELEASE, CS, 3},
-    TAP(16200, CS, 1),
+    TAP(16150, CS, 1),
     {16500, PRESS, GPIO2, 0},
     {17000, UNPLUG},
     {19000, PLUG_SENSOR},

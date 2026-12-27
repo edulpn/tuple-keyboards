@@ -6,7 +6,6 @@
 
 void knobs_start(const description_t *description);
 void knobs_stop(void);
-void knobs_sleep(void);                     // a contact that is closed draws current through its pull-up
 uint8_t knobs_lines(void);                  // a bit for each line of a knob
 bool knobs_task(void);                      // often enough to see every change of a contact; true: there are detents to confirm
 void knobs_confirm(void);                   // they were real, and not contacts that opened because the cartridge went

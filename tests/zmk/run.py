@@ -29,20 +29,20 @@ def mouse(buttons: int = 0, x: int = 0, y: int = 0) -> tuple[int, ...]:
 ESCAPE, SEVEN, EIGHT, F7, RIGHT, LEFT, MUTE = 0x29, 0x24, 0x25, 0x40, 0x4F, 0x50, 0xE2
 # What happens in the bays, and what the computer has to get: the report, and the seconds since the start at which it is due
 WANTED = [
-    ("a key of the lhs itself", keyboard(ESCAPE), 13.0), ("and its release", keyboard(0), 13.1),
-    ("a key of a cartridge", keyboard(SEVEN), 14.0), ("its release", keyboard(0), 14.1),
+    ("a key of the lhs itself", keyboard(ESCAPE), 13.1), ("and its release", keyboard(0), 13.2),
+    ("a key of a cartridge", keyboard(SEVEN), 14.1), ("its release", keyboard(0), 14.2),
     ("a knob to the right", keyboard(RIGHT), 14.5), ("its release", keyboard(0), 14.5),
     ("a knob to the left", keyboard(LEFT), 14.8), ("its release", keyboard(0), 14.8),
-    ("a push button", mouse(1), 15.0), ("its release", mouse(), 15.1),
+    ("a push button", mouse(1), 15.1), ("its release", mouse(), 15.2),
     ("the same key in another layer", keyboard(F7), 15.7), ("its release", keyboard(0), 15.8),
-    ("a key for the sound", sound(MUTE), 16.2), ("its release", sound(0), 16.3),
+    ("a key for the sound", sound(MUTE), 16.15), ("its release", sound(0), 16.25),
     ("a key that is held", keyboard(EIGHT), 16.5), ("let go of by taking the cartridge out", keyboard(0), 17.0),
     ("a pointer, from another cartridge", mouse(0, 10, -4), 21.0),
-    ("a key of a cartridge in the rhs, turned", keyboard(SEVEN), 27.0), ("its release", keyboard(0), 27.1),
+    ("a key of a cartridge in the rhs, turned", keyboard(SEVEN), 27.1), ("its release", keyboard(0), 27.2),
     ("a knob in the rhs", keyboard(RIGHT), 28.0), ("its release", keyboard(0), 28.0),
     ("a key that is held in the rhs", keyboard(SEVEN), 29.0), ("let go of by taking the cartridge out", keyboard(0), 29.5),
     ("a pointer in the rhs, turned", mouse(0, -10, 4), 33.0),
-    ("a key of a cartridge whose chip was written in the rhs", keyboard(SEVEN), 39.0), ("its release", keyboard(0), 39.1),
+    ("a key of a cartridge whose chip was written in the rhs", keyboard(SEVEN), 39.1), ("its release", keyboard(0), 39.2),
 ]
 WRITTEN = "answer: cartridge 1 rhs running"             # the rhs's serial port, after that
 

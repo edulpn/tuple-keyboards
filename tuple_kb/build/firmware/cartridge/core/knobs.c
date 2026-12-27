@@ -32,12 +32,6 @@ void knobs_stop(void) {
     memset(knobs, 0, sizeof(knobs));
 }
 
-void knobs_sleep(void) {
-    for (line_t line = 0; line < LINES; line++)
-        if (knobs_lines() >> line & 1) port_release(line);
-    knobs_stop();
-}
-
 uint8_t knobs_lines(void) {
     uint8_t lines = 0;
     for (uint8_t i = 0; i < count; i++) lines |= 1 << knobs[i].lines.a | 1 << knobs[i].lines.b;
