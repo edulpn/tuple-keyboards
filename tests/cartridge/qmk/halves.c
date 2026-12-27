@@ -1,0 +1,107 @@
+// Two halves under QMK, from what the other one last sent to what the computer gets. One command per line on stdin:
+//   look DX DY         the rhs's pointer moves and tells the link       send   the half with USB reports: X Y H V MOUSE-MS
+//   restart            the rhs counts from 0 again                      fn 0|1
+//   plug HEX           the rhs's cartridge, and `unplug`
+//   press ROW COLUMN   prints the keycode of that key on the first layer, and `release` what QMK then asks for
+//   turn KNOB 0|1      the same for a knob, turned left or right
+#include <stdio.h>
+#include <string.h>
+#include "core/description.h"
+#include "core/pointer.h"
+#include "core/port.h"
+#include "quantum.h"
+
+report_mouse_t pointing_device_driver_get_report(report_mouse_t report);
+report_mouse_t pointing_device_task_combined_kb(report_mouse_t lhs, report_mouse_t rhs);
+bool auto_mouse_activation(report_mouse_t report);
+uint16_t keycode_at_keymap_location(uint8_t layer, uint8_t row, uint8_t column);
+uint16_t keycode_at_encodermap_location(uint8_t layer, uint8_t knob, bool clockwise);
+
+static description_t description;
+static bool plugged, fn, pressed;
+static uint16_t timeout;
+
+const description_t *half_description(bool rhs) {
+    return rhs && plugged ? &description : NULL;
+}
+
+bool layer_state_is(uint8_t layer) {
+    return fn && layer == 2;
+}
+
+bool matrix_is_on(uint8_t row, uint8_t column) {
+    return pressed && row < MATRIX_ROWS && column < MATRIX_COLS;
+}
+
+uint16_t keycode_at_keymap_location_raw(uint8_t layer, uint8_t row, uint8_t column) {
+    return layer < LAYERS && row < MATRIX_ROWS && column < MATRIX_COLS ? CARTRIDGE : KC_NO;
+}
+
+uint16_t keycode_at_encodermap_location_raw(uint8_t layer, uint8_t knob, bool clockwise) {
+    return layer < LAYERS && knob < 2 * MAX_KNOBS ? CARTRIDGE : KC_NO;
+}
+
+void set_auto_mouse_timeout(uint16_t ms) {
+    timeout = ms;
+}
+
+void set_auto_mouse_enable(bool enable) {
+    if (!enable) exit(1);
+}
+
+void pointing_device_init_user(void) {}
+
+report_mouse_t pointing_device_task_combined_user(report_mouse_t lhs, report_mouse_t rhs) {
+    return lhs.x || lhs.y ? lhs : rhs;
+}
+
+// No line and no bus: the test moves the pointer itself
+void port_release(line_t line) { (void)line; }
+void port_input(line_t line) { (void)line; }
+void port_input_high(line_t line) { (void)line; }
+void port_output(line_t line, bool high) { (void)line, (void)high; }
+void port_write(line_t line, bool high) { (void)line, (void)high; }
+bool port_read(line_t line) { return line < LINES; }
+int16_t port_analog(line_t line) { return line; }
+bool port_i2c_write(uint8_t address, const uint8_t *data, uint8_t count) { return address && data && !count; }
+bool port_i2c_read(uint8_t address, const uint8_t *from, uint8_t from_count, uint8_t *into, uint8_t count) {
+    return address && from && !from_count && into && !count;
+}
+void port_wait_us(uint16_t us) { (void)us; }
+uint32_t port_now(void) { return 0; }
+void port_say(const char *text) { fputs(text, stdout); }
+
+static void plug(const char *hex) {
+    static uint8_t bytes[DESCRIPTION_MAX];
+    uint16_t length = strlen(hex) / 2;
+    for (uint16_t i = 0; i < length; i++) sscanf(hex + 2 * i, "%2hhx", &bytes[i]);
+    plugged = !description_parse(bytes, length, &description);
+}
+
+static void send(report_mouse_t on_the_link) {
+    report_mouse_t none = {0}, report = pointing_device_task_combined_kb(none, on_the_link);
+    printf("%d %d %d %d %d\n", report.x, report.y, report.h, report.v, auto_mouse_activation(report) ? timeout : 0);
+}
+
+int main(void) {
+    static char what[16], hex[2 * DESCRIPTION_MAX + 1];
+    report_mouse_t on_the_link = {0};
+    int a, b;
+    while (scanf("%15s", what) == 1) {
+        if (!strcmp(what, "look") && scanf("%d %d", &a, &b) == 2) {
+            pointer.x += a;
+            pointer.y += b;
+            on_the_link = pointing_device_driver_get_report((report_mouse_t){0});
+        } else if (!strcmp(what, "send")) send(on_the_link);
+        else if (!strcmp(what, "restart")) memset(&pointer, 0, sizeof(pointer));
+        else if (!strcmp(what, "fn") && scanf("%d", &a) == 1) fn = a;
+        else if (!strcmp(what, "plug") && scanf("%2048s", hex) == 1) plug(hex);
+        else if (!strcmp(what, "unplug")) plugged = false;
+        else if ((!strcmp(what, "press") || !strcmp(what, "release")) && scanf("%d %d", &a, &b) == 2) {
+            pressed = what[0] == 'p';
+            printf("%d\n", keycode_at_keymap_location(0, a, b));
+        } else if (!strcmp(what, "turn") && scanf("%d %d", &a, &b) == 2) printf("%d\n", keycode_at_encodermap_location(0, a, b));
+        else return 2;
+    }
+    return 0;
+}

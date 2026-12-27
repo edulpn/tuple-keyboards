@@ -8,12 +8,13 @@ from string import Template
 from tuple_kb.build.firmware.keycodes import CARTRIDGE
 from tuple_kb.core import cartridge
 from tuple_kb.core.firmware import Layer
+from tuple_kb.core.keyboard import Box
 from tuple_kb.core.resolver import Design, Half
 from tuple_kb.core.schematic import MODULE_KEY
 from tuple_kb.core.signals import SOCKET, Signal
 
 SIDES = ("lhs", "rhs")
-GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
+GAP = 1.0                                       # key pitches between the halves' bays, in pictures of the layout
 MODIFIERS = frozenset(side + key for side in "LR" for key in ("Shift", "Ctrl", "Alt", "Gui"))
 TYPING_MS = 200                                 # how long after a key a pointer can't switch the mouse layer on
 
@@ -42,7 +43,7 @@ def positions(design: Design) -> list[Position]:
     """In reading order: a row of the lhs, the same row of the rhs. What is kept for cartridges comes last: the lhs's, then the rhs's."""
     keyboard = design.keyboard
     rows = [list(row) for _, row in groupby(sorted(keyboard.keys, key=lambda k: (k.row, k.x)), key=lambda k: k.row)]
-    wide = max(key.x for key in keyboard.keys) + GAP / 2 + 0.5
+    wide = _bay(design).x1 / design.pitch[0] + GAP / 2
     halves = {"lhs": lambda x: x - wide, "rhs": lambda x: wide - x}
     found = [Position(side, k.row, k.col, place(k.x), -k.y, k.w, k.h, -k.rot if side == "lhs" else k.rot)
              for row in rows for side, place in halves.items() for k in (row if side == "lhs" else reversed(row))]
@@ -51,9 +52,14 @@ def positions(design: Design) -> list[Position]:
     return [Position(p.side, p.row, p.col, p.x - left, p.y - top, p.w, p.h, p.turn) for p in found]
 
 
+def _bay(design: Design) -> Box:
+    (bay,) = design.keyboard.bays.values()
+    return bay.box
+
+
 def _cartridge(design: Design, side: str, place) -> list[Position]:
     """Drawn as a grid that fills the bay, with the push button as its lowest row. On the rhs it is turned by half a turn, keys and all."""
-    (bay,) = (bay.box for bay in design.keyboard.bays.values())
+    bay = _bay(design)
     middle, top = place((bay.x0 + bay.x1) / 2 / design.pitch[0]), -bay.y1 / design.pitch[1]
     w, h = (bay.x1 - bay.x0) / design.pitch[0] / COLUMNS, (bay.y1 - bay.y0) / design.pitch[1] / (ROWS + 1)
     own_columns, turned = design.matrix[1], side == "rhs"

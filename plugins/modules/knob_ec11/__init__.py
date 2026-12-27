@@ -1,6 +1,7 @@
 from dataclasses import replace
+from pathlib import Path
 
-from tuple_kb.core import parts
+from tuple_kb.core import cartridge, parts
 from tuple_kb.core.board import Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.firmware import Qmk, Zmk
@@ -59,6 +60,7 @@ PLUGIN = Plugin(
     parts={"module-connector": parts.PORT_CONNECTOR},
     carrier=CARRIER,
     body=BODY,
+    cartridge=cartridge.load(Path(__file__).with_name("cartridge.toml")),
     outline=((-SIZE / 2, -SIZE / 2), (SIZE / 2, -SIZE / 2), (SIZE / 2, SIZE / 2), (-SIZE / 2, SIZE / 2)),
     items=(parts.MODULE_CABLE, parts.Item("knob for a 6 mm shaft, 18 mm wide at most"),
            parts.Item("M2 × 5 pan head screw", len(CARRIER.screws)),

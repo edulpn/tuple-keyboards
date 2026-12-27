@@ -1,8 +1,9 @@
 from dataclasses import replace
+from pathlib import Path
 
 from plugins.modules.trackball_34.board import CARRIER
 from plugins.modules.trackball_34.body import BODY
-from tuple_kb.core import parts
+from tuple_kb.core import cartridge, parts
 from tuple_kb.core.firmware import Qmk, Zmk
 from tuple_kb.core.plugin import Kind, Needs, Plugin
 from tuple_kb.core.signals import Signal as S
@@ -17,6 +18,7 @@ PLUGIN = Plugin(
     parts={"module-connector": parts.PORT_CONNECTOR},
     carrier=CARRIER,
     body=BODY,
+    cartridge=cartridge.load(Path(__file__).with_name("cartridge.toml")),
     outline=((-17.0, -20.0), (22.0, -20.0), (22.0, 20.0), (-17.0, 20.0)),
     items=(parts.MODULE_CABLE, parts.Item("34 mm ball, as in Logitech's M570, M575 and MX Ergo", maker="PERIPRO-303"),
            parts.Item("lens for the sensor, PixArt LM18-LSI"),

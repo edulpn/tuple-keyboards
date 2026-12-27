@@ -231,7 +231,8 @@ def _half(design: Design, side: str) -> str:
     col-gpios
         = {_pins(common.pins(half, "col", pin), "GPIO_ACTIVE_HIGH")}
         ;
-    line-gpios          // {", ".join(common.LINES)}
+    // {", ".join(common.LINES)}
+    line-gpios
         = {_pins(lines, "GPIO_ACTIVE_HIGH")}
         ;
     io-channels = <&adc 0>, <&adc 1>;{"" if side == CENTRAL else chr(10) + "    turned;"}

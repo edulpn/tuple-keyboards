@@ -1,4 +1,6 @@
-from tuple_kb.core import parts
+from pathlib import Path
+
+from tuple_kb.core import cartridge, parts
 from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.firmware import Qmk, Zmk
@@ -58,6 +60,7 @@ PLUGIN = Plugin(
     parts={"module-connector": parts.PORT_CONNECTOR},
     carrier=CARRIER,
     body=BODY,
+    cartridge=cartridge.load(Path(__file__).with_name("cartridge.toml")),
     outline=((-W / 2, -H / 2), (W / 2, -H / 2), (W / 2, H / 2), (-W / 2, H / 2)),
     items=(parts.MODULE_CABLE, parts.Item("stiff bare wire, 0.5 to 0.8 mm thick, 15 mm", 6)),
 )

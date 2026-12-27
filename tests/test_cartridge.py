@@ -22,6 +22,7 @@ CORE = ROOT / "tuple_kb" / "build" / "firmware" / "cartridge" / "core"
 BENCH = Path(__file__).parent / "cartridge"
 GPIO1, GPIO2, SCLK, MOSI, MISO, CS = range(6)
 OUT = ("unplug", "run 600")
+TRANSPARENT = 1                                 # QMK's KC_TRNS
 
 NUMBER_PAD = """
 name = "Number pad"
@@ -142,10 +143,13 @@ def bench(tmp_path_factory):
     return built(CORE, tmp_path_factory.mktemp("bench"))
 
 
+STRICT = ("-std=gnu11", "-g", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-fsanitize=address,undefined",
+          "-fno-sanitize-recover=all")
+
+
 def built(core, folder):
     sources = sorted([*core.glob("*.c"), *BENCH.glob("*.c")])
-    subprocess.run(["gcc", "-std=gnu11", "-g", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
-                    "-I", core, "-I", BENCH, "-o", folder / "bench", *sources], check=True, timeout=60)
+    subprocess.run(["gcc", *STRICT, "-I", core, "-I", BENCH, "-o", folder / "bench", *sources], check=True, timeout=60)
     return folder / "bench"
 
 
@@ -419,6 +423,78 @@ def test_a_stick_behind_registers(bench):
     said = told(bench, "register 0x20 128", "register 0x21 128", *plug("i2c", encode(parse(text))), "pointer",
                 "register 0x21 0", "run 500", "pointer")
     assert numbers(said[0]) == [0] * 5 and numbers(said[1])[0] == 0 and -520 <= numbers(said[1])[1] <= -480
+
+
+# ---- under QMK, between the halves
+
+STEP = 64                                       # of the trackball's description
+
+
+@pytest.fixture(scope="session")
+def halves(tmp_path_factory):
+    glue, program = CORE.parent / "qmk", tmp_path_factory.mktemp("qmk") / "halves"
+    subprocess.run(["gcc", *STRICT, '-DQMK_KEYBOARD_H="quantum.h"', "-I", BENCH / "qmk", "-I", CORE.parent, "-o", program, *sorted(CORE.glob("*.c")),
+                    glue / "pointing.c", glue / "effects.c", BENCH / "qmk" / "halves.c"], check=True, timeout=60)
+
+    def run(*commands):
+        done = subprocess.run([program], input="\n".join(commands), capture_output=True, text=True, timeout=60)
+        assert done.returncode == 0 and not done.stderr, done.stderr
+        return [numbers(line) for line in done.stdout.splitlines()]
+    return run
+
+
+def test_nothing_gets_lost_between_the_halves(halves):
+    """The halves look at their own pace, and the ball goes far enough for the counts to go round their 16 bits."""
+    dice, commands, moved = random.Random(1), ["look 1 1", "send"], [0, 0]
+    for _ in range(8000):
+        what = dice.random()
+        if what < 0.4:
+            x, y = dice.randint(-100, 200), dice.randint(-200, 100)
+            moved = [moved[0] + x, moved[1] + y]
+            commands.append(f"look {x} {y}")
+        else:
+            commands.append("look 0 0" if what < 0.6 else "send")
+    reports = halves(*commands, "send")
+    assert abs(moved[0]) > 2 ** 16 and abs(moved[1]) > 2 ** 16
+    assert [sum(report[i] for report in reports) for i in (0, 1)] == moved
+    assert all(report[2:] == [0, 0, 0] for report in reports)
+
+
+@pytest.mark.parametrize("meanwhile", [("look 0 0", "send"), ()], ids=["still", "moving"])
+def test_a_half_that_restarts_doesnt_throw_the_pointer(halves, meanwhile):
+    """Also when the ball moves at once, so that the other half never sees it at 0, 0."""
+    reports = halves(*["look 2000 900", "send"] * 2, "restart", *meanwhile, "look 7 7", "send", "look 1 2", "send")
+    assert reports[-1][:2] == [1, 2] and {tuple(report) for report in reports[2:-1]} == {(0,) * 5}
+
+
+def test_a_long_silence_doesnt_scroll_the_wrong_way(halves):
+    """The link can fail while the ball rolls on. What piles up is dropped, and not sent as a jump."""
+    reports = halves(f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1", *["look 0 2000"] * 5, "send", f"look 0 {STEP}", "send")
+    assert reports[1:] == [[0] * 5, [0, 0, 0, -1, 0]]
+
+
+def test_the_ball_scrolls_while_fn_is_held(halves):
+    """Towards you is down, and what is less than a step waits for the rest of it. Otherwise it switches the mouse layer on."""
+    steps = [f"look {STEP // 4} {STEP // 4}", "send"] * 9
+    reports = halves(f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1", *steps, "fn 0", "look 3 0", "send")
+    assert [sum(report[i] for report in reports[:-1]) for i in range(4)] == [0, 0, 2, -2]
+    assert reports[-1] == [3, 0, 0, 0, 650] and not any(report[4] for report in reports[:-1])
+
+
+def test_a_key_that_is_held_while_its_cartridge_goes_is_released(halves):
+    """QMK asks what a key is again when it is released, and what it gets has to be what was pressed."""
+    said = halves(f"plug {PAD.hex()}", "press 8 9", "unplug", "release 8 9", "press 8 9", "release 8 9")
+    first = actions.KEYBOARD["7"]
+    assert said == [[first], [first], [TRANSPARENT], [TRANSPARENT]], "a turned pad has its first key at the last row and column"
+
+
+def test_every_kind_of_effect_has_its_keycode(halves):
+    """From QMK's own list. The knob is the rhs's first one, and the push button is at row 4 and column 1 of every half."""
+    said = halves(f"plug {PAD.hex()}", "press 6 6", "press 6 9", "press 9 1", "turn 3 0", "turn 3 1", "press 5 6", "press 0 6",
+                  f"plug {KNOB.hex()}", "press 9 1", "turn 3 1")
+    four, left, right = (actions.KEYBOARD[name] for name in ("4", "Left", "Right"))
+    control_c, mouse, while_held_fn, mute, louder = 0x0106, 0xD1, 0x5222, 0xA8, 0xA9
+    assert [one for (one,) in said] == [control_c, four, mouse, left, right, while_held_fn, TRANSPARENT, mute, louder]
 
 
 # ---- writing the chip
