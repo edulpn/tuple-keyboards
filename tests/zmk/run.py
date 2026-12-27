@@ -1,7 +1,7 @@
 """Runs both halves of the wireless firmware on simulated chips that talk over simulated Bluetooth, with a cartridge that comes and goes in
 each (bay.c), and checks what a simulated computer receives. .github/workflows/checks.yml builds what it needs.
 
-    python3 run.py <folder with the programs> <lhs> <rhs> <computer> <log>
+    python3 run.py <folder with the simulator> <lhs> <rhs> <computer> <folder for what they say>
 """
 import re
 import subprocess
@@ -9,8 +9,9 @@ import sys
 from pathlib import Path
 
 MS = 40_000
-FASTEST_LOOK = 0.7              # seconds: from pulling a cartridge out to its keys being released, at two looks a second
+MOST_LATE = 0.7              # seconds: from pulling a cartridge out to its keys being released, at two looks a second
 KEYBOARD, MOUSE = 8, 9          # bytes in their reports
+DRIVEN = "currently being driven by the SOC"          # what the simulated chip says when something else moves such a pin
 
 
 def keyboard(key: int) -> tuple[int, ...]:
@@ -39,14 +40,18 @@ WANTED = [
 ]
 
 
-def simulate(programs: Path, halves: list[Path], computer: Path) -> str:
-    """What the computer says. Every program is one device, and the last one is the air between them."""
-    commands = [[str(half), f"-d={i}"] for i, half in enumerate(halves)]
-    commands += [[str(computer), f"-d={len(halves)}", "-subscribe_to_pointer_report"],
-                 [str(programs / "bs_2G4_phy_v1"), f"-D={len(halves) + 1}", f"-sim_length={MS * 1000}"]]
-    running = [subprocess.Popen([*command, "-s=tuple"], cwd=programs, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                errors="replace") for command in commands]
-    return "".join(one.communicate(timeout=600)[0] for one in running)
+def simulate(simulator: Path, lhs: Path, rhs: Path, computer: Path, logs: Path) -> dict[str, str]:
+    """What each program says. All but the last are a device each, and that one is the air between them."""
+    commands = {"lhs": [lhs, "-d=0"], "rhs": [rhs, "-d=1"], "computer": [computer, "-d=2", "-subscribe_to_pointer_report"],
+                "air": [simulator / "bs_2G4_phy_v1", "-D=3", f"-sim_length={MS * 1000}"]}
+    logs.mkdir(exist_ok=True)
+    running = []
+    for name, command in commands.items():
+        with (logs / f"{name}.log").open("w") as log:
+            running.append(subprocess.Popen([*map(str, command), "-s=tuple"], cwd=simulator, stdout=log, stderr=subprocess.STDOUT))
+    for one in running:
+        one.wait(timeout=600)
+    return {name: (logs / f"{name}.log").read_text(errors="replace") for name in commands}
 
 
 def reports(said: str) -> list[tuple[float, tuple[int, ...]]]:
@@ -61,14 +66,13 @@ def reports(said: str) -> list[tuple[float, tuple[int, ...]]]:
     return out
 
 
-def problems(said: str) -> list[str]:
-    found, wrong = reports(said), []
-    if "currently being driven by the SOC" in said:
-        wrong.append("a line of a cartridge with keys was driven")
+def problems(said: dict[str, str]) -> list[str]:
+    found = reports(said["computer"])
+    wrong = [f"the {half} drove a line of a cartridge with keys" for half in ("lhs", "rhs") if DRIVEN in said[half]]
     for (what, wanted, due), (at, got) in zip(WANTED, found, strict=False):
         if got != wanted:
             return [*wrong, f"{what}: {got} at {at:.3f} s instead of {wanted} at {due} s"]
-        if not -0.05 <= at - due <= FASTEST_LOOK:
+        if not -0.05 <= at - due <= MOST_LATE:
             wrong.append(f"{what}: at {at:.3f} s instead of {due} s")
         print(f"{at:7.3f} s  {what}")
     if len(found) != len(WANTED):
@@ -77,11 +81,7 @@ def problems(said: str) -> list[str]:
 
 
 def main() -> int:
-    programs, *devices, log = (Path(name).resolve() for name in sys.argv[1:])
-    *halves, computer = devices
-    said = simulate(programs, halves, computer)
-    log.write_text(said)
-    wrong = problems(said)
+    wrong = problems(simulate(*(Path(name).resolve() for name in sys.argv[1:])))
     print(*wrong, sep="\n")
     return bool(wrong)
 

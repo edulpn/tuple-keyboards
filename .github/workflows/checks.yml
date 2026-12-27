@@ -207,10 +207,10 @@ jobs:
           done
           west build -s zmk/app/tests/ble/central -d build/computer -b nrf52_bsim
           python3 "$OLDPWD/tuple/tests/zmk/run.py" tools/bsim/bin build/lhs/zephyr/zmk.exe build/rhs/zephyr/zmk.exe \
-            build/computer/zephyr/zephyr.exe simulated.log
+            build/computer/zephyr/zephyr.exe simulated
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: simulated
-          path: work/simulated.log
+          path: work/simulated/
           if-no-files-found: ignore
