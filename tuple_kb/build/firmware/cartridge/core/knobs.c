@@ -6,7 +6,7 @@ typedef struct {
     knob_t lines;
     uint8_t contacts;
     int16_t steps;                          // of the contacts, that didn't make a whole detent yet
-    int8_t detents;
+    int8_t unsure, detents;
 } turning_t;
 
 static turning_t knobs[MAX_KNOBS];
@@ -47,14 +47,24 @@ uint8_t knobs_lines(void) {
 // Which way one change of the contacts goes, by their old state (upper two bits) and the new one. A bounce goes there and back.
 static const int8_t ways[16] = {0, 1, -1, 0, -1, 0, 0, 1, 1, 0, 0, -1, 0, -1, 1, 0};
 
-void knobs_task(void) {
+bool knobs_task(void) {
+    bool unsure = false;
     for (uint8_t i = 0; i < count; i++) {
         turning_t *knob = &knobs[i];
         uint8_t now = contacts(&knob->lines);
         knob->steps += ways[knob->contacts << 2 | now];
         knob->contacts = now;
-        knob->detents += knob->steps / knob->lines.steps;
+        knob->unsure += knob->steps / knob->lines.steps;
         knob->steps %= knob->lines.steps;
+        unsure |= knob->unsure;
+    }
+    return unsure;
+}
+
+void knobs_confirm(void) {
+    for (uint8_t i = 0; i < count; i++) {
+        knobs[i].detents += knobs[i].unsure;
+        knobs[i].unsure = 0;
     }
 }
 

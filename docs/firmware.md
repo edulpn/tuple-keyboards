@@ -32,7 +32,7 @@ To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Stud
 
 A module that carries a memory chip with its [description](module-description.md) is a cartridge. The firmware has no module compiled in: a wired, a wired RGB and a wireless build each work with every cartridge.
 
-- **While the keyboard is on,** a wired half looks for a cartridge every 0.1 s, a wireless one every 0.5 s, every 2 s when it is idle, and not at all in deep sleep. It looks again when it wakes.
+- **While the keyboard is on,** a wired half looks for a cartridge every 0.1 s, a wireless one every 0.5 s, every 2 s when it is idle, and not at all in deep sleep. For 10 s after one was taken out it looks every 0.1 s. It looks again when it wakes.
 - **What it finds** is read into memory and checked. Only then are the lines set up, so a chip that is blank, damaged or half written leaves the cartridge off. Until then, and without a cartridge, every line of the cartridge is an input that nothing drives.
 - **Taking it out** releases its keys and stops its pointer at the next look. A cartridge of another kind may follow at once.
 - **Its keys and knobs** have places of their own in the keymap: 6 × 5 keys, a push button and three knobs per half. They hold a key called `CARTRIDGE` in QMK and `&cart` in ZMK, which stands for what the description says. Any other key put there wins, also with ZMK Studio, where a knob can't be changed.
@@ -60,6 +60,8 @@ Never connect both halves of a wired keyboard to USB while the link cable is in 
 - **The link** runs at the 115,200 baud that the [circuit simulation](checks.md#circuit-simulation) uses.
 - **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one.
 - **On the rhs a cartridge's board is turned** by half a turn, so the firmware turns its keys and its pointer back. A knob needs no such change, as clockwise stays clockwise.
+- **A knob's step counts after 50 ms,** once the cartridge's chip has answered again. The contacts of a knob that is lifted out open one after the other, which looks like a turn.
+- **Typing isn't pointing:** within 0.2 s of a key that writes something the trackpad moves and clicks nothing, as the hand may only have brushed it. A ball has to turn a third of a millimetre before it switches the mouse layer on.
 - **Trackpad gestures:** tap for a click, two fingers for a right click or to scroll, and hold still for a moment to drag. A step of scrolling takes 2 mm.
 - **Nothing gets lost on the wired link:** it only carries the latest movement, so a half sends how far its pointer has gone in all, and the half on USB takes the difference.
 - **An I2C bus that hangs** doesn't hold up the keys. Both halves have the controller's pull-ups on, so that the bus rests without a cartridge, and give up after a few milliseconds.

@@ -72,9 +72,10 @@ class Sensor:
 
 @dataclass(frozen=True)
 class Pointer:
-    scroll_step: int = 64                                           # counts of the sensor per step of scrolling
+    scroll_step: int = 64                                           # counts of the sensor per step; less than 0: the other way round
     scroll_layers: tuple[str, ...] = ("fn",)                        # moving scrolls while one of these is on
     mouse_ms: int = 0                                               # how long the mouse layer is on after moving
+    typing_ms: int = 0                                              # how long after a key it is left alone
 
 
 @dataclass(frozen=True)
@@ -217,8 +218,11 @@ def _write_problems(where: str, write: tuple[int, ...] | int) -> Iterator[str]:
 
 
 def _pointer_problems(pointer: Pointer) -> Iterator[str]:
-    yield from _number("pointer.scroll-step", pointer.scroll_step, 1, 10000)
+    yield from _number("pointer.scroll-step", pointer.scroll_step, -10000, 10000)
+    if pointer.scroll_step == 0:
+        yield "pointer.scroll-step: 0 counts are no step"
     yield from _number("pointer.mouse-ms", pointer.mouse_ms, 0, 10000)
+    yield from _number("pointer.typing-ms", pointer.typing_ms, 0, 10000)
     for layer in pointer.scroll_layers:
         if layer not in LAYERS:
             yield f"pointer.scroll-layers: there is no layer '{layer}': {', '.join(LAYERS)}"

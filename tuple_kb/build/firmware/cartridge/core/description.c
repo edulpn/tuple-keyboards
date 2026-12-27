@@ -85,10 +85,11 @@ static description_error_t parse_sensor(const uint8_t *data, uint8_t length, des
 }
 
 static description_error_t parse_pointer(const uint8_t *data, uint8_t length, description_t *into) {
-    if (length < 5 || !number(data)) return DESCRIPTION_WRONG;
+    if (length < 7 || !number(data)) return DESCRIPTION_WRONG;
     into->scroll_step = number(data);
     into->scroll_layers = data[2];
     into->mouse_ms = number(data + 3);
+    into->typing_ms = number(data + 5);
     return DESCRIPTION_GOOD;
 }
 

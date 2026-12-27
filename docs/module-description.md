@@ -59,7 +59,7 @@ A mistake in the file is named with its place before anything is written, such a
 | `[[knobs]]` | up to three. `lines` are A and B, `pulses` and `detents` are per turn, from the encoder's data sheet |
 | `[[axes]]` | a stick or a wheel that gives a voltage between 0 and 3.3 V. `line` is GPIO1 or GPIO2, `moves` is `x`, `y`, `scroll-x` or `scroll-y`, `speed` is in percent, `reversed` turns it round. Where it stands when it is plugged in is its middle |
 | `[sensor]` | one [pointing sensor](#sensors) |
-| `[pointer]` | what the pointer does besides moving. `scroll-layers`: moving scrolls while one of them is on. `scroll-step`: counts for one step of scrolling. `mouse-ms`: how long the `mouse` layer stays on after a movement, 0 for not at all |
+| `[pointer]` | what the pointer does besides moving. `scroll-layers`: moving scrolls while one of them is on. `scroll-step`: counts for one step of scrolling, below 0 to scroll the other way round. `mouse-ms`: how long the `mouse` layer stays on after a movement, 0 for not at all. `typing-ms`: how long after a key it is left alone, movement, taps and all, for one that a typing hand can brush |
 | `[layers.…]` | what the [keys and knobs do](#layers) |
 
 **Lines** are GPIO1, GPIO2, SCLK, MOSI, MISO and CS. Each is used once. SDA and SCL always belong to the memory chip and to I2C sensors.
@@ -123,7 +123,7 @@ The header is 8 bytes: `TC`, the format (1), a spare byte, the length of everyth
 | 5 | axis | line, what it moves, reversed, speed (2 bytes) |
 | 6 | sensor | kind, quarter turns, speed (2), cpi (2) |
 | 7 | registers | how to read it |
-| 8 | pointer | step (2), layers as bits, milliseconds (2) |
+| 8 | pointer | step (2), layers as bits, `mouse-ms` (2), `typing-ms` (2) |
 | 9 | lights | how many |
 | 10 | layer | its number, then 3 bytes for each key, button and turn: kind and value (2) |
 

@@ -75,7 +75,7 @@ def _records(of: Description) -> Iterator[tuple[Tag, bytes]]:
             yield Tag.REGISTERS, _registers(of.sensor.registers)
     if of.sensor or of.axes:
         layers = sum(1 << LAYERS.index(layer) for layer in of.pointer.scroll_layers)
-        yield Tag.POINTER, struct.pack("<HBH", of.pointer.scroll_step, layers, of.pointer.mouse_ms)
+        yield Tag.POINTER, struct.pack("<hBHH", of.pointer.scroll_step, layers, of.pointer.mouse_ms, of.pointer.typing_ms)
     if of.lights:
         yield Tag.LIGHTS, bytes((of.lights,))
     for layer, does in of.layers.items():
@@ -141,8 +141,8 @@ def _axis(data: bytes) -> Axis:
 
 
 def _pointer(data: bytes) -> Pointer:
-    step, layers, mouse_ms = struct.unpack("<HBH", data)
-    return Pointer(step, tuple(layer for i, layer in enumerate(LAYERS) if layers >> i & 1), mouse_ms)
+    step, layers, mouse_ms, typing_ms = struct.unpack("<hBHH", data)
+    return Pointer(step, tuple(layer for i, layer in enumerate(LAYERS) if layers >> i & 1), mouse_ms, typing_ms)
 
 
 def _sensor(data: bytes, registers: bytes | None) -> Sensor:

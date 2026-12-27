@@ -8,15 +8,18 @@
 
 #define READ_AT_ONCE 32                     // bytes: under a millisecond of the bus, so that the keys don't wait
 #define SOON 5                              // ms
+#define KNOB_WAIT 50                        // ms: a cartridge that is lifted has lost all its contacts by then
+#define SWAP 10000                          // ms after one was taken out in which the next one is likely
+#define SWAP_LOOKS 100                      // ms between two looks meanwhile
 
 static uint8_t bytes[DESCRIPTION_MAX];
 static uint16_t length, have;               // of the description, and how much of it has been read
 static description_t description;
 static cartridge_state_t state;
-static bool is_turned, missed;
+static bool is_turned, missed, knob_waits, had_one;
 static uint8_t changes;
 static uint16_t look_every = 500;
-static uint32_t next_look;
+static uint32_t next_look, ended_at;
 
 static uint16_t until(uint32_t time) {
     int32_t left = time - port_now();
@@ -25,6 +28,11 @@ static uint16_t until(uint32_t time) {
 
 static void look_after(uint16_t ms) {
     next_look = port_now() + ms;
+}
+
+static uint16_t pause(void) {
+    had_one = had_one && port_now() - ended_at < SWAP;
+    return had_one && look_every > SWAP_LOOKS ? SWAP_LOOKS : look_every;
 }
 
 static void release_lines(void) {
@@ -43,7 +51,11 @@ static void stop(cartridge_state_t why) {
         knobs_stop();
         release_lines();
         changes++;
+        had_one = true;
+        ended_at = port_now();
+        look_after(pause());
     }
+    knob_waits = false;
     state = why;
 }
 
@@ -94,21 +106,33 @@ static void not_there(void) {
 
 static void look(void) {
     uint8_t header[DESCRIPTION_HEADER];
-    look_after(look_every);
+    look_after(pause());
     if (!chip_read(0, header, sizeof(header))) {
         not_there();
         return;
     }
     missed = false;
-    if (state != CARTRIDGE_RUNNING || memcmp(header, bytes, sizeof(header))) start_reading(header);
-    else pointer_check();
+    if (state != CARTRIDGE_RUNNING || memcmp(header, bytes, sizeof(header))) {
+        start_reading(header);
+        return;
+    }
+    pointer_check();
+    knobs_confirm();
+    knob_waits = false;
+}
+
+// The contacts of a knob that is lifted out open one after the other, as if it turned. So it is only believed once the chip is still there.
+static void look_at_knobs(void) {
+    if (!knobs_task() || knob_waits) return;
+    knob_waits = true;
+    look_after(KNOB_WAIT);
 }
 
 void cartridge_task(void) {
     if (state == CARTRIDGE_READING && have < length) read_on();
     else if (!until(next_look)) look();
     if (state != CARTRIDGE_RUNNING) return;
-    knobs_task();
+    look_at_knobs();
     if (!pointer_task()) look_after(0);     // perhaps it has just been taken out
 }
 

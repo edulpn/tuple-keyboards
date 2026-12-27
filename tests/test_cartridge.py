@@ -278,10 +278,27 @@ def test_knobs_count_detents_both_ways_and_ignore_bounces(bench):
     def contacts(steps, a=MOSI, b=MISO):
         return [f"line {line} {value}" for step in steps for line, value in zip((a, b), step, strict=True)]
     bounce = [f"line {MOSI} {value}" for value in (0, 1, 0, 1, 0, 1)]
-    said = told(bench, *plug("keys", PAD), *contacts(right * 3), "knob 0", *contacts(left * 2), "knob 0", *bounce, "knob 0")
+    said = told(bench, *plug("keys", PAD), *contacts(right * 3), "run 60", "knob 0", *contacts(left * 2), "run 60", "knob 0",
+                *bounce, "run 60", "knob 0")
     assert said == ["3", "-2", "0"]
-    said = told(bench, *plug("keys", KNOB), *contacts(right, GPIO1, GPIO2), "knob 0")
+    said = told(bench, *plug("keys", KNOB), *contacts(right, GPIO1, GPIO2), "run 60", "knob 0")
     assert said == ["2"], "this knob has a detent at every other change"
+
+
+@pytest.mark.parametrize("last", [["unplug"], []], ids=["taken out", "still there"])
+def test_a_knob_that_is_lifted_out_doesnt_turn(bench, last):
+    """It can rest with both contacts closed, and they open one after the other. That looks like a detent until the chip is gone too."""
+    opens = [f"line {line} {value}" for value in (0, 1) for line in (GPIO1, GPIO2)][1:]
+    said = told(bench, *plug("keys", KNOB), f"line {GPIO1} 0", *opens, *last, "run 60", "knob 0", "state")
+    assert (said[0] != "0") == (not last)
+
+
+def test_the_next_cartridge_is_seen_sooner_after_a_swap(bench):
+    """A wireless half looks twice a second, or every 2 s when nobody types. After one was taken out it looks ten times a second."""
+    def seen(after):
+        return all("running" in told(bench, *plug("keys", PAD), "unplug", f"run {after + extra}", f"plug pad {TRACKPAD.hex()}", "run 120",
+                                     "state")[-1] for extra in (0, 170, 340))
+    assert seen(5000) and not seen(12000)
 
 
 def test_an_open_contact_is_all_that_a_sleeping_knob_costs(bench):
@@ -495,9 +512,34 @@ def test_a_long_silence_doesnt_scroll_the_wrong_way(halves):
 def test_the_ball_scrolls_while_fn_is_held(halves):
     """Towards you is down, and what is less than a step waits for the rest of it. Otherwise it switches the mouse layer on."""
     steps = [f"look {STEP // 4} {STEP // 4}", "send"] * 9
-    reports = halves(f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1", *steps, "fn 0", "look 3 0", "send")
+    reports = halves(f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1", *steps, "fn 0", "look 12 0", "send")
     assert [sum(report[i] for report in reports[:-1]) for i in range(4)] == [0, 0, 2, -2]
-    assert reports[-1] == [3, 0, 0, 0, 1500] and not any(report[4] for report in reports[:-1])
+    assert reports[-1] == [12, 0, 0, 0, 1500] and not any(report[4] for report in reports[:-1])
+
+
+def test_a_nudge_doesnt_switch_the_mouse_layer_on(halves):
+    """Ten counts without a break do, however slowly they come."""
+    nudges, slowly = (["look 1 0", f"wait {ms}", "send"] * 12 for ms in (300, 50))
+    ready = (f"plug {TRACKBALL.hex()}", "look 1 1", "send", "wait 300")
+    assert not any(report[4] for report in halves(*ready, *nudges))
+    assert [report[4] for report in halves(*ready, *slowly)][1:] == [0] * 9 + [1500] * 3
+
+
+@pytest.mark.parametrize("key, module, moves", [(0x04, TRACKPAD, 0), (0xE0, TRACKPAD, 5), (0xD1, TRACKPAD, 5), (0x04, TRACKBALL, 5)],
+                         ids=["a letter", "Ctrl", "a mouse button", "a ball"])
+def test_the_trackpad_is_left_alone_while_somebody_types(halves, key, module, moves):
+    """A hand on the keys brushes it, and doesn't touch a ball by accident. Ctrl and the buttons are pressed to go with it."""
+    ready = (f"plug {module.hex()}", "look 1 1", "send", "wait 300")
+    during, after = halves(*ready, f"type {key}", "wait 50", "look 5 0", "send", "wait 200", "look 5 0", "send")[1:]
+    assert (during[0], after[0]) == (moves, 5)
+
+
+def test_a_tap_while_typing_is_no_click(halves):
+    """Not even once the time is over, if the finger is still there. A drag that had begun goes on being held."""
+    ready = (f"plug {TRACKPAD.hex()}", "look 1 1", "send")
+    tap = halves(*ready, "type 4", "hold 1", "buttons", "wait 300", "buttons", "hold 0", "buttons", "hold 1", "buttons")
+    assert tap[1:] == [[0], [0], [0], [1]]
+    assert halves(*ready, "hold 1", "buttons", "type 4", "buttons", "hold 0", "buttons")[1:] == [[1], [1], [0]]
 
 
 def test_a_key_that_is_held_while_its_cartridge_goes_is_released(halves):

@@ -56,7 +56,7 @@ static void move(int32_t x, int32_t y, uint16_t speed) {
     pointer.y += pointer_steps(&rest_y, y * speed, COUNT * PERCENT);
 }
 
-static void scroll(int32_t x, int32_t y, uint16_t step) {
+static void scroll(int32_t x, int32_t y, int32_t step) {
     pointer.h += pointer_steps(&rest_h, x, step * COUNT);
     pointer.v += pointer_steps(&rest_v, y, step * COUNT);
 }

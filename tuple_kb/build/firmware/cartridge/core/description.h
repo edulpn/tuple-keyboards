@@ -64,8 +64,9 @@ typedef struct {
     knob_t knobs[MAX_KNOBS];
     axis_t axes[MAX_AXES];
     sensor_t sensor;
-    uint16_t scroll_step;                   // counts of the sensor
+    int16_t scroll_step;                    // counts of the sensor; less than 0: it scrolls the other way round
     uint8_t scroll_layers;                  // a bit for each layer in which moving scrolls
+    uint16_t typing_ms;                     // how long after a key it is left alone, as the hand may only have brushed it
     uint16_t mouse_ms;                      // how long the mouse layer stays on after a movement; 0: it never comes on
     const uint8_t *layers[LAYERS];
     uint8_t layer_effects[LAYERS];

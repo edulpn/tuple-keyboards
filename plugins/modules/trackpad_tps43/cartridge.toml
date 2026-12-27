@@ -6,3 +6,4 @@ kind = "iqs5xx"
 [pointer]
 scroll-step = 90                            # 2 mm of the fingers
 scroll-layers = []                          # it scrolls with two fingers
+typing-ms = 200                             # the hand that types lies close to it

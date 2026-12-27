@@ -13,6 +13,15 @@ enum { KC_NO, KC_TRNS, KC_MUTE = 0xA8, KC_VOLU, KC_VOLD, KC_MNXT, KC_MPRV, KC_MP
 #define MO(layer) (0x5220 | (layer))
 #define CARTRIDGE 0x7E00
 
+#define IS_BASIC_KEYCODE(code) ((code) >= 0x04 && (code) <= 0xA4)
+#define IS_KEYEVENT(event) ((event).is_key)
+
+typedef struct {
+    struct {
+        bool pressed, is_key;
+    } event;
+} keyrecord_t;
+
 typedef uint8_t pin_t;
 
 #define I2C1_SDA_PIN 2
@@ -35,6 +44,7 @@ typedef struct {
     int8_t v, h;
 } report_mouse_t;
 
+bool process_record_user(uint16_t keycode, keyrecord_t *record);
 bool layer_state_is(uint8_t layer);
 bool matrix_is_on(uint8_t row, uint8_t column);
 uint16_t keycode_at_keymap_location_raw(uint8_t layer, uint8_t row, uint8_t column);
