@@ -201,7 +201,7 @@ jobs:
           make -C tools/bsim everything > /dev/null
           export BSIM_OUT_PATH=$PWD/tools/bsim BSIM_COMPONENTS_PATH=$PWD/tools/bsim/components
           for half in lhs rhs; do
-            west build -s zmk/app -d "build/$half" -b nrf52_bsim//zmk_test_mock -- -DSHIELD="fake_bay tuple58_$half" \
+            west build -s zmk/app -d "build/$half" -b nrf52_bsim//zmk_test_mock -o=-k0 -- -DSHIELD="fake_bay tuple58_$half" \
               -DZMK_CONFIG="$module/config" -DZMK_EXTRA_MODULES="$module;$OLDPWD/tuple/tests/zmk" -DCARTRIDGES_DIR="$OLDPWD/sources" \
               -DEXTRA_DTC_OVERLAY_FILE="$OLDPWD/tuple/tests/zmk/simulated.overlay"
           done

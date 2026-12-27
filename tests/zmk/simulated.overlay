@@ -26,3 +26,8 @@
 &bt_hci_uart {
     status = "disabled";
 };
+
+// ZMK's own simulated keys, for its tests
+&kscan {
+    status = "disabled";
+};
