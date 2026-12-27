@@ -1,5 +1,8 @@
 // The description of the cartridge in the rhs, on its way to the lhs, which has the keymap. It goes over ZMK's own link, as input events of
 // two made-up types: the rhs says what it has, once a second until the lhs knows it, and sends the bytes the lhs asks for with a behavior.
+//
+// They come from the pointer's input device, because ZMK only finds the first one that a half passes on. None of them has `sync` set, which
+// would send the pointer's news to the computer.
 #include <drivers/behavior.h>
 #include <zephyr/input/input.h>
 #include <zephyr/kernel.h>
@@ -17,6 +20,7 @@
 #include <zmk/split/central.h>
 
 #define RETRY K_MSEC(500)
+#define AFTER_THE_LAST K_MSEC(20)                               // of the events that answer one question
 
 void description_report(void) {}
 
@@ -37,31 +41,29 @@ static void ask(struct k_work *work) {
     else k_work_cancel_delayable(&ask_again);
 }
 
-static void receive(struct input_event *event, void *unused) {
-    if (event->type == HAS_EVENT) {
-        other_has(event->code, event->value);
-    } else if (event->type == BYTES_EVENT) {
-        const uint32_t value = event->value;
-        const uint8_t bytes[] = {value, value >> 8, value >> 16, value >> 24};
-        other_gave(event->code, bytes, sizeof(bytes));
-    }
-    if (event->sync) k_work_reschedule(&ask_again, K_NO_WAIT);
+static void take_bytes(uint16_t from, uint32_t value) {
+    const uint8_t bytes[] = {value, value >> 8, value >> 16, value >> 24};
+    other_gave(from, bytes, sizeof(bytes));
 }
 
-INPUT_CALLBACK_DEFINE(DEVICE_DT_GET(DT_NODELABEL(description_rhs)), receive, NULL);
+static void receive(struct input_event *event, void *unused) {
+    if (event->type == HAS_EVENT) other_has(event->code, event->value);
+    else if (event->type == BYTES_EVENT) take_bytes(event->code, event->value);
+    else return;
+    k_work_reschedule(&ask_again, AFTER_THE_LAST);
+}
+
+INPUT_CALLBACK_DEFINE(DEVICE_DT_GET(DT_NODELABEL(pointer_rhs)), receive, NULL);
 
 #else
 
 #include <zmk/event_manager.h>
 #include <zmk/events/split_peripheral_status_changed.h>
 
-#define DT_DRV_COMPAT tuple_cartridge_description
 #define AT_ONCE 32                                              // bytes for one question
 #define SAY_AGAIN K_SECONDS(1)
 #define TRIES 30                                                // the lhs may have a firmware that doesn't know of this
 #define PATIENCE K_MSEC(10)
-
-DEVICE_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL, CONFIG_INPUT_INIT_PRIORITY, NULL);
 
 static uint8_t tries;
 static bool connected;
@@ -69,12 +71,16 @@ static bool connected;
 static void say(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(say_again, say);
 
+static void send(uint8_t type, uint16_t code, uint32_t value) {
+    input_report(DEVICE_DT_GET(DT_INST(0, tuple_cartridge_pointer)), type, code, value, false, PATIENCE);
+}
+
 static void say(struct k_work *work) {
     uint16_t length;
     const uint8_t *bytes = cartridge_bytes(&length);
     if (!connected || !tries) return;
     tries--;
-    input_report(DEVICE_DT_INST_GET(0), HAS_EVENT, length, length ? bytes[6] | bytes[7] << 8 : 0, true, PATIENCE);
+    send(HAS_EVENT, length, length ? bytes[6] | bytes[7] << 8 : 0);
     k_work_reschedule(&say_again, SAY_AGAIN);
 }
 
@@ -109,10 +115,7 @@ static int asked(struct zmk_behavior_binding *binding, struct zmk_behavior_bindi
     uint16_t length, from = binding->param1;
     const uint8_t *bytes = cartridge_bytes(&length);
     if (from >= length) tries = 0;
-    for (uint16_t at = from; at < length && at < from + AT_ONCE; at += 4) {
-        bool last = at + 4 >= length || at + 4 >= from + AT_ONCE;
-        input_report(DEVICE_DT_INST_GET(0), BYTES_EVENT, at, four_bytes(bytes + at, length - at), last, PATIENCE);
-    }
+    for (uint16_t at = from; at < length && at < from + AT_ONCE; at += 4) send(BYTES_EVENT, at, four_bytes(bytes + at, length - at));
     return ZMK_BEHAVIOR_OPAQUE;
 }
 

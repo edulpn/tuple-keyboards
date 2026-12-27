@@ -187,7 +187,7 @@ def _shared(design: Design) -> str:
         compatible = "tuple,cartridge-pointer";
     }};
 
-    // what the rhs sends besides its keys and knobs: its pointer, and the description of its cartridge
+    // what the rhs sends besides its keys and knobs: its pointer and, on the same way, the description of its cartridge
     split_inputs {{
         #address-cells = <1>;
         #size-cells = <0>;
@@ -195,11 +195,6 @@ def _shared(design: Design) -> str:
         pointer_rhs: pointer_rhs@0 {{
             compatible = "zmk,input-split";
             reg = <0>;
-        }};
-
-        description_rhs: description_rhs@1 {{
-            compatible = "zmk,input-split";
-            reg = <1>;
         }};
     }};
 
@@ -323,22 +318,12 @@ def _listens(design: Design) -> str:
 
 def _speaks(design: Design) -> str:
     return f'''
-/ {{
-    description: description {{
-        compatible = "tuple,cartridge-description";
-    }};
-}};
-
 &transform {{
     col-offset = <{design.matrix[1] + common.COLUMNS}>;
 }};
 
 &pointer_rhs {{
     device = <&pointer>;
-}};
-
-&description_rhs {{
-    device = <&description>;
 }};
 '''
 

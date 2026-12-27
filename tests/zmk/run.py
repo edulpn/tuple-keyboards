@@ -10,7 +10,7 @@ from pathlib import Path
 
 MS = 41_000
 MOST_LATE = 0.7              # seconds: from pulling a cartridge out to its keys being released, at two looks a second
-KEYBOARD, MOUSE = 8, 9          # bytes in their reports
+KEYBOARD, MOUSE, SOUND = 8, 9, 12                       # bytes in their reports
 DRIVEN = "currently being driven by the SOC"          # what the simulated chip says when something else moves such a pin
 
 
@@ -18,11 +18,15 @@ def keyboard(key: int) -> tuple[int, ...]:
     return (0, 0, key, 0, 0, 0, 0, 0)
 
 
+def sound(key: int) -> tuple[int, ...]:
+    return (key, *[0] * 11)
+
+
 def mouse(buttons: int = 0, x: int = 0, y: int = 0) -> tuple[int, ...]:
     return (buttons, *x.to_bytes(2, "little", signed=True), *y.to_bytes(2, "little", signed=True), 0, 0, 0, 0)
 
 
-ESCAPE, SEVEN, EIGHT, F7, RIGHT, LEFT = 0x29, 0x24, 0x25, 0x40, 0x4F, 0x50
+ESCAPE, SEVEN, EIGHT, F7, RIGHT, LEFT, MUTE = 0x29, 0x24, 0x25, 0x40, 0x4F, 0x50, 0xE2
 # What happens in the bays, and what the computer has to get: the report, and the seconds since the start at which it is due
 WANTED = [
     ("a key of the lhs itself", keyboard(ESCAPE), 13.0), ("and its release", keyboard(0), 13.1),
@@ -31,6 +35,7 @@ WANTED = [
     ("a knob to the left", keyboard(LEFT), 14.8), ("its release", keyboard(0), 14.8),
     ("a push button", mouse(1), 15.0), ("its release", mouse(), 15.1),
     ("the same key in another layer", keyboard(F7), 15.7), ("its release", keyboard(0), 15.8),
+    ("a key for the sound", sound(MUTE), 16.2), ("its release", sound(0), 16.3),
     ("a key that is held", keyboard(EIGHT), 16.5), ("let go of by taking the cartridge out", keyboard(0), 17.0),
     ("a pointer, from another cartridge", mouse(0, 10, -4), 21.0),
     ("a key of a cartridge in the rhs, turned", keyboard(SEVEN), 27.0), ("its release", keyboard(0), 27.1),
@@ -58,7 +63,7 @@ def simulate(simulator: Path, lhs: Path, rhs: Path, computer: Path, logs: Path) 
 
 def reports(said: str) -> list[tuple[float, tuple[int, ...]]]:
     """When and what, without a report that says the same as the last one of its kind."""
-    out, last = [], {KEYBOARD: keyboard(0), MOUSE: mouse()}
+    out, last = [], {KEYBOARD: keyboard(0), MOUSE: mouse(), SOUND: sound(0)}
     for minutes, seconds, rest in re.findall(r"@\d\d:(\d\d):(\d\d\.\d+)[^\n]*notify_func: payload\n([^\n]*)", said):
         data = tuple(int(one, 16) for one in re.findall(r"(?<= )[0-9a-f]{2}(?= )", rest.split("|")[0]))
         moves = len(data) == MOUSE and any(data[1:])

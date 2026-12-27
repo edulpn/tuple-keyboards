@@ -131,7 +131,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless", "tuple58.dtsi", "transform = <&transform>;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "triggers-per-rotation = <360>", "triggers-per-rotation = <30>", SETTINGS),
     ("wireless", "tuple58.dtsi", r"cart_ask: cart_ask \{.*?\};", "", SETTINGS),
-    ("wireless", "_rhs.overlay", r"&description_rhs \{.*?\};", "", SETTINGS),
+    ("wireless", "tuple58.dtsi", r"(    split_inputs \{)", r'\1 another: another@1 { compatible = "zmk,input-split"; };', SETTINGS),
     ("wireless", "_rhs.overlay", r'(&i2c0 \{\s+status = )"okay"', r'\1"disabled"', SETTINGS),
     ("wireless", "_rhs.conf", r"CONFIG_I2C_NRFX_TRANSFER_TIMEOUT=\d+\n", "", SETTINGS),
     ("wireless", "_rhs.conf", "CONFIG_ZMK_KSCAN_EVENT_QUEUE_SIZE=64", "CONFIG_ZMK_KSCAN_EVENT_QUEUE_SIZE=4", SETTINGS),
