@@ -73,6 +73,12 @@ def reports(said: str) -> list[tuple[float, tuple[int, ...]]]:
     return out
 
 
+def around(said: str, at: float) -> list[str]:
+    """What a program says from 0.2 s before that time to 0.3 s after it."""
+    lines = ((line, re.search(r"@\d\d:(\d\d):(\d\d\.\d+)", line)) for line in said.splitlines())
+    return [line for line, time in lines if time and -0.2 < 60 * int(time[1]) + float(time[2]) - at < 0.3]
+
+
 def problems(said: dict[str, str]) -> list[str]:
     found = reports(said["computer"])
     wrong = [f"the {half} drove a line of a cartridge with keys" for half in ("lhs", "rhs") if DRIVEN in said[half]]
@@ -80,7 +86,8 @@ def problems(said: dict[str, str]) -> list[str]:
         wrong.append("the rhs doesn't say over its serial port that it runs what was written")
     for (what, wanted, due), (at, got) in zip(WANTED, found, strict=False):
         if got != wanted:
-            return [*wrong, f"{what}: {got} at {at:.3f} s instead of {wanted} at {due} s"]
+            wrong.append(f"{what}: {got} at {at:.3f} s instead of {wanted} at {due} s")
+            return [*wrong, *around(said["lhs"], due), *around(said["rhs"], due)]
         if not -0.05 <= at - due <= MOST_LATE:
             wrong.append(f"{what}: at {at:.3f} s instead of {due} s")
         print(f"{at:7.3f} s  {what}")
