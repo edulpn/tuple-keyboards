@@ -65,7 +65,7 @@ def _records(of: Description) -> Iterator[tuple[Tag, bytes]]:
     if of.button:
         yield Tag.BUTTON, b""
     for knob in of.knobs:
-        yield Tag.KNOB, bytes((*map(LINES.index, knob.lines), knob.steps))
+        yield Tag.KNOB, bytes((*map(LINES.index, knob.lines), knob.steps, knob.pull_ups))
     for axis in of.axes:
         yield Tag.AXIS, struct.pack("<BBBH", LINES.index(axis.line), MOVES.index(axis.moves), axis.reversed, axis.speed)
     if of.sensor:
@@ -75,7 +75,7 @@ def _records(of: Description) -> Iterator[tuple[Tag, bytes]]:
             yield Tag.REGISTERS, _registers(of.sensor.registers)
     if of.sensor or of.axes:
         layers = sum(1 << LAYERS.index(layer) for layer in of.pointer.scroll_layers)
-        yield Tag.POINTER, struct.pack("<hBHH", of.pointer.scroll_step, layers, of.pointer.mouse_ms, of.pointer.typing_ms)
+        yield Tag.POINTER, struct.pack("<hBH", of.pointer.scroll_step, layers, of.pointer.typing_ms)
     if of.lights:
         yield Tag.LIGHTS, bytes((of.lights,))
     for layer, does in of.layers.items():
@@ -125,7 +125,7 @@ def _description(records: dict[int, list[bytes]]) -> Description:
         name=(one(Tag.NAME) or b"").decode(),
         keys=Keys(tuple(LINES[i] for i in keys[1:1 + keys[0]]), tuple(ROWS[i] for i in keys[1 + keys[0]:])) if keys else None,
         button=Tag.BUTTON in records,
-        knobs=tuple(Knob((LINES[a], LINES[b]), steps, 4) for a, b, steps in records.get(Tag.KNOB, [])),
+        knobs=tuple(Knob((LINES[a], LINES[b]), steps, 4, bool(pulled)) for a, b, steps, pulled in records.get(Tag.KNOB, [])),
         axes=tuple(_axis(data) for data in records.get(Tag.AXIS, [])),
         sensor=_sensor(sensor, one(Tag.REGISTERS)) if sensor else None,
         pointer=_pointer(pointer) if pointer else Pointer(),
@@ -141,8 +141,8 @@ def _axis(data: bytes) -> Axis:
 
 
 def _pointer(data: bytes) -> Pointer:
-    step, layers, mouse_ms, typing_ms = struct.unpack("<hBHH", data)
-    return Pointer(step, tuple(layer for i, layer in enumerate(LAYERS) if layers >> i & 1), mouse_ms, typing_ms)
+    step, layers, typing_ms = struct.unpack("<hBH", data)
+    return Pointer(step, tuple(layer for i, layer in enumerate(LAYERS) if layers >> i & 1), typing_ms)
 
 
 def _sensor(data: bytes, registers: bytes | None) -> Sensor:

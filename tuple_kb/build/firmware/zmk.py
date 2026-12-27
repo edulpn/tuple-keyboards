@@ -234,8 +234,6 @@ def _half(design: Design, side: str) -> str:
     half = design.halves[side]
     lines = [pin(common.port_pin(design, signal)) for signal in common.LINES.values()]
     out = f"// {NOTE}\n#include <zephyr/dt-bindings/i2c/i2c.h>\n"
-    if side == CENTRAL:
-        out += "#include <input/processors.dtsi>\n"
     out += f'''#include "{design.keyboard.id}.dtsi"
 
 &half {{
@@ -311,18 +309,12 @@ def _listens(design: Design) -> str:
 ''' for number, (side, device) in enumerate({"lhs": "pointer", "rhs": "pointer_rhs"}.items()))
     return f'''
 / {{
-    // scrolls, or switches the mouse layer on, as the cartridge's description says
+    // scrolls instead of moving, as the cartridge's description says
     cart_pointer: cart_pointer {{
         compatible = "tuple,input-processor-cartridge";
         #input-processor-cells = <1>;
-        mouse-layer = <&zip_temp_layer>;
     }};
 {listeners}}};
-
-&zip_temp_layer {{
-    require-prior-idle-ms = <{common.TYPING_MS}>;
-    excluded-positions = <{" ".join(map(str, common.mouse_layer_keeps(design)))}>;      // any other key switches it off at once
-}};
 '''
 
 

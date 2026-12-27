@@ -30,13 +30,16 @@ def _in(module: Plugin) -> Iterator[str]:
         yield f"it uses {', '.join(sorted(extra))}, which its board doesn't"
     if says.button != module.needs.button:
         yield f"{'a' if says.button else 'no'} push button"
-    yield from _knobs(says, [one for one in parts if one.part.maker in CLICK])
+    held = {str(net) for one in parts if "resistor" in one.part.title and "3V3" in one.nets.values() for net in one.nets.values()} - {"3V3"}
+    yield from _knobs(says, [one for one in parts if one.part.maker in CLICK], held)
     yield from _sensor(says, {one.part.id: one for one in parts})
 
 
-def _knobs(says: Description, encoders: list[OnBoard]) -> Iterator[str]:
+def _knobs(says: Description, encoders: list[OnBoard], held: set[str]) -> Iterator[str]:
     wanted = [(str(one.nets["A"]), str(one.nets["B"]), CLICK[one.part.maker]) for one in encoders]
     found = [(*(str(NAMES[line]) for line in knob.lines), knob.steps) for knob in says.knobs]
+    if [knob.pull_ups for knob in says.knobs] != [held >= {*one[:2]} for one in wanted]:
+        yield f"its pull-ups are not those on its board, which hold {', '.join(sorted(held)) or 'nothing'}"
     if found != wanted:
         yield f"A, B and changes per click are {found}, the board has {wanted}"
 

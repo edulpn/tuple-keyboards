@@ -7,8 +7,6 @@
 
 #define FURTHEST 2048                       // counts between two reports: more than any hand moves
 
-static bool wakes_mouse_layer;
-
 bool pointing_device_driver_init(void) {
     return true;
 }
@@ -46,7 +44,11 @@ static report_mouse_t difference(report_mouse_t all, bool rhs) {
     return since;
 }
 
+static uint8_t held;                        // the mouse buttons, whether keys or on a cartridge
+
+// Moving with a button held drags something, also while the layer is on that has the button.
 static bool scrolls(const description_t *description) {
+    if (held) return false;
     for (uint8_t layer = 0; layer < LAYERS; layer++)
         if (description->scroll_layers >> layer & 1 && layer_state_is(layer)) return true;
     return false;
@@ -60,12 +62,12 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
 
 // What a hand that types brushes against. A button that went down meanwhile stays out until it is let go of.
 static report_mouse_t without_brushes(report_mouse_t since, bool typing, bool rhs) {
-    static uint8_t held[2], brushed[2];
+    static uint8_t down[2], brushed[2];
     if (typing) {
         since.x = since.y = since.h = since.v = 0;
-        brushed[rhs] |= since.buttons & ~held[rhs];
+        brushed[rhs] |= since.buttons & ~down[rhs];
     }
-    held[rhs] = since.buttons;
+    down[rhs] = since.buttons;
     brushed[rhs] &= since.buttons;
     since.buttons &= ~brushed[rhs];
     return since;
@@ -80,25 +82,19 @@ static report_mouse_t used(report_mouse_t since, bool rhs) {
         since.h += pointer_steps(&across[rhs], since.x, description->scroll_step);
         since.v += pointer_steps(&along[rhs], -since.y, description->scroll_step);
         since.x = since.y = 0;
-    } else if (description->mouse_ms && (since.x || since.y) && hand_points(rhs, since.x, since.y)) {
-        set_auto_mouse_timeout(description->mouse_ms);
-        wakes_mouse_layer = true;
     }
     return since;
 }
 
+// What the other half held when the link was lost would stay held.
+static void let_go(report_mouse_t *of_the_other_half) {
+    if (!is_transport_connected()) of_the_other_half->buttons = 0;
+}
+
 report_mouse_t pointing_device_task_combined_kb(report_mouse_t lhs, report_mouse_t rhs) {
-    wakes_mouse_layer = false;
+    let_go(is_keyboard_left() ? &rhs : &lhs);
+    held = mousekey_get_report().buttons | lhs.buttons | rhs.buttons;
     lhs = used(difference(lhs, false), false);
     rhs = used(difference(rhs, true), true);
     return pointing_device_task_combined_user(lhs, rhs);
-}
-
-bool auto_mouse_activation(report_mouse_t report) {
-    return wakes_mouse_layer;
-}
-
-void pointing_device_init_kb(void) {
-    set_auto_mouse_enable(true);
-    pointing_device_init_user();
 }

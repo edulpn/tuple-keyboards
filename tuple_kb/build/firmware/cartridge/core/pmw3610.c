@@ -104,7 +104,7 @@ static bool set_up(uint16_t cpi) {
 static int16_t start(const sensor_t *sensor, uint8_t step) {
     switch (step) {
         case 0: hold_in_reset(); return 10;
-        case 1: port_input_high(RESET); return 50;
+        case 1: port_output(RESET, true); return 50;
         case 2: return test_itself() ? 10 : START_FAILED;
         default: return set_up(sensor->cpi) ? START_DONE : START_FAILED;
     }

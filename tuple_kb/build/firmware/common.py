@@ -15,8 +15,6 @@ from tuple_kb.core.signals import SOCKET, Signal
 
 SIDES = ("lhs", "rhs")
 GAP = 1.0                                       # key pitches between the halves' bays, in pictures of the layout
-MODIFIERS = frozenset(side + key for side in "LR" for key in ("Shift", "Ctrl", "Alt", "Gui"))
-TYPING_MS = 200                                 # how long after a key a pointer can't switch the mouse layer on
 
 # What every half keeps free for a cartridge: columns of the matrix after its own ones, the push button's position, and knobs
 COLUMNS, ROWS, KNOBS = 6, 5, 3
@@ -99,12 +97,6 @@ def lines(design: Design, codes: list[str], indent: str, separator: str) -> str:
         cells = [codes[i] + (separator if i < len(codes) - 1 else "") for i in row]
         out.append(indent + "".join(cell.ljust(wide[len(out) > places[own - 1].row]) for cell in cells).rstrip())
     return "\n".join(out)
-
-
-def mouse_layer_keeps(design: Design) -> list[int]:
-    """The positions whose keys leave the mouse layer on: those that do something in it, those held with others, and the cartridges'."""
-    base, mouse = (names(design, layers(design)[cartridge.LAYERS.index(name)]) for name in ("base", "mouse"))
-    return [i for i, held in enumerate(base) if mouse[i] != "___" or held in MODIFIERS or held.startswith("@")]
 
 
 def filled(value, words: Mapping[str, str]):

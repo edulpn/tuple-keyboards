@@ -7,7 +7,8 @@ PLUGIN = Plugin(
     kind=Kind.POWER,
     title="one 500 mAh lithium battery per half",
     firmware={"zmk": Zmk({
-        "CONFIG_ZMK_SLEEP": "y",                                        # deep sleep after 15 minutes; any key wakes it
+        "CONFIG_ZMK_SLEEP": "y",                                        # deep sleep, which only a key ends and not the pointer.
+        "CONFIG_ZMK_IDLE_SLEEP_TIMEOUT": "7200000",                     # So not before 2 hours: longer than a film or a meeting
     }, main={
         "CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING": "y",     # the computer sees both batteries
         "CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY": "y",

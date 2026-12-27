@@ -18,6 +18,8 @@ void pointer_start(const description_t *description, bool turned);
 void pointer_stop(void);                    // lets go of the buttons
 bool pointer_task(void);                    // false: its sensor has stopped answering
 void pointer_check(void);                   // now and then: starts a sensor again that has lost its settings
+bool pointer_is_starting(void);             // its sensor isn't ready yet
+bool pointer_is_silent(void);               // and it has already failed to answer
 void pointer_sleep(void);
 uint16_t pointer_rest(void);                // the ms until pointer_task has something to do, if its lines stay as they are
 uint8_t pointer_lines(void);                // a bit for each line that changes when there is something to do

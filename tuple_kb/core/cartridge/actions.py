@@ -4,7 +4,7 @@ The numbers of keys are those of USB's HID usage tables: `KEYBOARD` is their key
 """
 from enum import IntEnum
 
-LAYERS = ("base", "mouse", "fn", "system")                          # every keyboard's keymap starts with these
+LAYERS = ("base", "fn", "system")                                   # every keyboard's keymap starts with these
 BELOW, NOTHING = "___", "xxx"
 
 

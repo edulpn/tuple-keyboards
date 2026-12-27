@@ -33,7 +33,7 @@ static kind_t kind;
 static uint8_t chip[CHIP_SIZE], sensor[256];
 static long long chip_ready = NEVER;
 static int volts[LINES], fails, on_bus, row;
-static bool closed[LINES], pressed[LINES][MAX_ROWS], released[LINES];
+static bool closed[LINES], pressed[LINES][MAX_ROWS], released[LINES], pulled[LINES];
 
 void stop(const char *why) {
     printf("stopped: %s at %lld us\n", why, now / 1000);
@@ -55,23 +55,24 @@ static void change(line_t line, bool high) {
 }
 
 void port_release(line_t line) {
-    output[line] = false;
+    output[line] = pulled[line] = false;
     released[line] = true;
 }
 
 void port_input(line_t line) {
-    output[line] = released[line] = false;
+    output[line] = released[line] = pulled[line] = false;
 }
 
 void port_input_high(line_t line) {
     output[line] = released[line] = false;
+    pulled[line] = true;
     change(line, true);
 }
 
 void port_output(line_t line, bool high) {
     if (cartridge_state() != CARTRIDGE_RUNNING) stop("a line is driven without a description");
     output[line] = true;
-    released[line] = false;
+    released[line] = pulled[line] = false;
     change(line, high);
 }
 
@@ -174,6 +175,11 @@ static void print_lines(void) {
     printf("\n");
 }
 
+static void print_pulls(void) {
+    for (line_t line = 0; line < LINES; line++) printf("%s", pulled[line] ? "+" : "-");
+    printf("\n");
+}
+
 static void print_wants(void) {
     uint16_t from;
     if (other_wants(&from)) printf("%d\n", from);
@@ -200,6 +206,7 @@ static void ask(const char *what) {
     if (!strcmp(what, "state")) serial_receive('?'), serial_receive('\n');
     else if (!strcmp(what, "keys")) print_keys();
     else if (!strcmp(what, "lines")) print_lines();
+    else if (!strcmp(what, "pulls")) print_pulls();
     else if (!strcmp(what, "pointer")) printf("%d %d %d %d %d\n", pointer.x, pointer.y, pointer.h, pointer.v, pointer.buttons);
     else if (!strcmp(what, "bus")) printf("%d\n", on_bus);
     else if (!strcmp(what, "knob") && scanf("%d", &a)) printf("%d\n", knobs_take(a));

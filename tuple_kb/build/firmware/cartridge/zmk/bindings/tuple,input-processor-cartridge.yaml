@@ -1,11 +1,5 @@
-description: Scrolls, or switches the mouse layer on, as the cartridge's description says. Its parameter is the half, 0 for the lhs.
+description: Scrolls instead of moving, as the cartridge's description says. Its parameter is the half, 0 for the lhs.
 
 compatible: "tuple,input-processor-cartridge"
 
 include: ip_one_param.yaml
-
-properties:
-  mouse-layer:
-    type: phandle
-    required: true
-    description: The processor that switches a layer on for some time.

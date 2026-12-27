@@ -2,15 +2,12 @@
 
     python3 -m tuple_kb.cartridge write plugins/modules/knob_ec11/cartridge.toml
 
-It needs nothing but Python, on macOS or Linux. The other end is build/firmware/cartridge/core/serial.c."""
+It needs nothing but Python, and macOS or Linux for what goes over the cable. The other end is build/firmware/cartridge/core/serial.c."""
 import argparse
 import os
 import re
-import select
 import sys
-import termios
 import time
-import tty
 from collections.abc import Iterator
 from glob import glob
 from pathlib import Path
@@ -24,6 +21,13 @@ PAGE = 32                                       # bytes the chip takes at once
 PATIENCE = 1.0                                  # seconds, for an answer
 STARTING = 5.0                                  # and for the cartridge to start: a wireless half that is idle looks every 2 s
 HALVES = ("lhs", "rhs")
+MEANS = {                                       # what isn't clear from the keyboard's own word for it
+    "none": "no cartridge's chip answers: is one in that half, and does it lie flat?",
+    "blank": "the chip has never been written",
+    "newer": "the description uses something that this firmware doesn't know: put a newer one on both halves",
+    "damaged": "the description was only written in part: write it again",
+    "silent": "the description is fine, but the cartridge's sensor doesn't answer: look at its solder joints or its cable",
+}
 
 
 class ChipError(Exception):
@@ -33,6 +37,11 @@ class ChipError(Exception):
 class Port:
     """A serial port whose other end answers every line with one."""
     def __init__(self, path: str):
+        try:
+            import termios
+            import tty
+        except ImportError:
+            raise ChipError("this step needs macOS or Linux") from None
         self.path, self.file, self.rest = path, os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK), b""
         tty.setraw(self.file, termios.TCSANOW)
         termios.tcflush(self.file, termios.TCIOFLUSH)
@@ -42,6 +51,7 @@ class Port:
 
     def ask(self, line: str) -> str:
         os.write(self.file, f"{line}\n".encode())
+        import select
         until = time.monotonic() + PATIENCE
         while b"\n" not in self.rest:
             if not select.select([self.file], [], [], max(until - time.monotonic(), 0))[0]:
@@ -107,9 +117,15 @@ def _running(port: Port, data: bytes) -> str:
     until = time.monotonic() + STARTING
     while wanted not in (status := port.ask("?")):
         if time.monotonic() > until:
-            raise ChipError(f"written, but the keyboard says '{status}'")
+            raise ChipError(f"written, but the keyboard says '{status}'{_meaning(status)}")
         time.sleep(0.1)
     return status
+
+
+def _meaning(status: str) -> str:
+    """What the third word of a keyboard's answer to `?` means, if that needs saying."""
+    says = MEANS.get(" ".join(status.split()[3:4]))
+    return f"\n{says}" if says else ""
 
 
 def _steps(args: argparse.Namespace) -> Iterator[str]:
@@ -124,7 +140,8 @@ def _steps(args: argparse.Namespace) -> Iterator[str]:
     if args.step == "write":
         yield write(port, data)
     else:
-        yield port.ask("?")
+        status = port.ask("?")
+        yield f"{status}{_meaning(status)}"
         pprint(cartridge.decode(read(port)))
 
 

@@ -8,4 +8,4 @@ cpi = 800                                   # counts per inch of the ball's surf
 [pointer]
 scroll-step = 64                            # 2 mm of the ball's surface
 scroll-layers = ["fn"]
-mouse-ms = 1500                             # the mouse buttons stay under the fingers for this long after the ball stops
+typing-ms = 200                             # the hand that types lies close to it

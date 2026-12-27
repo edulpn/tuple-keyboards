@@ -26,7 +26,7 @@ static uint8_t start_step, held, tapped, half_turn;
 static uint32_t due, tapped_at;
 static int32_t rest_x, rest_y, rest_h, rest_v;
 static int16_t axis_middle[MAX_AXES];
-static bool middle_known;
+static bool middle_known, silent;
 
 int16_t pointer_steps(int32_t *rest, int32_t counts, int32_t step) {
     int32_t all = *rest + counts;
@@ -81,7 +81,7 @@ void pointer_start(const description_t *of, bool turned) {
     driver = drivers[of->sensor.kind];
     half_turn = turned ? 2 : 0;
     rest_x = rest_y = rest_h = rest_v = 0;
-    middle_known = false;
+    middle_known = silent = false;
     phase = of->axis_count ? RUNNING : STOPPED;
     after(0);
     if (driver) start_sensor();
@@ -94,8 +94,8 @@ void pointer_stop(void) {
 
 static void go_on_starting(void) {
     int16_t wait = driver->start(&description->sensor, start_step++);
-    if (wait == START_DONE) phase = RUNNING;
-    if (wait == START_FAILED) start_step = 0;
+    if (wait == START_DONE) phase = RUNNING, silent = false;
+    if (wait == START_FAILED) start_step = 0, silent = true;
     after(wait == START_DONE ? 0 : wait == START_FAILED ? RETRY_MS : wait);
 }
 
@@ -107,7 +107,7 @@ static bool look_at_sensor(void) {
     motion.x = possible(motion.x);
     motion.y = possible(motion.y);
     turn(&motion.x, &motion.y, sensor->turn + half_turn);
-    if (motion.scrolls) scroll(-motion.x, motion.y, description->scroll_step);      // what is under the fingers goes along with them
+    if (motion.scrolls) scroll(motion.x, -motion.y, description->scroll_step);
     else move(motion.x, motion.y, sensor->speed);
     held = motion.held;
     if (motion.tapped) {
@@ -157,6 +157,14 @@ bool pointer_task(void) {
 
 void pointer_check(void) {
     if (phase == RUNNING && driver && !driver->works()) start_again();
+}
+
+bool pointer_is_starting(void) {
+    return phase == STARTING;
+}
+
+bool pointer_is_silent(void) {
+    return silent;
 }
 
 void pointer_sleep(void) {

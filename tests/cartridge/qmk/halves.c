@@ -1,10 +1,11 @@
 // Two halves under QMK, from what the other one last sent to what the computer gets. One command per line on stdin:
-//   look DX DY         the rhs's pointer moves and tells the link       send   the half with USB reports: X Y H V MOUSE-MS
+//   look DX DY         the rhs's pointer moves and tells the link       send   the half with USB reports: X Y H V
 //   restart            the rhs counts from 0 again                      fn 0|1
 //   plug HEX           the rhs's cartridge, and `unplug`
 //   press ROW COLUMN   prints the keycode of that key on the first layer, and `release` what QMK then asks for
 //   turn KNOB 0|1      the same for a knob, turned left or right
 //   type KEYCODE       a key goes down       wait MS       hold BUTTONS   the rhs's pointer has them down, and `buttons`
+//   button BUTTONS     keys have them down       link 0|1
 #include <stdio.h>
 #include <string.h>
 #include "core/description.h"
@@ -14,14 +15,13 @@
 
 report_mouse_t pointing_device_driver_get_report(report_mouse_t report);
 report_mouse_t pointing_device_task_combined_kb(report_mouse_t lhs, report_mouse_t rhs);
-bool auto_mouse_activation(report_mouse_t report);
 bool process_record_kb(uint16_t keycode, keyrecord_t *record);
 uint16_t keycode_at_keymap_location(uint8_t layer, uint8_t row, uint8_t column);
 uint16_t keycode_at_encodermap_location(uint8_t layer, uint8_t knob, bool clockwise);
 
 static description_t description;
-static bool plugged, fn, pressed;
-static uint16_t timeout;
+static bool plugged, fn, pressed, linked = true;
+static report_mouse_t keys;
 static uint32_t clock_ms;
 
 const description_t *half_description(bool rhs) {
@@ -29,7 +29,7 @@ const description_t *half_description(bool rhs) {
 }
 
 bool layer_state_is(uint8_t layer) {
-    return fn && layer == 2;
+    return fn && layer == LAYER_FN;
 }
 
 bool matrix_is_on(uint8_t row, uint8_t column) {
@@ -44,15 +44,17 @@ uint16_t keycode_at_encodermap_location_raw(uint8_t layer, uint8_t knob, bool cl
     return layer < LAYERS && knob < 2 * MAX_KNOBS ? CARTRIDGE : KC_NO;
 }
 
-void set_auto_mouse_timeout(uint16_t ms) {
-    timeout = ms;
+bool is_keyboard_left(void) {
+    return true;
 }
 
-void set_auto_mouse_enable(bool enable) {
-    if (!enable) exit(1);
+bool is_transport_connected(void) {
+    return linked;
 }
 
-void pointing_device_init_user(void) {}
+report_mouse_t mousekey_get_report(void) {
+    return keys;
+}
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     return keycode && record;
@@ -87,7 +89,7 @@ static void plug(const char *hex) {
 
 static void send(report_mouse_t on_the_link) {
     report_mouse_t none = {0}, report = pointing_device_task_combined_kb(none, on_the_link);
-    printf("%d %d %d %d %d\n", report.x, report.y, report.h, report.v, auto_mouse_activation(report) ? timeout : 0);
+    printf("%d %d %d %d\n", report.x, report.y, report.h, report.v);
 }
 
 int main(void) {
@@ -112,6 +114,8 @@ int main(void) {
             process_record_kb(a, &key);
         } else if (!strcmp(what, "wait") && scanf("%d", &a)) clock_ms += a;
         else if (!strcmp(what, "hold") && scanf("%d", &a)) pointer.buttons = a, on_the_link = pointing_device_driver_get_report((report_mouse_t){0});
+        else if (!strcmp(what, "button") && scanf("%d", &a)) keys.buttons = a;
+        else if (!strcmp(what, "link") && scanf("%d", &a)) linked = a;
         else if (!strcmp(what, "buttons")) printf("%d\n", pointing_device_task_combined_kb((report_mouse_t){0}, on_the_link).buttons);
         else if (!strcmp(what, "turn") && scanf("%d %d", &a, &b) == 2) printf("%d\n", keycode_at_encodermap_location(0, a, b));
         else return 2;

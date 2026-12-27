@@ -18,7 +18,7 @@
 // Everything a cartridge can have pressed or turned has a slot. Two for every knob: turned left, turned right.
 enum { SLOT_BUTTON = MAX_COLUMNS * MAX_ROWS, SLOT_KNOBS, SLOTS = SLOT_KNOBS + 2 * MAX_KNOBS };
 
-enum { LAYER_BASE, LAYER_MOUSE, LAYER_FN, LAYER_SYSTEM, LAYERS };
+enum { LAYER_BASE, LAYER_FN, LAYER_SYSTEM, LAYERS };
 
 typedef enum { EFFECT_BELOW, EFFECT_NOTHING, EFFECT_KEY, EFFECT_CONSUMER, EFFECT_MOUSE, EFFECT_LAYER, EFFECTS } effect_kind_t;
 
@@ -32,6 +32,7 @@ typedef struct {
 typedef struct {
     line_t a, b;
     uint8_t steps;                          // of its signals, per detent
+    bool pull_ups;                          // its board has some
 } knob_t;
 
 typedef enum { MOVES_X, MOVES_Y, SCROLLS_X, SCROLLS_Y, MOVES } moves_t;
@@ -67,7 +68,6 @@ typedef struct {
     int16_t scroll_step;                    // counts of the sensor; less than 0: it scrolls the other way round
     uint8_t scroll_layers;                  // a bit for each layer in which moving scrolls
     uint16_t typing_ms;                     // how long after a key it is left alone, as the hand may only have brushed it
-    uint16_t mouse_ms;                      // how long the mouse layer stays on after a movement; 0: it never comes on
     const uint8_t *layers[LAYERS];
     uint8_t layer_effects[LAYERS];
 } description_t;

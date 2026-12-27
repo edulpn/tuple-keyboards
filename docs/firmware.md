@@ -11,7 +11,7 @@ The wired builds run [QMK](https://qmk.fm), the wireless ones [ZMK](https://zmk.
 | `wired…` | a keyboard for QMK's `keyboards` folder | QMK 0.35.2 |
 | `wireless…` | a ZMK module that is also a `zmk-config` folder, with a file for each half | ZMK's main at a fixed commit, as its last release is older than the way it now names the nice!nano |
 
-[CI](../.github/workflows/checks.yml) compiles all of them on every pull request and keeps the files to put on a controller: `firmware-wired` and `firmware-wireless`, under the run's artifacts.
+[CI](../.github/workflows/checks.yml) compiles all of them on every pull request and keeps the files to put on a controller: `firmware-wired` and `firmware-wireless`, under the run's artifacts. GitHub only gives them to those who are logged in, and deletes them after a while.
 
 To compile one yourself:
 
@@ -20,11 +20,11 @@ To compile one yourself:
   `qmk compile -kb tuple58/wired -km default`
 
   (or `tuple58/` and the name of another build, with `_` for `-`).
-- **ZMK:** the least work is to put what is in the `firmware` folder, the hidden `.github` too, into a repository of its own on GitHub. It brings [ZMK's workflow](https://zmk.dev/docs/user-setup), which builds both halves and `settings_reset`, or to follow the `zmk` job in [our own CI](../.github/workflows/checks.yml), which runs `west build` once per half.
+- **ZMK:** the least work is to put what is in the `firmware` folder, the hidden `.github` too, into a repository of its own on GitHub. It brings [ZMK's workflow](https://zmk.dev/docs/user-setup), which builds both halves and `settings_reset`. Its files may have other names than those below: look for `lhs` and `rhs` in them. Or follow the `zmk` job in [our own CI](../.github/workflows/checks.yml), which runs `west build` once per half.
 
 ## The keymap
 
-A keyboard's keymap is one file with the same names for both firmwares, such as [Tuple58's](../keyboards/tuple58/keymap.py). A key that a build has no use for, such as RGB on a wireless one, does nothing there. `mouse` is there for cartridges that move the pointer. The names are in [`keycodes.py`](../tuple_kb/build/firmware/keycodes.py).
+A keyboard's keymap is one file with the same names for both firmwares, such as [Tuple58's](../keyboards/tuple58/keymap.py). A key that a build has no use for, such as RGB on a wireless one, does nothing there. Every keyboard has the layers `base`, `fn` and `system`, which a cartridge can count on, and may have more. The names are in [`keycodes.py`](../tuple_kb/build/firmware/keycodes.py).
 
 To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Studio](https://zmk.dev/docs/features/studio) over USB on a wireless build, after pressing `Unlock`.
 
@@ -40,16 +40,14 @@ A module that carries a memory chip with its [description](module-description.md
 - **One half** does all the typing, the one with the USB cable or, without wires, the lhs. So the other one sends it the description: over the link in QMK, over Bluetooth in ZMK. That takes well under a second. Keys pressed before that do nothing.
 - **Writing a description** goes over a USB serial port of the half that the cartridge is in: [how](module-description.md#writing-it-to-the-chip). A wireless rhs has that port too, and nothing else on USB: it still types over Bluetooth. Without a cable USB stays off, so it costs no battery and the half goes to sleep as before.
 
-**On a battery,** a look takes about half a millisecond of the controller being awake. At 5 mA that is 5 µA on average in use and about 1 µA when idle, which is estimated and not measured. A knob that rests with a contact closed draws about 0.25 mA through the controller's pull-up until the half sleeps.
-
-**Today's modules** have a description but no chip on their boards, so they don't work with this firmware yet.
+**On a battery,** a look takes about half a millisecond of the controller being awake. At 5 mA that is 5 µA on average in use and about 1 µA when idle, which is estimated and not measured. A knob rests with both contacts closed at every second click. Through its own 100 kΩ pull-ups that takes 66 µA until the half sleeps; the controller's would take about 0.5 mA.
 
 ## Putting it on
 
 1. Get a drive to appear:
    - **the first time, wired:** hold the controller's `BOOT` button while you connect it by USB. Pressing reset twice only works once QMK is on it ([QMK](https://docs.qmk.fm/platformdev_rp2040#double-tap)).
    - **the first time, wireless:** connect it by USB, then join its `RST` and `GND` pins twice, quickly, with a wire ([nice!nano](https://nicekeyboards.com/docs/nice-nano/getting-started)).
-   - **later,** on a finished half: press its reset button twice, through the hole in the bottom, or its corner key on the `system` layer. On a wired keyboard that key always restarts the half that has the USB cable, so use the button for the other one.
+   - **later,** on a finished half: press its reset button twice, through the hole in the bottom, or hold both `fn` and `system` and press its lower outer corner key. On a wired keyboard that key always restarts the half that has the USB cable, so use the button for the other one.
 2. Copy your build's file onto it. **Wired:** the same file on both halves, such as `tuple58_wired_default.uf2`. **Wireless:** one for each half, such as `tuple58_wireless_lhs.uf2` on the left one and `tuple58_wireless_rhs.uf2` on the right one.
 
 Never connect both halves of a wired keyboard to USB while the link cable is in ([why](power-and-link.md#link-between-the-halves)).
@@ -61,12 +59,14 @@ Never connect both halves of a wired keyboard to USB while the link cable is in 
 - **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one.
 - **On the rhs a cartridge's board is turned** by half a turn, so the firmware turns its keys and its pointer back. A knob needs no such change, as clockwise stays clockwise.
 - **A knob's step counts after 50 ms,** once the cartridge's chip has answered again. The contacts of a knob that is lifted out open one after the other, which looks like a turn.
-- **Typing isn't pointing:** within 0.2 s of a key that writes something the trackpad moves and clicks nothing, as the hand may only have brushed it. A ball has to turn a third of a millimetre before it switches the mouse layer on.
+- **Typing isn't pointing:** within 0.2 s of a key that writes something the trackpad and the ball move and click nothing, as the hand may only have brushed them.
+- **Mouse buttons** are ordinary keys of the [keymap](#the-keymap), always in the same place. While one is held nothing scrolls, so `fn` and a button can drag. If the link or Bluetooth breaks off meanwhile, the button is let go.
 - **Trackpad gestures:** tap for a click, two fingers for a right click or to scroll, and hold still for a moment to drag. A step of scrolling takes 2 mm.
+- **Scrolling goes the way of a mouse wheel,** on the trackpad and with the ball: towards you is down the page. Computers can turn that round, and on a Mac it is so from the start: *Natural scrolling*, in the settings for the mouse, makes the page follow the fingers.
 - **Nothing gets lost on the wired link:** it only carries the latest movement, so a half sends how far its pointer has gone in all, and the half on USB takes the difference.
 - **An I2C bus that hangs** doesn't hold up the keys. Both halves have the controller's pull-ups on, so that the bus rests without a cartridge, and give up after a few milliseconds.
 - **NFC pins** of the nRF52840 are set to ordinary use: two rows are on them.
-- **Deep sleep:** a wireless half sleeps after 15 minutes, and any of its own keys wakes it. The other half's don't, and neither does touching the trackpad or the ball. The left one talks to the computer, so after a long break press a key on each.
+- **Deep sleep:** a wireless half sleeps after 2 hours without a key, and any of its own keys wakes it, a cartridge's included. It lets go of all the cartridge's other lines first, as its 3.3 V goes off. The other half's don't, and neither does touching the trackpad or the ball. The left one talks to the computer, so after a long break press a key on each.
 
 ## How it is made
 
@@ -85,6 +85,7 @@ Each other [plugin](plugins.md) says what it adds to each firmware: a few settin
 Nothing has run on a real board. To check on the first one:
 
 - the direction of the knob, of both axes of the trackpad and of the trackball, and of scrolling;
-- whether 2 mm per step is a good speed for scrolling, and 1.5 s long enough for the trackball's mouse buttons;
+- whether 2 mm per step is a good speed for scrolling, and 0.2 s the right pause for the pointer after a key;
 - whether the sensors start every time, also when a cartridge goes in slowly or crooked: they have only met [simulated ones](../tests/cartridge);
+- whether a wireless half wakes up properly after 5, 20 and 60 seconds of deep sleep, with each cartridge: its supply falls slowly, and a chip that only half lost its power may not start again;
 - how much the trackpad draws on a wireless half ([risk 3](roadmap.md#risks-to-settle-first)), and what looking for a cartridge costs there.

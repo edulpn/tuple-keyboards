@@ -16,13 +16,18 @@ static uint8_t contacts(const knob_t *lines) {
     return port_read(lines->a) | port_read(lines->b) << 1;
 }
 
+static void set_up(line_t line, bool pull_ups) {
+    if (pull_ups) port_input(line);
+    else port_input_high(line);
+}
+
 void knobs_start(const description_t *description) {
     count = description->knob_count;
     for (uint8_t i = 0; i < count; i++) {
-        port_input_high(description->knobs[i].a);
-        port_input_high(description->knobs[i].b);
+        set_up(description->knobs[i].a, description->knobs[i].pull_ups);
+        set_up(description->knobs[i].b, description->knobs[i].pull_ups);
         knobs[i] = (turning_t){.lines = description->knobs[i]};
-        port_wait_us(20);                   // for the pull-ups
+        port_wait_us(50);                   // for the pull-ups
         knobs[i].contacts = contacts(&knobs[i].lines);
     }
 }

@@ -72,7 +72,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired", "keymap.c", "MS_BTN3", "MS_BTN2", KEYMAP),
     ("wired", "keymap.c", r"CARTRIDGE(\s+\),)", r"_______\1", KEYMAP),
     ("wired", "keymap.c", r"\(CARTRIDGE, CARTRIDGE\)", "(CARTRIDGE, _______)", KEYMAP),
-    ("wired", "keymap.c", "L_MOUSE, L_FN,", "L_FN, L_MOUSE,", KEYMAP),
+    ("wired", "keymap.c", "L_FN, L_SYSTEM,", "L_SYSTEM, L_FN,", KEYMAP),
     ("wired-rgb", "keyboard.json", '"max_brightness": 20', '"max_brightness": 255', LEDS),
     ("wired-rgb", "keyboard.json", r'"max_brightness": 20,', "", LEDS),
     ("wired-rgb", "keyboard.json", '"pin": "GP8"', '"pin": "GP7"', LEDS),
@@ -104,7 +104,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless", "_rhs.overlay", "    turned;\n", "", HAND),
     ("wireless", ".keymap", "&kp Q", "&kp W", KEYMAP),
     ("wireless", ".keymap", r"<&cart_turn>, <&cart_turn>;", "<&cart_turn>;", KEYMAP),
-    ("wireless", ".keymap", "#define L_FN 2\n#define L_SYSTEM 3", "#define L_FN 3\n#define L_SYSTEM 2", KEYMAP),
+    ("wireless", ".keymap", "#define L_FN 1\n#define L_SYSTEM 2", "#define L_FN 2\n#define L_SYSTEM 1", KEYMAP),
     ("wireless", "tuple58.dtsi", "nfct-pins-as-gpios;", "", NFC),
     ("wireless", "tuple58.dtsi", "wakeup-source;", "", WAKES),
     ("wireless", "config/tuple58.conf", "CONFIG_ZMK_SLEEP=y\n", "", SLEEPS),
@@ -119,11 +119,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired", "wired/rules.mk", "VIRTSER_ENABLE = yes\n", "", SETTINGS),
     ("wired", "config.h", "#define SPLIT_TRANSACTION_IDS_KB CARTRIDGE_DESCRIPTION\n", "", SETTINGS),
     ("wired", "config.h", "#define MOUSE_EXTENDED_REPORT\n", "", SETTINGS),
-    ("wired", "config.h", "#define POINTING_DEVICE_AUTO_MOUSE_ENABLE\n", "", SETTINGS),
-    ("wired", "config.h", "DEFAULT_LAYER 1", "DEFAULT_LAYER 2", SETTINGS),
-    ("wired", "config.h", "AUTO_MOUSE_DELAY 200", "AUTO_MOUSE_DELAY 0", SETTINGS),
     ("wired", "qmk/half.c", r"cartridge_init\(!is_keyboard_left\(\)\)", "cartridge_init(false)", SETTINGS),
-    ("wired", "qmk/pointing.c", r"set_auto_mouse_enable\(true\)", "set_auto_mouse_enable(false)", SETTINGS),
     ("wired-rgb", "/wired_rgb.c", r"void keyboard_post_init_kb.*?\n\}\n", "", SETTINGS),
     ("wired-rgb", "keyboard.json", r'("ws2812": \{.*?"driver": )"vendor"', r'\1"bitbang"', SETTINGS),
     ("wireless", "tuple58.dtsi", "zmk,physical-layout = &layout;", "", SETTINGS),
@@ -138,8 +134,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless", "tuple58.dtsi", "tuple,cartridge-serial = &cartridge_serial;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "&zephyr_udc0 {", "&no_usb {", SETTINGS),
     ("wireless", "Kconfig", "    select USB_DEVICE_STACK\n", "", SETTINGS),
-    ("wireless", "_lhs.overlay", "<24 36 47", "<36 47", SETTINGS),
-    ("wireless", "_lhs.overlay", "    require-prior-idle-ms = <200>;\n", "", SETTINGS),
+    ("wireless", "config/tuple58.conf", "SLEEP_TIMEOUT=7200000", "SLEEP_TIMEOUT=900000", SETTINGS),
     ("wireless", ".keymap", "uses = <&kp &mkp &mo>", "uses = <&kp &mo &mkp>", SETTINGS),
     ("wireless", "zmk/half.c", r"cartridge_init\(ON_RHS\)", "cartridge_init(false)", SETTINGS),
     ("wireless", "Kconfig.defconfig", r"config ZMK_SPLIT\n    default y", "config ZMK_SPLIT\n    default n", SETTINGS),
@@ -174,9 +169,10 @@ def test_the_names_are_the_right_keys(name):
 
 WRONG = [                                       # the build, the module, what its description would say instead, and what is said about it
     ("wired", "knob-ec11", {"button": False}, "no push button"),
-    ("wired", "knob-ec11", {"knobs": (Knob(("GPIO2", "GPIO1"), 15, 30),)}, "A, B and changes per click are"),
-    ("wired", "knob-ec11", {"knobs": (Knob(("GPIO1", "GPIO2"), 24, 24),)}, "A, B and changes per click are"),
-    ("wired", "knob-ec11", {"knobs": (Knob(("GPIO1", "CS"), 15, 30),)}, "it uses module-cs, which its board doesn't"),
+    ("wired", "knob-ec11", {"knobs": (Knob(("GPIO2", "GPIO1"), 15, 30, True),)}, "A, B and changes per click are"),
+    ("wired", "knob-ec11", {"knobs": (Knob(("GPIO1", "GPIO2"), 24, 24, True),)}, "A, B and changes per click are"),
+    ("wired", "knob-ec11", {"knobs": (Knob(("GPIO1", "CS"), 15, 30, True),)}, "it uses module-cs, which its board doesn't"),
+    ("wired", "knob-ec11", {"knobs": (Knob(("GPIO1", "GPIO2"), 15, 30, True),)}, "its pull-ups are not those on its board"),
     ("wired", "trackpad-tps43", {"sensor": Sensor("pmw3610")}, "its sensor is pmw3610, the board has iqs5xx"),
     ("wireless-trackball", "trackball-34", {"sensor": None}, "its sensor is not there, the board has pmw3610"),
     ("wireless-trackball", "trackball-34", {"button": True}, "a push button"),
@@ -211,7 +207,7 @@ def test_the_firmware_is_the_same_for_every_module(build):
 def test_the_layers_that_cartridges_count_on_come_first():
     d = design("wireless")
     swapped = replace(d, keyboard=replace(d.keyboard, layers=d.keyboard.layers[::-1]))
-    with pytest.raises(ValueError, match="its first layers have to be base, mouse, fn, system"):
+    with pytest.raises(ValueError, match="its first layers have to be base, fn, system"):
         common.layers(swapped)
 
 

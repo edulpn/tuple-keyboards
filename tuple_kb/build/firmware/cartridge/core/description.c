@@ -55,9 +55,9 @@ static description_error_t parse_keys(const uint8_t *data, uint8_t length, descr
 }
 
 static description_error_t parse_knob(const uint8_t *data, uint8_t length, description_t *into, uint8_t *used) {
-    if (length < 3 || into->knob_count == MAX_KNOBS || !data[2] || data[2] > 100) return DESCRIPTION_WRONG;
+    if (length < 4 || into->knob_count == MAX_KNOBS || !data[2] || data[2] > 100) return DESCRIPTION_WRONG;
     if (!claim(used, data[0]) || !claim(used, data[1])) return DESCRIPTION_WRONG;
-    into->knobs[into->knob_count++] = (knob_t){.a = data[0], .b = data[1], .steps = data[2]};
+    into->knobs[into->knob_count++] = (knob_t){.a = data[0], .b = data[1], .steps = data[2], .pull_ups = data[3]};
     return DESCRIPTION_GOOD;
 }
 
@@ -85,11 +85,10 @@ static description_error_t parse_sensor(const uint8_t *data, uint8_t length, des
 }
 
 static description_error_t parse_pointer(const uint8_t *data, uint8_t length, description_t *into) {
-    if (length < 7 || !number(data)) return DESCRIPTION_WRONG;
+    if (length < 5 || !number(data)) return DESCRIPTION_WRONG;
     into->scroll_step = number(data);
     into->scroll_layers = data[2];
-    into->mouse_ms = number(data + 3);
-    into->typing_ms = number(data + 5);
+    into->typing_ms = number(data + 3);
     return DESCRIPTION_GOOD;
 }
 

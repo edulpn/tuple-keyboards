@@ -3,7 +3,6 @@ import json
 from collections.abc import Mapping
 
 from tuple_kb.build.firmware import common, keycodes
-from tuple_kb.core import cartridge
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Signal
 
@@ -44,8 +43,6 @@ def _defines(design: Design) -> dict[str, str]:
         "SPLIT_TRANSACTION_IDS_KB": "CARTRIDGE_DESCRIPTION",
         "NUM_ENCODERS_LEFT": str(common.KNOBS), "NUM_ENCODERS_RIGHT": str(common.KNOBS),
         "SPLIT_POINTING_ENABLE": "", "POINTING_DEVICE_COMBINED": "", "MOUSE_EXTENDED_REPORT": "",
-        "POINTING_DEVICE_AUTO_MOUSE_ENABLE": "", "AUTO_MOUSE_DEFAULT_LAYER": str(cartridge.LAYERS.index("mouse")),
-        "AUTO_MOUSE_DELAY": str(common.TYPING_MS),
     }
 
 

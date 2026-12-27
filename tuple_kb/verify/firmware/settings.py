@@ -1,12 +1,11 @@
 """What has to be switched on for the parts to work, written down apart from what writes the files.
 
 A build compiles without any of these, and then does nothing, or the wrong thing. Each is a pattern to look for in the file whose
-name ends as given. `$mouse` is that layer's number, and `$leaves` are the keys that do something in it or are held with others."""
+name ends as given."""
 import re
 from collections.abc import Iterator, Mapping
 from typing import NamedTuple
 
-from tuple_kb.build.firmware import common
 from tuple_kb.core.plugin import Kind
 from tuple_kb.core.resolver import Design
 
@@ -30,9 +29,6 @@ ALWAYS = {
         Setting("a serial port to write a cartridge's chip", "rules.mk", "VIRTSER_ENABLE = yes"),
         Setting("the way to the other half's description", "config.h", r"#define SPLIT_TRANSACTION_IDS_KB CARTRIDGE_DESCRIPTION\n"),
         Setting("16 bits for how far a pointer has gone", "config.h", r"#define MOUSE_EXTENDED_REPORT\n"),
-        Setting("the mouse layer once it moves", "config.h", r"#define POINTING_DEVICE_AUTO_MOUSE_ENABLE\n"),
-        Setting("that layer's number", "config.h", r"#define AUTO_MOUSE_DEFAULT_LAYER $mouse\n"),
-        Setting("no mouse layer between letters", "config.h", r"#define AUTO_MOUSE_DELAY [1-9]\d\d\n"),
     ),
     "zmk": (
         Setting("the matrix", ".dtsi", r"chosen \{[^}]*zmk,kscan = &half;"),
@@ -56,16 +52,13 @@ ALWAYS = {
                 r'tuple,cartridge-serial = &(\w+);(?:.*\n)*&zephyr_udc0 \{\s+\1: \1 \{\s+compatible = "zephyr,cdc-acm-uart";'),
         Setting("that port on USB, also in the half that has none from ZMK", "Kconfig",
                 r"config TUPLE_CARTRIDGE_USB\n(?: .*\n)*?    default y\n(?: .*\n)*?    select USB_DEVICE_STACK\n    select USB_CDC_ACM\n"),
-        Setting("no mouse layer between letters", "_lhs.overlay", r"&zip_temp_layer \{\s+require-prior-idle-ms = <[1-9]\d+>;"),
-        Setting("the keys that leave the mouse layer on", "_lhs.overlay", r"excluded-positions = <$leaves>;"),
+        Setting("an hour or more before a sleep that a pointer doesn't end", ".conf", r"CONFIG_ZMK_IDLE_SLEEP_TIMEOUT=([4-9]|\d\d)\d{6}\n"),
     ),
 }
 # What the code for cartridges has to do itself. The files are the same for every keyboard, but nothing else would notice
 CODE = {
     "qmk": (
         Setting("the side, for a cartridge that is turned", "qmk/half.c", r"cartridge_init\(!is_keyboard_left\(\)\);"),
-        Setting("the mouse layer, switched on", "qmk/pointing.c",
-                r"void pointing_device_init_kb\(void\) \{\s+set_auto_mouse_enable\(true\);"),
     ),
     "zmk": (
         Setting("the side, for a cartridge that is turned", "zmk/half.c", r"cartridge_init\(ON_RHS\);"),
@@ -76,16 +69,11 @@ LEDS = (
     Setting("the cap on a stored brightness", ".c", r"void keyboard_post_init_kb\(void\) \{\s+if \(rgb_matrix_config\.hsv\.v > (\w+)\) \{"
             r"\s+rgb_matrix_config\.hsv\.v = \1;"),
 )
+
+
 def missing(design: Design, files: Mapping[str, str]) -> Iterator[str]:
-    layers = {layer.name: (i, common.names(design, layer)) for i, layer in enumerate(common.layers(design))}
-    (_, base), (mouse, buttons) = layers["base"], layers["mouse"]
-    leaves = [str(i) for i, held in enumerate(base) if buttons[i] != "___" or re.match(r"@|[LR](Shift|Ctrl|Alt|Gui)$", held)]
-    known = {"$mouse": str(mouse), "$leaves": " ".join(leaves)}
     for setting in _needed(design):
-        wanted = setting.text
-        for word, value in known.items():
-            wanted = wanted.replace(word, value)
-        if not any(re.search(wanted, text) for name, text in files.items() if name.endswith(setting.file)):
+        if not any(re.search(setting.text, text) for name, text in files.items() if name.endswith(setting.file)):
             yield setting.what
 
 

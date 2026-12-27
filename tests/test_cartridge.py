@@ -6,6 +6,7 @@ import random
 import re
 import select
 import subprocess
+import sys
 import threading
 import tty
 from contextlib import contextmanager
@@ -93,8 +94,8 @@ PAD = encode(parse(NUMBER_PAD))
     ("4 5 6", "4 5", "layers.base.keys: 11 keys, and the cartridge has 12"),
     ("7 8 9", "7 8 Nine", "layers.base: a cartridge can't have a key called 'Nine'"),
     ("LCtrl+C", "LCtrl+RShift+C", "layers.base: 'LCtrl+RShift+C' mixes the left and the right modifiers, which QMK can't"),
-    ("@fn", "@numbers", "layers.base: there is no layer 'numbers': base, mouse, fn, system"),
-    ("[layers.fn]", "[layers.lower]", "layers.lower: there is no such layer: base, mouse, fn, system"),
+    ("@fn", "@numbers", "layers.base: there is no layer 'numbers': base, fn, system"),
+    ("[layers.fn]", "[layers.lower]", "layers.lower: there is no such layer: base, fn, system"),
     ("button = true", "button = false", "layers.base.button: the cartridge has none, or 'button = true' is missing"),
     ("button = true", "buton = true", "'buton' is not one of axes, button, keys, knobs, layers, lights, name, pointer, sensor"),
     ('[["Left", "Right"]]', '[["Left"]]', "layers.base.knobs: turned left and turned right, for each of the 1 knobs"),
@@ -264,12 +265,13 @@ def test_a_bus_without_a_cartridge_costs_little(bench):
 def test_every_key_has_its_action_on_either_half(bench):
     slots = [*range(12), 30, 31, 32]
     said = told(bench, *plug("keys", PAD), *(f"effect 0 {slot}" for slot in slots),
-                "effect 1 0", "effect 2 3", "effect 2 30", "effect 0 12", "effect 0 33")
+                "effect 1 0", "effect 1 3", "effect 1 30", "effect 2 0", "effect 0 12", "effect 0 33")
     wanted = [actions.number(one) for one in "7 8 9 Bksp 4 5 6 LCtrl+C 1 2 3 @fn".split()]
     straight, turned = zip(*(tuple(tuple(numbers(part)) for part in one.split(", turned")) for one in said), strict=True)
     assert list(straight[:12]) == wanted and list(turned[:12]) == wanted[::-1], "a turned cartridge has its first key last"
     assert straight[12:15] == turned[12:15] == tuple(map(actions.number, ("Mouse1", "Left", "Right")))
-    assert set(straight[15:]) == {(0, 0)}, "and what no layer mentions is left to the keymap"
+    assert straight[15] == actions.number("F7")
+    assert set(straight[16:]) == {(0, 0)}, "and what no layer mentions is left to the keymap"
 
 
 def test_knobs_count_detents_both_ways_and_ignore_bounces(bench):
@@ -305,6 +307,13 @@ def test_an_open_contact_is_all_that_a_sleeping_knob_costs(bench):
     """A pull-up into a knob's closed contact would empty the battery. The columns stay: they wake the half."""
     awake, asleep = told(bench, *plug("keys", PAD), "lines", "sleep", "lines")
     assert (awake, asleep) == ("iiiiii", "iii--i")
+
+
+def test_a_knob_with_its_own_pull_ups_gets_no_others(bench):
+    """Its contacts rest closed at every other click. The controller's pull-ups would take 0.5 mA from a battery, its own 66 µA."""
+    knob = parse('name = "Knob"\n[[knobs]]\nlines = ["GPIO1", "GPIO2"]\npulses = 15\ndetents = 30\npull-ups = true')
+    own, others = told(bench, *plug("keys", encode(knob)), "pulls", *OUT, *plug("keys", PAD), "pulls")
+    assert (own, others) == ("------", "++++++")
 
 
 def test_a_sleeping_half_holds_no_line_of_a_sensor_high(bench):
@@ -415,7 +424,7 @@ def test_the_trackpad_moves_taps_and_scrolls(bench):
                 "run 100", "pointer", "pad 0 1 0 0 0", "run 20", "pointer", "run 100", "pointer",
                 "pad 0 2 2 0 100", "run 20", "pad 0 2 2 -180 80", "run 20", "pointer")
     assert [numbers(one) for one in said] == [
-        [12, -7, 0, 0, 0], [12, -7, 0, 0, 1], [12, -7, 0, 0, 0], [12, -7, 0, 0, 2], [12, -7, 0, 0, 0], [12, -7, 2, 2, 0]]
+        [12, -7, 0, 0, 0], [12, -7, 0, 0, 1], [12, -7, 0, 0, 0], [12, -7, 0, 0, 2], [12, -7, 0, 0, 0], [12, -7, -2, -2, 0]]
 
 
 def test_a_trackpad_that_lost_its_power_is_set_up_again(bench):
@@ -499,42 +508,47 @@ def test_nothing_gets_lost_between_the_halves(halves):
     reports = halves(*commands, "send")
     assert abs(moved[0]) > 2 ** 16 and abs(moved[1]) > 2 ** 16
     assert [sum(report[i] for report in reports) for i in (0, 1)] == moved
-    assert all(report[2:] == [0, 0, 0] for report in reports)
+    assert all(report[2:] == [0, 0] for report in reports)
 
 
 @pytest.mark.parametrize("meanwhile", [("look 0 0", "send"), ()], ids=["still", "moving"])
 def test_a_half_that_restarts_doesnt_throw_the_pointer(halves, meanwhile):
     """Also when the ball moves at once, so that the other half never sees it at 0, 0."""
     reports = halves(*["look 2000 900", "send"] * 2, "restart", *meanwhile, "look 7 7", "send", "look 1 2", "send")
-    assert reports[-1][:2] == [1, 2] and {tuple(report) for report in reports[2:-1]} == {(0,) * 5}
+    assert reports[-1][:2] == [1, 2] and {tuple(report) for report in reports[2:-1]} == {(0,) * 4}
 
 
 def test_a_long_silence_doesnt_scroll_the_wrong_way(halves):
     """The link can fail while the ball rolls on. What piles up is dropped, and not sent as a jump."""
     reports = halves(f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1", *["look 0 2000"] * 5, "send", f"look 0 {STEP}", "send")
-    assert reports[1:] == [[0] * 5, [0, 0, 0, -1, 0]]
+    assert reports[1:] == [[0] * 4, [0, 0, 0, -1]]
 
 
 def test_the_ball_scrolls_while_fn_is_held(halves):
-    """Towards you is down, and what is less than a step waits for the rest of it. Otherwise it switches the mouse layer on."""
+    """Towards you is down, and what is less than a step waits for the rest of it."""
     steps = [f"look {STEP // 4} {STEP // 4}", "send"] * 9
     reports = halves(f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1", *steps, "fn 0", "look 12 0", "send")
     assert [sum(report[i] for report in reports[:-1]) for i in range(4)] == [0, 0, 2, -2]
-    assert reports[-1] == [12, 0, 0, 0, 1500] and not any(report[4] for report in reports[:-1])
+    assert reports[-1] == [12, 0, 0, 0]
 
 
-def test_a_nudge_doesnt_switch_the_mouse_layer_on(halves):
-    """Ten counts without a break do, however slowly they come."""
-    nudges, slowly = (["look 1 0", f"wait {ms}", "send"] * 12 for ms in (300, 50))
-    ready = (f"plug {TRACKBALL.hex()}", "look 1 1", "send", "wait 300")
-    assert not any(report[4] for report in halves(*ready, *nudges))
-    assert [report[4] for report in halves(*ready, *slowly)][1:] == [0] * 9 + [1500] * 3
+@pytest.mark.parametrize("press, let_go", [("button 1", "button 0"), ("hold 1", "hold 0")], ids=["a key", "a cartridge"])
+def test_the_ball_drags_while_a_button_is_held(halves, press, let_go):
+    """The middle button, for one, is on the same layer that scrolls."""
+    move = (f"look {STEP} 0", "send")
+    ready = (f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1")
+    assert halves(*ready, *move, press, *move, let_go, *move)[1:] == [[0, 0, 1, 0], [STEP, 0, 0, 0], [0, 0, 1, 0]]
 
 
-@pytest.mark.parametrize("key, module, moves", [(0x04, TRACKPAD, 0), (0xE0, TRACKPAD, 5), (0xD1, TRACKPAD, 5), (0x04, TRACKBALL, 5)],
-                         ids=["a letter", "Ctrl", "a mouse button", "a ball"])
-def test_the_trackpad_is_left_alone_while_somebody_types(halves, key, module, moves):
-    """A hand on the keys brushes it, and doesn't touch a ball by accident. Ctrl and the buttons are pressed to go with it."""
+def test_a_button_is_let_go_of_when_the_link_is_lost(halves):
+    ready = (f"plug {TRACKPAD.hex()}", "look 1 1", "send", "hold 1", "buttons")
+    assert halves(*ready, "link 0", "buttons", "link 1", "buttons")[1:] == [[1], [0], [1]]
+
+
+@pytest.mark.parametrize("module", [TRACKPAD, TRACKBALL], ids=["trackpad", "ball"])
+@pytest.mark.parametrize("key, moves", [(0x04, 0), (0xE0, 5), (0xD1, 5)], ids=["a letter", "Ctrl", "a mouse button"])
+def test_a_pointer_is_left_alone_while_somebody_types(halves, key, module, moves):
+    """A hand on the keys brushes it. Ctrl and the buttons are pressed to go with it."""
     ready = (f"plug {module.hex()}", "look 1 1", "send", "wait 300")
     during, after = halves(*ready, f"type {key}", "wait 50", "look 5 0", "send", "wait 200", "look 5 0", "send")[1:]
     assert (during[0], after[0]) == (moves, 5)
@@ -560,7 +574,7 @@ def test_every_kind_of_effect_has_its_keycode(halves):
     said = halves(f"plug {PAD.hex()}", "press 6 6", "press 6 9", "press 9 1", "turn 3 0", "turn 3 1", "press 5 6", "press 0 6",
                   f"plug {KNOB.hex()}", "press 9 1", "turn 3 1")
     four, left, right = (actions.KEYBOARD[name] for name in ("4", "Left", "Right"))
-    control_c, mouse, while_held_fn, mute, louder = 0x0106, 0xD1, 0x5222, 0xA8, 0xA9
+    control_c, mouse, while_held_fn, mute, louder = 0x0106, 0xD1, 0x5221, 0xA8, 0xA9
     assert [one for (one,) in said] == [control_c, four, mouse, left, right, while_held_fn, TRANSPARENT, mute, louder]
 
 
@@ -656,6 +670,23 @@ def test_the_command_says_what_is_wrong(keyboard, tmp_path, capsys, monkeypatch)
     bad.write_text(NUMBER_PAD.replace("pulses = 24", "pulses = 25"))
     assert tool.main(["encode", str(bad), str(tmp_path / "bad.bin")]) == 1
     assert "knobs[0]: 25 pulses" in capsys.readouterr().err
+
+
+def test_the_command_says_that_a_sensor_is_silent(keyboard, capsys, monkeypatch):
+    """The bay has a trackpad in it, and gets the description of a trackball."""
+    monkeypatch.setattr(tool, "STARTING", 2.0)
+    assert tool.main(["write", "--port", keyboard, str(ROOT / "plugins" / "modules" / "trackball_34" / "cartridge.toml")]) == 1
+    said = capsys.readouterr().err
+    assert " silent " in said and "sensor doesn't answer" in said
+
+
+def test_a_computer_without_serial_ports_can_still_encode(tmp_path):
+    """Windows has no termios."""
+    code = "import sys; sys.modules.update(termios=None, tty=None); from tuple_kb.cartridge import main; sys.exit(main(sys.argv[1:]))"
+    file, into = ROOT / "plugins" / "modules" / "knob_ec11" / "cartridge.toml", tmp_path / "knob.bin"
+    assert subprocess.run([sys.executable, "-c", code, "encode", file, into], cwd=ROOT).returncode == 0 and into.stat().st_size
+    done = subprocess.run([sys.executable, "-c", code, "read", "--port", "COM3"], cwd=ROOT, capture_output=True, text=True)
+    assert done.returncode == 1 and "needs macOS or Linux" in done.stderr
 
 
 def test_a_description_can_be_encoded_to_a_file(tmp_path):

@@ -5,6 +5,7 @@
 #include <string.h>
 #include "cartridge.h"
 #include "chip.h"
+#include "pointer.h"
 
 #define LINE_MAX_LENGTH 80                  // "w 0000 " and a page
 
@@ -12,15 +13,19 @@ static char line[LINE_MAX_LENGTH + 1];
 static uint8_t used;
 static bool too_long;
 
-static void answer_status(void) {
+static const char *status(void) {
     static const char *const names[] = {"none", "reading", "running", "blank", "newer", "damaged", "wrong"};
+    if (cartridge_state() != CARTRIDGE_RUNNING || !pointer_is_starting()) return names[cartridge_state()];
+    return pointer_is_silent() ? "silent" : "starting";
+}
+
+static void answer_status(void) {
     char text[80];
     uint16_t length;
     const uint8_t *bytes = cartridge_bytes(&length);
     const description_t *description = cartridge_description();
     snprintf(text, sizeof(text), "cartridge %d %s %s %u %04x %.*s\n", DESCRIPTION_FORMAT, cartridge_is_turned() ? "rhs" : "lhs",
-             names[cartridge_state()], length,
-             length ? bytes[6] | bytes[7] << 8 : 0, description ? description->name_length : 0, description ? description->name : "");
+             status(), length, length ? bytes[6] | bytes[7] << 8 : 0, description ? description->name_length : 0, description ? description->name : "");
     port_say(text);
 }
 

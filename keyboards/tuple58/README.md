@@ -71,14 +71,14 @@ The [case](../../docs/case.md) tilts each half by 6°.
 
 ## The keymap
 
-[`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand.
+[`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand. **The two inner thumb keys are mouse buttons:** the right one clicks, the left one is the right button.
 
 | layer | left hand | right hand | knob |
 |---|---|---|---|
-| `base` | letters, modifiers, space on the thumb | letters, Enter and Backspace on the thumb | volume, press to mute |
-| `mouse`, with the trackball only: on while the ball moves | right button on the inner thumb key, `[` | left button on the inner thumb key, `]` | |
-| `fn` | F-keys, mouse buttons on `F`, `D`, `S`, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, volume, Delete, `=` and `\` | page up and down, press to play |
-| `system` | Bluetooth, RGB, bootloader in the lower corner | bootloader in the lower corner, forgetting a Bluetooth device in the upper one | screen brightness |
+| `base` | letters, modifiers, space and the right mouse button on the thumb | letters, the left mouse button, Enter, Backspace and AltGr on the thumb | volume, press to mute |
+| `fn` | F-keys, mouse buttons on `F`, `D`, `S`, Print Screen, Insert, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, volume, Delete, and `[` `]` `=` `\` at the right edge | page up and down, press to play |
+| `system` | Bluetooth, RGB | | screen brightness |
+| `fn` and `system` together | bootloader in the lower corner | bootloader in the lower corner, forgetting a Bluetooth computer in the upper one | |
 
 ## Credits
 

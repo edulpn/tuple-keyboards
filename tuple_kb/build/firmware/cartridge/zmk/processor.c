@@ -1,19 +1,20 @@
-// What a cartridge's description says about its movements, on the half that talks to the computer: they scroll while a layer is on, and they
-// switch the mouse layer on. While somebody types, a cartridge can have itself left alone.
+// What a cartridge's description says about its movements, on the half that talks to the computer: they scroll while a layer is on. While
+// somebody types, a cartridge can have itself left alone.
 #define DT_DRV_COMPAT tuple_input_processor_cartridge
 
 #include <drivers/input_processor.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/keycode_state_changed.h>
+#include <zmk/hid.h>
 #include <zmk/keymap.h>
 #include <zmk/keys.h>
 #include "../core/hand.h"
 #include "../core/pointer.h"
 #include "zmk.h"
 
-#define MOUSE_LAYER_PROCESSOR DEVICE_DT_GET(DT_INST_PHANDLE(0, mouse_layer))
-
+// Moving with a button held drags something, also while the layer is on that has the button.
 static bool scrolls(const description_t *description) {
+    if (zmk_hid_get_mouse_report()->body.buttons) return false;
     for (uint8_t layer = 0; layer < LAYERS; layer++)
         if (description->scroll_layers & BIT(layer) && zmk_keymap_layer_active(layer)) return true;
     return false;
@@ -48,11 +49,7 @@ static int handle(const struct device *device, struct input_event *event, uint32
     if (is_brush(event, description->typing_ms)) return ZMK_INPUT_PROC_STOP;
     if (event->type != INPUT_EV_REL) return ZMK_INPUT_PROC_CONTINUE;
     bool moves = event->code == INPUT_REL_X || event->code == INPUT_REL_Y;
-    if (moves && scrolls(description)) {
-        turn_into_scrolling(event, half, description->scroll_step);
-    } else if (moves && description->mouse_ms && hand_points(half, event->value, 0)) {
-        return zmk_input_processor_handle_event(MOUSE_LAYER_PROCESSOR, event, LAYER_MOUSE, description->mouse_ms, state);
-    }
+    if (moves && scrolls(description)) turn_into_scrolling(event, half, description->scroll_step);
     return ZMK_INPUT_PROC_CONTINUE;
 }
 
