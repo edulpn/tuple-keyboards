@@ -21,19 +21,19 @@ static bool end_of_talk(void) {
     return write(0xEEEE, 1);
 }
 
-static bool set_up(void) {
+static bool set_up(uint8_t gestures) {
+    bool taps = gestures & SENSOR_TAPS, holds = gestures & SENSOR_HOLDS;
     bool good = write(0x0431, 0x80);                        // I have seen that you were reset
     good &= write_two(0x057A, 10) && write_two(0x057C, 10); // a look every 10 ms while touched
     good &= write(0x058F, 0x47);                            // speak up for movement, gestures and touch only
     good &= write(0x0669, 0x08);                            // take no notice of a palm
-    good &= write(0x06B7, 0x03);                            // one finger: tap, press and hold
-    good &= write(0x06B8, 0x03);                            // two fingers: tap, scroll
+    good &= write(0x06B7, holds << 1 | taps);               // one finger: tap, press and hold
+    good &= write(0x06B8, 0x02 | taps);                     // two fingers: tap, scroll
     good &= write(0x058E, 0x64);                            // the settings are complete: watchdog on, calibrate by itself
     return good & end_of_talk();
 }
 
 static int16_t start(const sensor_t *sensor, uint8_t step) {
-    (void)sensor;
     if (step == 0) {
         port_input(READY);
         port_output(RESET, false);
@@ -44,7 +44,7 @@ static int16_t start(const sensor_t *sensor, uint8_t step) {
         return 10;
     }
     if (!port_read(READY)) return step - FIRST_WAIT < LONGEST_WAIT ? 2 : START_FAILED;
-    return set_up() ? START_DONE : START_FAILED;
+    return set_up(sensor->gestures) ? START_DONE : START_FAILED;
 }
 
 static int16_t signed_number(const uint8_t *bytes) {

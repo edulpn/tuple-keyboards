@@ -339,6 +339,8 @@ def _keymap(design: Design) -> str:
     known = [layer.name for layer in layers]
     out = f"// {NOTE}\n#include <behaviors.dtsi>\n"
     out += "".join(f"#include <dt-bindings/zmk/{name}.h>\n" for name in ("bt", "keys", "outputs", "pointing"))
+    computers = "".join(f'        bt{n}: bt{n} {{ compatible = "zmk,behavior-macro"; #binding-cells = <0>; display-name = "Bluetooth {n}"; '
+                        f"bindings = <&out OUT_BLE>, <&bt BT_SEL {n - 1}>; }};\n" for n in keycodes.COMPUTERS)
     out += "\n" + "".join(f"#define {keycodes.layer(name, known)} {i}\n" for i, name in enumerate(known))
     out += f'''
 // What is on a cartridge does what its description says. To change that here, put something else in the place of a `&cart` or a
@@ -359,6 +361,10 @@ def _keymap(design: Design) -> str:
             display-name = "Cartridge";
         }};
     }};
+
+    // One of the computers over Bluetooth, also while there is a cable to another one
+    macros {{
+{computers}    }};
 
     keymap {{
         compatible = "zmk,keymap";

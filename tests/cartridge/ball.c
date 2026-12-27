@@ -1,5 +1,6 @@
 // A PMW3610 as its datasheet describes it, on lines that are only numbers. It stops the test with a message when the driver does something
 // that the sensor wouldn't put up with.
+#include <stdlib.h>
 #include <string.h>
 #include "bench.h"
 
@@ -9,7 +10,7 @@
 static uint8_t registers[256];
 static int ball_x, ball_y;                        // moved since the sensor was last read
 static int bits, shifted, address, page, burst;   // of the transfer that is going on
-static bool sending, bit_out, asleep;
+static bool sending, bit_out, asleep, open_line;
 static long long clock_edge = NEVER, selected = NEVER, byte_end = NEVER, unlocked = NEVER, reset_low = NEVER, awake = NEVER, written = NEVER;
 
 static int clamped(int value) {
@@ -103,6 +104,7 @@ void ball_in(void) {
     reset();
     awake = NEVER;                                      // it has had power for long enough, unlike after a reset
     ball_x = ball_y = 0;
+    open_line = false;
 }
 
 void ball_loses_power(void) {                           // and has had it back for a while
@@ -113,6 +115,11 @@ void ball_loses_power(void) {                           // and has had it back f
 void ball_moves(int x, int y) {
     ball_x += x;
     ball_y += y;
+}
+
+void ball_lifts(void) {                                  // MISO's contact is the first to open
+    open_line = true;
+    ball_x = ball_y = 1;
 }
 
 int ball_register(int at) {
@@ -130,5 +137,6 @@ void ball_line(line_t line, bool high) {
 
 bool ball_reads(line_t line) {
     if (line == LINE_GPIO1) return asleep || !(ball_x || ball_y);
+    if (line == LINE_MISO && open_line) return pulled[line] || rand() & 1;
     return line == LINE_MISO ? data() : level[line];
 }

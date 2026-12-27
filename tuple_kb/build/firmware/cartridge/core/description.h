@@ -45,12 +45,14 @@ typedef struct {
 } axis_t;
 
 typedef enum { SENSOR_NONE, SENSOR_PMW3610, SENSOR_IQS5XX, SENSOR_REGISTERS, SENSORS } sensor_kind_t;
+enum { SENSOR_TAPS = 1, SENSOR_HOLDS = 2 };       // a tap clicks; a finger that rests holds the button, to drag
 
 typedef struct {
     sensor_kind_t kind;
     uint8_t turn;                           // quarter turns clockwise, as it is mounted
     uint16_t speed;                         // percent
     uint16_t cpi;                           // PMW3610 only
+    uint8_t gestures;                       // IQS5xx only: SENSOR_TAPS, SENSOR_HOLDS
     const uint8_t *registers;               // SENSOR_REGISTERS only: its record
     uint8_t registers_length;
 } sensor_t;

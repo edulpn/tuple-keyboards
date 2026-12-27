@@ -43,8 +43,12 @@ class Port:
         except ImportError:
             raise ChipError("this step needs macOS or Linux") from None
         self.path, self.file, self.rest = path, os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK), b""
-        tty.setraw(self.file, termios.TCSANOW)
-        termios.tcflush(self.file, termios.TCIOFLUSH)
+        try:
+            tty.setraw(self.file, termios.TCSANOW)
+            termios.tcflush(self.file, termios.TCIOFLUSH)
+        except termios.error as problem:
+            self.close()
+            raise OSError(*problem.args) from None
 
     def close(self) -> None:
         os.close(self.file)
@@ -75,9 +79,13 @@ def half_of(port: Port) -> str:
 
 def find(half: str | None) -> Port:
     """The port of that half, or of the only one that is there. Both halves of a wireless keyboard can be on USB."""
-    found = {}
+    found, closed = {}, []
     for path in sorted(name for pattern in PORTS for name in glob(pattern)):
-        port = Port(path)
+        try:
+            port = Port(path)
+        except OSError as problem:                      # another program has it, or this user may not use it
+            closed.append(f"{path}: {problem.strerror}")
+            continue
         side = half_of(port)
         if side and half in (None, side):
             found[path] = (side, port)
@@ -89,7 +97,7 @@ def find(half: str | None) -> Port:
     for _, port in found.values():
         port.close()
     if not found:
-        raise ChipError(f"no {half or 'keyboard'} answers on {' or '.join(PORTS)}")
+        raise ChipError("\n".join((f"no {half or 'keyboard'} answers on {' or '.join(PORTS)}", *closed)))
     raise ChipError(f"which one? {', '.join(f'{path} is an {side}' for path, (side, _) in found.items())}: add --half or --port")
 
 

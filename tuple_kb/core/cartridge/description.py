@@ -68,6 +68,8 @@ class Sensor:
     turn: int = 0                                                   # degrees clockwise, as it is mounted
     speed: int = 100                                                # percent
     cpi: int = 800                                                  # pmw3610 only
+    taps: bool = True                                               # iqs5xx only: a tap clicks, with two fingers on the right
+    holds: bool = False                                             # iqs5xx only: a finger that rests a moment holds the button, to drag
     registers: Registers | None = None
 
 
@@ -126,6 +128,8 @@ class Description:
             yield f"knobs: at most {MAX_KNOBS}, not {len(self.knobs)}"
         for i, axis in enumerate(self.axes):
             yield from _axis_problems(f"axes[{i}]", axis)
+            if axis.moves in [other.moves for other in self.axes[:i]]:
+                yield f"axes[{i}].moves: another axis already moves {axis.moves}"
         if self.sensor:
             yield from _sensor_problems(self.sensor)
         yield from _pointer_problems(self.pointer)

@@ -75,13 +75,13 @@ static report_mouse_t without_brushes(report_mouse_t since, bool typing, bool rh
 }
 
 static report_mouse_t used(report_mouse_t since, bool rhs) {
-    static int32_t across[2], along[2];
+    static scroll_t scroll[2];
     const description_t *description = half_description(rhs);
     since = without_brushes(since, description && hand_is_typing(description->typing_ms), rhs);
     if (!description) return since;
     if (scrolls(description)) {
-        since.h += pointer_steps(&across[rhs], since.x, description->scroll_step);
-        since.v += pointer_steps(&along[rhs], -since.y, description->scroll_step);
+        since.h += pointer_scroll(&scroll[rhs], false, since.x, description->scroll_step);
+        since.v += pointer_scroll(&scroll[rhs], true, -since.y, description->scroll_step);
         since.x = since.y = 0;
     }
     return since;

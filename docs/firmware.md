@@ -26,7 +26,7 @@ To compile one yourself:
 
 A keyboard's keymap is one file with the same names for both firmwares, such as [Tuple58's](../keyboards/tuple58/keymap.py). A key that a build has no use for, such as RGB on a wireless one, does nothing there. Every keyboard has the layers `base`, `fn` and `system`, which a cartridge can count on, and may have more. The names are in [`keycodes.py`](../tuple_kb/build/firmware/keycodes.py).
 
-To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Studio](https://zmk.dev/docs/features/studio) over USB on a wireless build, after pressing `Unlock`.
+To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Studio](https://zmk.dev/docs/features/studio) over USB on a wireless build, after pressing `Unlock`. **What you save in ZMK Studio stays in the keyboard and wins over the keymap of any firmware you put on later,** until you choose *Restore Stock Settings* there.
 
 ## Cartridges
 
@@ -59,9 +59,11 @@ Never connect both halves of a wired keyboard to USB while the link cable is in 
 - **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one.
 - **On the rhs a cartridge's board is turned** by half a turn, so the firmware turns its keys and its pointer back. A knob needs no such change, as clockwise stays clockwise.
 - **A knob's step counts after 50 ms,** once the cartridge's chip has answered again. The contacts of a knob that is lifted out open one after the other, which looks like a turn.
-- **Typing isn't pointing:** within 0.2 s of a key that writes something the trackpad and the ball move and click nothing, as the hand may only have brushed them.
+- **Typing isn't pointing:** within 0.2 s of a key that writes something, which a turn of a knob isn't, the trackpad and the ball move and click nothing, as the hand may only have brushed them.
 - **Mouse buttons** are ordinary keys of the [keymap](#the-keymap), always in the same place. While one is held nothing scrolls, so `fn` and a button can drag. If the link or Bluetooth breaks off meanwhile, the button is let go.
-- **Trackpad gestures:** tap for a click, two fingers for a right click or to scroll, and hold still for a moment to drag. A step of scrolling takes 2 mm.
+- **Trackpad gestures:** tap for a click, two fingers for a right click or to scroll. A step of scrolling takes 2 mm. Holding still for a moment to drag is off, as a finger that only rests would do it too: [`holds`](module-description.md#sensors) turns it on.
+- **The ball scrolls straight:** nobody rolls it exactly up or across, so only the way it mostly goes counts, or both when it goes about as far in each.
+- **A trackball that is lifted out doesn't throw the pointer.** Its contacts open one after the other, so a movement only counts if the sensor still says its name right after it.
 - **Scrolling goes the way of a mouse wheel,** on the trackpad and with the ball: towards you is down the page. Computers can turn that round, and on a Mac it is so from the start: *Natural scrolling*, in the settings for the mouse, makes the page follow the fingers.
 - **Nothing gets lost on the wired link:** it only carries the latest movement, so a half sends how far its pointer has gone in all, and the half on USB takes the difference.
 - **An I2C bus that hangs** doesn't hold up the keys. Both halves have the controller's pull-ups on, so that the bus rests without a cartridge, and give up after a few milliseconds.

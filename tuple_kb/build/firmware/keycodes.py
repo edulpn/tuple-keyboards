@@ -3,6 +3,7 @@ from collections.abc import Collection, Mapping
 
 NOTHING, BELOW = "xxx", "___"
 CARTRIDGE = "cartridge"                 # what the cartridge's description says
+COMPUTERS = range(1, 6)                 # that ZMK remembers. Choosing one also leaves USB: `zmk.py` makes a macro of the two
 KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
     **{letter: (letter, letter) for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"},
     **{digit: (digit, f"N{digit}") for digit in "1234567890"},
@@ -23,7 +24,7 @@ _OTHER: Mapping[str, tuple[str | None, str | None]] = {
     BELOW: ("_______", "&trans"), NOTHING: ("XXXXXXX", "&none"), CARTRIDGE: ("CARTRIDGE", "&cart"),
     "Mouse1": ("MS_BTN1", "&mkp LCLK"), "Mouse2": ("MS_BTN2", "&mkp RCLK"), "Mouse3": ("MS_BTN3", "&mkp MCLK"),
     "Boot": ("QK_BOOT", "&bootloader"),
-    **{f"Bt{n + 1}": (None, f"&bt BT_SEL {n}") for n in range(5)}, "BtClear": (None, "&bt BT_CLR"),     # computers over Bluetooth
+    **{f"Bt{n}": (None, f"&bt{n}") for n in COMPUTERS}, "BtClear": (None, "&bt BT_CLR"),               # over Bluetooth
     "Output": (None, "&out OUT_TOG"),                       # keys go to USB or to Bluetooth
     "Unlock": (None, "&studio_unlock"),                     # lets ZMK Studio change the keymap
     "RgbOn": ("RM_TOGG", None), "RgbNext": ("RM_NEXT", None), "RgbHue": ("RM_HUEU", None), "RgbSat": ("RM_SATU", None),

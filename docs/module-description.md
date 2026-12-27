@@ -85,7 +85,7 @@ In a cartridge for the rhs the board sits turned by half a turn. The firmware tu
 | `kind` | what | lines |
 |---|---|---|
 | `pmw3610` | PixArt's PMW3610, for a trackball. `cpi`: 200 to 3200 in steps of 200 | SCLK, MOSI and MISO for its one data line, CS, GPIO1 "moved", GPIO2 reset |
-| `iqs5xx` | Azoteq's IQS5xx trackpads, such as the TPS43 | SDA, SCL, GPIO1 "ready", GPIO2 reset |
+| `iqs5xx` | Azoteq's IQS5xx trackpads, such as the TPS43. `taps = false`: a tap doesn't click. `holds = true`: a finger that rests for a moment holds the button, to drag | SDA, SCL, GPIO1 "ready", GPIO2 reset |
 | `registers` | any I2C sensor that is read from fixed registers | SDA, SCL |
 
 All of them take `turn`, 0, 90, 180 or 270 degrees clockwise as the sensor is mounted, and `speed` in percent.
@@ -111,7 +111,7 @@ It can also have `register-bytes` and `value-bytes` (1 or 2), `big-endian`, `uns
 
 - 6 × 5 keys and the push button; three knobs; two axes; one sensor.
 - 1024 bytes. The largest matrix with all three layers takes less than half of that.
-- A cartridge has either a sensor or axes for its pointer. If it has both, only the sensor is used.
+- A cartridge can have both a sensor and axes, such as a trackpad on I2C and a wheel. Both then move the pointer.
 - What the lines can take is on the [port's page](port.md#the-rules).
 
 ## The bytes
@@ -125,7 +125,7 @@ The header is 8 bytes: `TC`, the format (1), a spare byte, the length of everyth
 | 3 | push button | none |
 | 4 | knob | two lines, changes of the contacts per detent, whether it has its own pull-ups |
 | 5 | axis | line, what it moves, reversed, speed (2 bytes) |
-| 6 | sensor | kind, quarter turns, speed (2), cpi (2) |
+| 6 | sensor | kind, quarter turns, speed (2), cpi (2), `taps` (1) and `holds` (2) as bits |
 | 7 | registers | how to read it |
 | 8 | pointer | step (2), layers as bits, `typing-ms` (2) |
 | 9 | lights | how many |

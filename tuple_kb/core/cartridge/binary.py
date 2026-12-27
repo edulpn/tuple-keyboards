@@ -25,6 +25,7 @@ from tuple_kb.core.cartridge.description import (
 )
 
 MAGIC, FORMAT, HEADER, MOST = b"TC", 1, struct.Struct("<2sBxHH"), 1024
+SENSOR = "<BBHHB"                       # its record
 
 
 class Tag(IntEnum):
@@ -70,7 +71,8 @@ def _records(of: Description) -> Iterator[tuple[Tag, bytes]]:
         yield Tag.AXIS, struct.pack("<BBBH", LINES.index(axis.line), MOVES.index(axis.moves), axis.reversed, axis.speed)
     if of.sensor:
         kind = list(SENSORS).index(of.sensor.kind) + 1
-        yield Tag.SENSOR, struct.pack("<BBHH", kind, of.sensor.turn // 90, of.sensor.speed, of.sensor.cpi)
+        yield Tag.SENSOR, struct.pack(SENSOR, kind, of.sensor.turn // 90, of.sensor.speed, of.sensor.cpi,
+                                       of.sensor.taps | of.sensor.holds << 1)
         if of.sensor.registers:
             yield Tag.REGISTERS, _registers(of.sensor.registers)
     if of.sensor or of.axes:
@@ -146,8 +148,9 @@ def _pointer(data: bytes) -> Pointer:
 
 
 def _sensor(data: bytes, registers: bytes | None) -> Sensor:
-    kind, turn, speed, cpi = struct.unpack("<BBHH", data)
-    return Sensor(list(SENSORS)[kind - 1], 90 * turn, speed, cpi, _decode_registers(registers) if registers else None)
+    kind, turn, speed, cpi, gestures = struct.unpack(SENSOR, data)
+    return Sensor(list(SENSORS)[kind - 1], 90 * turn, speed, cpi, bool(gestures & 1), bool(gestures & 2),
+                  _decode_registers(registers) if registers else None)
 
 
 def _decode_registers(data: bytes) -> Registers:

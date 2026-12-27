@@ -6,7 +6,9 @@
 #include <zmk/behavior.h>
 #include <zmk/behavior_queue.h>
 #include <zmk/events/position_state_changed.h>
+#include <zmk/keys.h>
 #include <zmk/virtual_key_position.h>
+#include "../core/hand.h"
 #include "zmk.h"
 
 #define KEYBOARD_PAGE 0x07
@@ -109,6 +111,7 @@ static int turn(struct zmk_behavior_binding *binding, struct zmk_behavior_bindin
     effect_t effect = effect_of(knob / MAX_KNOBS, event.layer, SLOT_KNOBS + 2 * (knob % MAX_KNOBS) + (detents > 0));
     if (effect.kind == EFFECT_BELOW) return ZMK_BEHAVIOR_TRANSPARENT;
     struct zmk_behavior_binding does = binding_of(effect);
+    if (effect.kind == EFFECT_KEY && !is_mod(KEYBOARD_PAGE, effect.value & 0xFF)) hand_turns(abs(detents));
     event.source = ZMK_POSITION_STATE_CHANGE_SOURCE_LOCAL;
     for (int8_t i = 0; does.behavior_dev && i < abs(detents); i++) {
         zmk_behavior_queue_add(&event, does, true, TAP_MS);

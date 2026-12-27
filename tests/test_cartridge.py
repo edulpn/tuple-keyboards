@@ -101,6 +101,12 @@ PAD = encode(parse(NUMBER_PAD))
     ('[["Left", "Right"]]', '[["Left"]]', "layers.base.knobs: turned left and turned right, for each of the 1 knobs"),
     ('name = "Number pad"', "", "name: missing"),
     ('"Number pad"', f'"{"n" * 33}"', "name: 1 to 32 bytes, not 33"),
+    ("[keys]", "[[keys]]", "keys: this is a table of its own, below a line [keys] with single brackets"),
+    ("[[knobs]]", "[knobs]", "knobs: each is a table of its own, below a line [[knobs]] with double brackets"),
+    ("[layers.base]", "[[layers.base]]", "layers.base: this is a table of its own, below a line [layers.base] with single brackets"),
+    ('button = "Mouse1"', "button = 1", "layers.base.button: 1 is not a text"),
+    ('[["Left", "Right"]]', "[[1, 2]]", "layers.base.knobs: turned left and turned right, for each of the 1 knobs"),
+    ('[["Left", "Right"]]', "2", "layers.base.knobs: turned left and turned right, for each of the 1 knobs"),
 ])
 def test_a_mistake_is_named_with_its_place(old, new, problem):
     assert NUMBER_PAD.count(old) == 1
@@ -114,6 +120,8 @@ def test_a_mistake_is_named_with_its_place(old, new, problem):
     ("20,", "300,", "sensor.start[1]: a wait in ms: 1 to 255, not 300"),
     ('kind = "registers"', 'kind = "pmw3610"', "sensor: 'address' is not one of cpi, kind, speed, turn"),
     ('kind = "registers"', 'kind = "adns"', "sensor.kind: 'adns' is not one of pmw3610, iqs5xx, registers"),
+    ("[sensor]", "[[sensor]]", "sensor: this is a table of its own, below a line [sensor] with single brackets"),
+    ("read = 0x20", "read = 0x20\ncpi = 400", "sensor: 'cpi' is not one of"),
     ("read = 0x20\n", "", "sensor: read missing"),
 ])
 def test_a_mistake_in_a_sensor_is_too(old, new, problem):
@@ -126,6 +134,11 @@ def test_the_bytes_say_the_same_as_the_file(text):
     given, back = parse(text), decode(encode(parse(text)))
     assert [knob.steps for knob in back.knobs] == [knob.steps for knob in given.knobs]
     assert replace(back, knobs=()) == replace(given, knobs=())
+
+
+def test_two_axes_cant_move_the_same():
+    with pytest.raises(DescriptionError, match=re.escape("axes[1].moves: another axis already moves x")):
+        parse(STICK.replace("scroll-y", "x"))
 
 
 def test_the_checksum_is_the_usual_one():
@@ -380,6 +393,19 @@ def test_no_movement_gets_lost(bench):
     assert [(one + 2 ** 15) % 2 ** 16 - 2 ** 15 for one in moved] == [-one for one in numbers(said)[:2]]
 
 
+@pytest.mark.parametrize("pulled", [True, False], ids=["as it is", "without the pull-up"])
+def test_a_ball_that_is_lifted_out_doesnt_throw_the_pointer(bench, tmp_path, pulled):
+    """Its data line is open first, while MOTION still says that there is news."""
+    if not pulled:
+        core = tmp_path / "core"
+        core.mkdir()
+        for file in CORE.glob("*.[ch]"):
+            (core / file.name).write_text(file.read_text().replace("port_input_high(DATA_IN);", "port_input(DATA_IN);"))
+        bench = built(core, tmp_path)
+    said = told(bench, *ball("move 5 5", "run 20", "pointer", "lift", "run 400", "pointer"))
+    assert said[0] == said[1]
+
+
 def test_speed_and_turn(bench):
     data = encode(parse('name = "b"\n[sensor]\nkind = "pmw3610"\nspeed = 50\nturn = 90'))
     (said,) = told(bench, *ball("move 101 0", "run 20", "move 0 1", "run 20", "move 1 0", "run 20", "pointer", data=data))
@@ -427,6 +453,12 @@ def test_the_trackpad_moves_taps_and_scrolls(bench):
         [12, -7, 0, 0, 0], [12, -7, 0, 0, 1], [12, -7, 0, 0, 0], [12, -7, 0, 0, 2], [12, -7, 0, 0, 0], [12, -7, -2, -2, 0]]
 
 
+@pytest.mark.parametrize("says, gestures", [("", (1, 3)), ("holds = true", (3, 3)), ("taps = false", (0, 2))])
+def test_a_trackpad_only_has_the_gestures_that_are_wanted(bench, says, gestures):
+    pad = encode(parse(f'name = "Pad"\n[sensor]\nkind = "iqs5xx"\n{says}'))
+    assert tuple(map(int, told(bench, *plug("pad", pad), "get 0x6B7", "get 0x6B8"))) == gestures
+
+
 def test_a_trackpad_that_lost_its_power_is_set_up_again(bench):
     said = told(bench, *plug("pad", TRACKPAD), "pad 2 0 1 0 0", "run 20", "power", "run 500", "pointer", "get 0x58E",
                 "pad 0 0 1 3 4", "run 20", "pointer")
@@ -449,6 +481,13 @@ def test_a_sensor_that_only_the_description_knows(bench):
     assert said[:4] == ["1", "7", "8", "5"]
     before, after = numbers(said[4]), numbers(said[5])
     assert [b - a for a, b in zip(before, after, strict=True)] == [-2, 3, 0, 0, 0]
+
+
+def test_a_sensor_and_a_wheel_work_together(bench):
+    data = encode(parse(REGISTERS + '[[axes]]\nline = "GPIO1"\nmoves = "scroll-y"\n'))
+    before, after = (numbers(one) for one in told(bench, "volts 0 512", *plug("i2c", data), "pointer", "register 0x20 5", "volts 0 1000",
+                                                  "run 200", "pointer"))
+    assert after[0] > before[0] and after[3] != before[3]
 
 
 def test_a_stick_behind_registers(bench):
@@ -530,6 +569,15 @@ def test_the_ball_scrolls_while_fn_is_held(halves):
     reports = halves(f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1", *steps, "fn 0", "look 12 0", "send")
     assert [sum(report[i] for report in reports[:-1]) for i in range(4)] == [0, 0, 2, -2]
     assert reports[-1] == [12, 0, 0, 0]
+
+
+def test_the_ball_scrolls_straight_when_it_rolls_nearly_so(halves):
+    """10 degrees off, then the other way: across, once it goes there for a few steps."""
+    ready = (f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1")
+    down, across = ([f"look {x} {y}", "send"] * 40 for x, y in ((4, 23), (23, 4)))
+    reports = halves(*ready, *down, *across)[1:]
+    assert [sum(report[i] for report in reports[:40]) for i in (2, 3)] == [0, -14]
+    assert sum(report[2] for report in reports[40:]) >= 10 and sum(report[3] for report in reports[40:]) >= -2
 
 
 @pytest.mark.parametrize("press, let_go", [("button 1", "button 0"), ("hold 1", "hold 0")], ids=["a key", "a cartridge"])
@@ -670,6 +718,18 @@ def test_the_command_says_what_is_wrong(keyboard, tmp_path, capsys, monkeypatch)
     bad.write_text(NUMBER_PAD.replace("pulses = 24", "pulses = 25"))
     assert tool.main(["encode", str(bad), str(tmp_path / "bad.bin")]) == 1
     assert "knobs[0]: 25 pulses" in capsys.readouterr().err
+
+
+def test_a_port_that_another_program_has_doesnt_stop_the_command(keyboard, tmp_path, capsys, monkeypatch):
+    """A plain file is no terminal, and a folder can't be opened for writing at all."""
+    (tmp_path / "file").touch()
+    others = str(tmp_path / "file"), str(tmp_path)
+    monkeypatch.setattr(tool, "PORTS", (*others, keyboard))
+    assert tool.main(["write", str(ROOT / "plugins" / "modules" / "trackpad_tps43" / "cartridge.toml")]) == 0
+    monkeypatch.setattr(tool, "PORTS", others)
+    assert tool.main(["read"]) == 1
+    said = capsys.readouterr().err
+    assert "no keyboard answers" in said and all(f"{other}: " in said for other in others)
 
 
 def test_the_command_says_that_a_sensor_is_silent(keyboard, capsys, monkeypatch):

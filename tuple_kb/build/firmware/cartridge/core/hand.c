@@ -4,8 +4,17 @@
 
 static uint32_t typed_at;
 static bool typed;
+static uint8_t by_knob;
+
+void hand_turns(uint8_t keys) {
+    by_knob += keys;
+}
 
 void hand_types(void) {
+    if (by_knob) {
+        by_knob--;
+        return;
+    }
     typed_at = port_now();
     typed = true;
 }

@@ -9,6 +9,7 @@
 
 extern long long now;                       // ns, counting the shortest time that every wait can take
 extern bool level[LINES], output[LINES];
+extern bool pulled[LINES];                  // held high by the controller
 
 void stop(const char *why);                 // the code has done what the hardware wouldn't put up with
 void at_least(long long since, long long ns, const char *what);
@@ -16,6 +17,7 @@ void at_least(long long since, long long ns, const char *what);
 // The trackball's sensor: ball.c
 void ball_in(void);
 void ball_moves(int x, int y);
+void ball_lifts(void);
 void ball_line(line_t line, bool high);     // the firmware has changed a line
 bool ball_reads(line_t line);
 void ball_loses_power(void);

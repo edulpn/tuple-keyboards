@@ -74,15 +74,19 @@ static void hold_in_reset(void) {
     port_output(CHIP_SELECT, true);
     port_output(CLOCK, true);
     port_output(DATA_OUT, true);
-    port_input(DATA_IN);
+    port_input_high(DATA_IN);               // a line that is open says nothing but ones
     port_input_high(MOTION);
     port_output(RESET, false);
 }
 
-static bool test_itself(void) {
+static bool is_there(void) {
     uint8_t product;
     read(0x00, &product, 1);
-    if (product != 0x3E) return false;
+    return product == 0x3E;
+}
+
+static bool test_itself(void) {
+    if (!is_there()) return false;
     settings(true);
     write(0x2D, 0x00);
     return true;
@@ -115,6 +119,7 @@ static bool look(const sensor_t *sensor, motion_t *motion) {
     if (port_read(MOTION)) return true;
     uint8_t moved[4];
     read(0x12, moved, sizeof(moved));
+    if (!is_there()) return false;          // a cartridge that is lifted loses one contact after the other, and MOTION may be the last
     if (moved[0] & 0x80) {                  // two numbers of 12 bits, their upper four together in the last byte
         motion->news = true;
         motion->x = ((int16_t)((moved[3] & 0xF0) << 8 | moved[1] << 4) >> 4) * COUNT;

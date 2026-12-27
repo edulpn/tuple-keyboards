@@ -10,6 +10,7 @@
 #define STILL 8                             // percent: leaning less than this is resting
 #define MOST_PER_LOOK (1000 * COUNT * LOOK_MS / 1000)
 #define COUNTS_PER_STEP 50                  // when an axis scrolls: 20 steps a second
+#define REMEMBERED_STEPS 4                  // of scrolling, for which way it goes
 #define PERCENT 100
 #define FURTHEST (2048 * COUNT)             // in one look: no hand is faster, and larger numbers wouldn't fit
 #define FOREVER 0xFFFF
@@ -32,6 +33,14 @@ int16_t pointer_steps(int32_t *rest, int32_t counts, int32_t step) {
     int32_t all = *rest + counts;
     *rest = all % step;
     return all / step;
+}
+
+int16_t pointer_scroll(scroll_t *scroll, bool along, int32_t counts, int32_t step) {
+    scroll->went[along] += abs(counts);
+    if (scroll->went[0] + scroll->went[1] > REMEMBERED_STEPS * abs(step)) scroll->went[0] /= 2, scroll->went[1] /= 2;
+    if (2 * scroll->went[along] >= scroll->went[!along]) return pointer_steps(&scroll->rest[along], counts, step);
+    scroll->rest[along] = 0;
+    return 0;
 }
 
 int32_t lean(int32_t deflection, int32_t full) {

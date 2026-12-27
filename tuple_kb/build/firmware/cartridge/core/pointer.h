@@ -26,3 +26,11 @@ uint8_t pointer_lines(void);                // a bit for each line that changes 
 
 // For whoever turns movement into scrolling: whole steps out of counts, and what is left over stays in `rest`.
 int16_t pointer_steps(int32_t *rest, int32_t counts, int32_t step);
+
+// The same for a ball, which never rolls quite straight: of its two ways, across and along, only the one it mostly goes counts, or both when
+// it goes about as far in each.
+typedef struct {
+    int32_t rest[2], went[2];
+} scroll_t;
+
+int16_t pointer_scroll(scroll_t *scroll, bool along, int32_t counts, int32_t step);

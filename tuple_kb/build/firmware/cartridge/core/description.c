@@ -71,8 +71,9 @@ static description_error_t parse_axis(const uint8_t *data, uint8_t length, descr
 }
 
 static description_error_t parse_sensor(const uint8_t *data, uint8_t length, description_t *into, uint8_t *used) {
-    if (length < 6 || into->sensor.kind || !data[0] || data[1] > 3) return DESCRIPTION_WRONG;
+    if (!length || into->sensor.kind || !data[0]) return DESCRIPTION_WRONG;
     if (data[0] >= SENSORS) return DESCRIPTION_NEWER;
+    if (length < 7 || data[1] > 3) return DESCRIPTION_WRONG;
     if (number(data + 2) > MAX_SPEED) return DESCRIPTION_WRONG;
     static const uint8_t lines[SENSORS] = {[SENSOR_PMW3610] = (1 << LINES) - 1, [SENSOR_IQS5XX] = 1 << LINE_GPIO1 | 1 << LINE_GPIO2};
     if (*used & lines[data[0]]) return DESCRIPTION_WRONG;
@@ -81,6 +82,7 @@ static description_error_t parse_sensor(const uint8_t *data, uint8_t length, des
     into->sensor.turn = data[1];
     into->sensor.speed = number(data + 2);
     into->sensor.cpi = number(data + 4);
+    into->sensor.gestures = data[6];
     return DESCRIPTION_GOOD;
 }
 

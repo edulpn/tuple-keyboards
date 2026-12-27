@@ -33,7 +33,8 @@ static kind_t kind;
 static uint8_t chip[CHIP_SIZE], sensor[256];
 static long long chip_ready = NEVER;
 static int volts[LINES], fails, on_bus, row;
-static bool closed[LINES], pressed[LINES][MAX_ROWS], released[LINES], pulled[LINES];
+static bool closed[LINES], pressed[LINES][MAX_ROWS], released[LINES];
+bool pulled[LINES];
 
 void stop(const char *why) {
     printf("stopped: %s at %lld us\n", why, now / 1000);
@@ -240,6 +241,7 @@ static bool act(const char *what) {
     else if (!strcmp(what, "line") && scanf("%d %d", &a, &b) == 2) closed[a] = !b, cartridge_task();
     else if (!strcmp(what, "volts") && scanf("%d %d", &a, &b) == 2) volts[a] = b;
     else if (!strcmp(what, "move") && scanf("%d %d", &a, &b) == 2) ball_moves(a, b);
+    else if (!strcmp(what, "lift")) ball_lifts();
     else if (!strcmp(what, "pad") && scanf("%d %d %d %d %d", &a, &b, &c, &x, &y) == 5) pad_says(a, b, c, x, y);
     else if (!strcmp(what, "register") && scanf("%i %i", &a, &b) == 2) sensor[a] = b;
     else if (!strcmp(what, "power")) kind == BALL ? ball_loses_power() : pad_loses_power();
