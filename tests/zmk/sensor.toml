@@ -1,0 +1,10 @@
+name = "Some sensor"
+
+[sensor]
+kind = "registers"
+address = 0x63
+start = [[0x10, 0x01]]
+read = 0x20
+count = 2
+x = 0
+y = 1

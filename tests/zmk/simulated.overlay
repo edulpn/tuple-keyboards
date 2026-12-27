@@ -1,0 +1,23 @@
+// After the keyboard's shield: the simulated chip is an nRF52833, whose port 1 ends at pin 9. ROW1, ROW2 and COL0 go to pins it has.
+&half {
+    /delete-property/ io-channels;
+    row-gpios
+        = <&gpio0 31 GPIO_ACTIVE_HIGH>
+        , <&gpio1 5 GPIO_ACTIVE_HIGH>
+        , <&gpio1 8 GPIO_ACTIVE_HIGH>
+        , <&gpio0 10 GPIO_ACTIVE_HIGH>
+        , <&gpio0 9 GPIO_ACTIVE_HIGH>
+        ;
+    col-gpios
+        = <&gpio1 3 GPIO_ACTIVE_HIGH>
+        , <&gpio1 6 GPIO_ACTIVE_HIGH>
+        , <&gpio1 1 GPIO_ACTIVE_HIGH>
+        , <&gpio1 2 GPIO_ACTIVE_HIGH>
+        , <&gpio1 7 GPIO_ACTIVE_HIGH>
+        , <&gpio1 4 GPIO_ACTIVE_HIGH>
+        ;
+};
+
+&uart1 {
+    status = "disabled";                // it is on two of the columns
+};

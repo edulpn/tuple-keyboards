@@ -1,0 +1,90 @@
+"""Runs both halves of the wireless firmware on simulated chips that talk over simulated Bluetooth, with a cartridge that comes and goes in
+each (bay.c), and checks what a simulated computer receives. .github/workflows/checks.yml builds what it needs.
+
+    python3 run.py <folder with the programs> <lhs> <rhs> <computer> <log>
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+MS = 40_000
+FASTEST_LOOK = 0.7              # seconds: from pulling a cartridge out to its keys being released, at two looks a second
+KEYBOARD, MOUSE = 8, 9          # bytes in their reports
+
+
+def keyboard(key: int) -> tuple[int, ...]:
+    return (0, 0, key, 0, 0, 0, 0, 0)
+
+
+def mouse(buttons: int = 0, x: int = 0, y: int = 0) -> tuple[int, ...]:
+    return (buttons, *x.to_bytes(2, "little", signed=True), *y.to_bytes(2, "little", signed=True), 0, 0, 0, 0)
+
+
+ESCAPE, SEVEN, EIGHT, F7, RIGHT, LEFT = 0x29, 0x24, 0x25, 0x40, 0x4F, 0x50
+# What happens in the bays, and what the computer has to get: the report, and the seconds since the start at which it is due
+WANTED = [
+    ("a key of the lhs itself", keyboard(ESCAPE), 13.0), ("and its release", keyboard(0), 13.1),
+    ("a key of a cartridge", keyboard(SEVEN), 14.0), ("its release", keyboard(0), 14.1),
+    ("a knob to the right", keyboard(RIGHT), 14.5), ("its release", keyboard(0), 14.5),
+    ("a knob to the left", keyboard(LEFT), 14.8), ("its release", keyboard(0), 14.8),
+    ("a push button", mouse(1), 15.0), ("its release", mouse(), 15.1),
+    ("the same key in another layer", keyboard(F7), 15.7), ("its release", keyboard(0), 15.8),
+    ("a key that is held", keyboard(EIGHT), 16.5), ("let go of by taking the cartridge out", keyboard(0), 17.0),
+    ("a pointer, from another cartridge", mouse(0, 10, -4), 21.0),
+    ("a key of a cartridge in the rhs, turned", keyboard(SEVEN), 27.0), ("its release", keyboard(0), 27.1),
+    ("a knob in the rhs", keyboard(RIGHT), 28.0), ("its release", keyboard(0), 28.0),
+    ("a key that is held in the rhs", keyboard(SEVEN), 29.0), ("let go of by taking the cartridge out", keyboard(0), 29.5),
+    ("a pointer in the rhs, turned", mouse(0, -10, 4), 33.0),
+]
+
+
+def simulate(programs: Path, halves: list[Path], computer: Path) -> str:
+    """What the computer says. Every program is one device, and the last one is the air between them."""
+    commands = [[str(half), f"-d={i}"] for i, half in enumerate(halves)]
+    commands += [[str(computer), f"-d={len(halves)}", "-subscribe_to_pointer_report"],
+                 [str(programs / "bs_2G4_phy_v1"), f"-D={len(halves) + 1}", f"-sim_length={MS * 1000}"]]
+    running = [subprocess.Popen([*command, "-s=tuple"], cwd=programs, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                errors="replace") for command in commands]
+    return "".join(one.communicate(timeout=600)[0] for one in running)
+
+
+def reports(said: str) -> list[tuple[float, tuple[int, ...]]]:
+    """When and what, without a report that says the same as the last one of its kind."""
+    out, last = [], {KEYBOARD: keyboard(0), MOUSE: mouse()}
+    for minutes, seconds, rest in re.findall(r"@\d\d:(\d\d):(\d\d\.\d+)[^\n]*notify_func: payload\n([^\n]*)", said):
+        data = tuple(int(one, 16) for one in re.findall(r"(?<= )[0-9a-f]{2}(?= )", rest.split("|")[0]))
+        moves = len(data) == MOUSE and any(data[1:])
+        if last.get(len(data), data) != data or moves:
+            out.append((60 * int(minutes) + float(seconds), data))
+        last[len(data)] = data if not moves else (data[0], *mouse()[1:])
+    return out
+
+
+def problems(said: str) -> list[str]:
+    found, wrong = reports(said), []
+    if "currently being driven by the SOC" in said:
+        wrong.append("a line of a cartridge with keys was driven")
+    for (what, wanted, due), (at, got) in zip(WANTED, found, strict=False):
+        if got != wanted:
+            return [*wrong, f"{what}: {got} at {at:.3f} s instead of {wanted} at {due} s"]
+        if not -0.05 <= at - due <= FASTEST_LOOK:
+            wrong.append(f"{what}: at {at:.3f} s instead of {due} s")
+        print(f"{at:7.3f} s  {what}")
+    if len(found) != len(WANTED):
+        wrong.append(f"{len(found)} reports instead of {len(WANTED)}")
+    return wrong
+
+
+def main() -> int:
+    programs, *devices, log = (Path(name).resolve() for name in sys.argv[1:])
+    *halves, computer = devices
+    said = simulate(programs, halves, computer)
+    log.write_text(said)
+    wrong = problems(said)
+    print(*wrong, sep="\n")
+    return bool(wrong)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

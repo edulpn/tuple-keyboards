@@ -1,0 +1,5 @@
+description: The I2C bus of a simulated module bay
+
+compatible: "tuple,fake-i2c"
+
+include: [i2c-controller.yaml, pinctrl-device.yaml]

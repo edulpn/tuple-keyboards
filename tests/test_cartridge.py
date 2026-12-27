@@ -317,7 +317,7 @@ def test_damage_on_the_way_is_noticed(bench):
     assert told(bench, has(KNOB), *sent, "theirs", "wants") == ["-", "0"]
 
 
-# ---- the trackball
+# ---- the trackball: its sensor is upside down, and on the rhs the cartridge is as well
 
 def ball(*commands, data=TRACKBALL):
     return [*plug("ball", data), *commands]
@@ -328,7 +328,7 @@ def test_the_trackballs_sensor_is_set_up(bench):
     assert (int(performance), int(cpi) * 200) == (13, 800)
 
 
-@pytest.mark.parametrize("turned, way", [(False, 1), (True, -1)])
+@pytest.mark.parametrize("turned, way", [(False, -1), (True, 1)])
 @pytest.mark.parametrize("x, y", [(1, 0), (0, 1), (-1, 0), (0, -1), (2047, -2047), (255, 256), (-256, -257)])
 def test_every_size_of_movement_arrives(bench, turned, way, x, y):
     (moved,) = told(bench, *ball(f"move {x} {y}", "run 20", "pointer"), turned=turned)
@@ -344,7 +344,7 @@ def test_no_movement_gets_lost(bench):
         commands += [f"move {x} {y}", f"run {dice.randint(0, 20)}"]
     (said,) = told(bench, *ball(*commands, "run 100", "pointer"))
     assert abs(moved[0]) > 2 ** 16
-    assert [(one + 2 ** 15) % 2 ** 16 - 2 ** 15 for one in moved] == numbers(said)[:2]
+    assert [(one + 2 ** 15) % 2 ** 16 - 2 ** 15 for one in moved] == [-one for one in numbers(said)[:2]]
 
 
 def test_speed_and_turn(bench):
@@ -355,7 +355,7 @@ def test_speed_and_turn(bench):
 
 def test_a_trackball_that_lost_its_power_is_set_up_again(bench):
     lost, found, moved = told(bench, *ball("power", "get 0x11", "run 1000", "get 0x11", "move 5 6", "run 20", "pointer"))
-    assert (lost, found, numbers(moved)[:2]) == ("0", "13", [5, 6])
+    assert (lost, found, numbers(moved)[:2]) == ("0", "13", [-5, -6])
 
 
 def test_the_sensor_sleeps_with_the_keyboard(bench):
@@ -430,11 +430,29 @@ def test_a_stick_behind_registers(bench):
 STEP = 64                                       # of the trackball's description
 
 
+def under_qmk(folder, name, *sources):
+    """A program from some of our files for QMK, and the stand-in for the rest of it."""
+    program = folder / name
+    subprocess.run(["gcc", *STRICT, '-DQMK_KEYBOARD_H="quantum.h"', "-I", BENCH / "qmk", "-I", CORE.parent, "-I", CORE, "-o", program,
+                    *(CORE.parent / "qmk" / source for source in sources), BENCH / "qmk" / f"{name}.c"], check=True, timeout=60)
+    return program
+
+
+@pytest.mark.parametrize("held_for, scl_held, wanted", [
+    (0, 0, [1, 1, 0]),                          # nothing is wrong
+    (4, 0, [1, 1, 4]),                          # a chip that was interrupted in a byte
+    (99, 0, [0, 0, 9]), (0, 1, [0, 0, 0]),      # a short: the driver, which would wait for it, isn't even asked
+])
+def test_a_bus_that_is_held_low(tmp_path, held_for, scl_held, wanted):
+    program = under_qmk(tmp_path, "bus", "port.c")
+    done = subprocess.run([program, str(held_for), str(scl_held)], capture_output=True, text=True, check=True, timeout=10)
+    *said, us, scl_is_the_drivers = numbers(done.stdout)
+    assert said == wanted and us <= 100 and scl_is_the_drivers
+
+
 @pytest.fixture(scope="session")
 def halves(tmp_path_factory):
-    glue, program = CORE.parent / "qmk", tmp_path_factory.mktemp("qmk") / "halves"
-    subprocess.run(["gcc", *STRICT, '-DQMK_KEYBOARD_H="quantum.h"', "-I", BENCH / "qmk", "-I", CORE.parent, "-o", program, *sorted(CORE.glob("*.c")),
-                    glue / "pointing.c", glue / "effects.c", BENCH / "qmk" / "halves.c"], check=True, timeout=60)
+    program = under_qmk(tmp_path_factory.mktemp("qmk"), "halves", "pointing.c", "effects.c", *sorted(CORE.glob("*.c")))
 
     def run(*commands):
         done = subprocess.run([program], input="\n".join(commands), capture_output=True, text=True, timeout=60)
@@ -503,7 +521,8 @@ def test_the_chip_is_written_and_read_back_over_the_serial_port(bench):
     """From the last page to the first, as tuple_kb/cartridge.py does: until the header is there, nothing starts."""
     pages = [f"serial w {at:04x} {PAD[at:at + 32].hex()}" for at in range(0, len(PAD), 32)][::-1]
     said = told(bench, *plug("keys", b"\xFF" * 32), *pages[:-1], "run 600", "state", pages[-1], "run 1000", "state",
-                "serial r 0000 20", "serial r 0 40", "serial w 0010 " + "00" * 32, "serial w 0 0g", "serial hello", "serial " + "x" * 90)
+                "serial r 0000 20", "serial r 0 40", "serial w 0010 " + "00" * 32, "serial w 0 0g",
+                "serial hello", "serial " + "x" * 90)
     assert said[:len(pages) - 1] == ["ok"] * (len(pages) - 1)
     after = said[len(pages) - 1:]
     assert state(after[0]) in ("blank", "reading") and after[1] == "ok" and after[2].endswith("Number pad")

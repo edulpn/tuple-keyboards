@@ -2,6 +2,7 @@ name = "Trackball (34 mm)"
 
 [sensor]
 kind = "pmw3610"
+turn = 180                                  # it sits upside down on its board, so both of its axes run backwards
 cpi = 800                                   # counts per inch of the ball's surface: about 3400 in one turn
 
 [pointer]

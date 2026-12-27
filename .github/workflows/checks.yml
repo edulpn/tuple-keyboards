@@ -63,8 +63,31 @@ jobs:
           cache-from: type=gha
       - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb check --build ${{ matrix.build }}
 
-  # everything needed to build one, and the firmware's source files for the two jobs below
+  # everything needed to build one
   files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: tuple
+          cache-from: type=gha
+      - run: |
+          for step in order print parts firmware; do
+            docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb "$step"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: files
+          path: out/
+
+  # the firmware's source files alone, which the jobs below don't have to wait long for
+  sources:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -80,18 +103,18 @@ jobs:
           tags: tuple
           cache-from: type=gha
       - run: |
-          for step in order print parts firmware; do
-            docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb "$step"
-          done
+          docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware
+          docker run --rm -v "$PWD":/work tuple python3 -m tests.zmk.cartridges > cartridges.h
+          sudo mv cartridges.h out/
       - id: pins
         run: echo "qmk=$(sed -n 's/^REVISION = "\([^"]*\)".*/\1/p' tuple_kb/build/firmware/qmk.py)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
-          name: files
+          name: sources
           path: out/
 
   qmk:
-    needs: files
+    needs: sources
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container: ghcr.io/qmk/qmk_cli@sha256:b7d7fa8fb4432b569931de5ad59098cb788f440ed61a62c5126746b71aee0f4a     # 2026-12-26
@@ -99,11 +122,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: qmk/qmk_firmware
-          ref: ${{ needs.files.outputs.qmk }}
+          ref: ${{ needs.sources.outputs.qmk }}
           submodules: recursive
       - uses: actions/download-artifact@v7
         with:
-          name: files
+          name: sources
           path: sources/
       - run: |
           git config --global --add safe.directory '*'
@@ -121,14 +144,14 @@ jobs:
           path: files/
 
   zmk:
-    needs: files
+    needs: sources
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     container: zmkfirmware/zmk-build-arm@sha256:edb1c953438c6f720ddb79c3762f3972013b7fbbaf4fff3592fc869983e7afc5    # Zephyr 4.1
     steps:
       - uses: actions/download-artifact@v7
         with:
-          name: files
+          name: sources
           path: sources/
       - run: |
           mkdir -p files
@@ -153,3 +176,41 @@ jobs:
         with:
           name: firmware-wireless
           path: files/
+
+  # both halves of the wireless firmware on simulated chips, with cartridges that come and go: tests/zmk
+  zmk-simulated:
+    needs: sources
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: zmkfirmware/zmk-build-arm@sha256:edb1c953438c6f720ddb79c3762f3972013b7fbbaf4fff3592fc869983e7afc5    # Zephyr 4.1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: tuple
+      - uses: actions/download-artifact@v7
+        with:
+          name: sources
+          path: sources/
+      - run: |
+          module=$PWD/sources/tuple58/wireless/firmware
+          mkdir work; cp -r "$module/config" work/config; cd work
+          west init -l config
+          west config manifest.group-filter -- +babblesim
+          west update --fetch-opt=--filter=tree:0
+          west zephyr-export
+          make -C tools/bsim everything > /dev/null
+          export BSIM_OUT_PATH=$PWD/tools/bsim BSIM_COMPONENTS_PATH=$PWD/tools/bsim/components
+          for half in lhs rhs; do
+            west build -s zmk/app -d "build/$half" -b nrf52_bsim//zmk_test_mock -- -DSHIELD="fake_bay tuple58_$half" \
+              -DZMK_CONFIG="$module/config" -DZMK_EXTRA_MODULES="$module;$OLDPWD/tuple/tests/zmk" -DCARTRIDGES_DIR="$OLDPWD/sources" \
+              -DEXTRA_DTC_OVERLAY_FILE="$OLDPWD/tuple/tests/zmk/simulated.overlay"
+          done
+          west build -s zmk/app/tests/ble/central -d build/computer -b nrf52_bsim
+          python3 "$OLDPWD/tuple/tests/zmk/run.py" tools/bsim/bin build/lhs/zephyr/zmk.exe build/rhs/zephyr/zmk.exe \
+            build/computer/zephyr/zephyr.exe simulated.log
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: simulated
+          path: work/simulated.log
+          if-no-files-found: ignore

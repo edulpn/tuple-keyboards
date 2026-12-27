@@ -1,0 +1,165 @@
+// A module bay for a simulated half: cartridges come and go, their keys and knobs join pins of the simulated chip, and their memory chip and
+// sensor are on its I2C bus. What happens when is in the tables below, in milliseconds since the start. run.py knows what it should lead to.
+#define DT_DRV_COMPAT tuple_fake_i2c
+
+#include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/i2c.h>
+#include <zephyr/kernel.h>
+#include "cartridges.h"
+
+#define HALF DT_INST(0, tuple_half)
+#define ON_RHS DT_PROP(HALF, turned)
+#define CHIP 0x50
+#define SENSOR 0x63
+#define NOBODY 0xFF
+
+// The simulated chip's own functions, for tests: NRF_GPIO.h of nrf_hw_models
+void nrf_gpio_test_register_out_callback(void (*callback)(unsigned int port, unsigned int pin, bool high));
+void nrf_gpio_test_change_pin_level(unsigned int port, unsigned int pin, bool high);
+bool nrf_gpio_get_pin_level(unsigned int port, unsigned int pin);
+
+typedef struct {
+    uint8_t port, pin;
+} place_t;
+
+#define PLACE(node, property, i) {DT_PROP(DT_GPIO_CTLR_BY_IDX(node, property, i), port), DT_GPIO_PIN_BY_IDX(node, property, i)}
+
+static const place_t rows[] = {DT_FOREACH_PROP_ELEM_SEP(HALF, row_gpios, PLACE, (, ))};
+static const place_t columns[] = {DT_FOREACH_PROP_ELEM_SEP(HALF, col_gpios, PLACE, (, )),
+                                  DT_FOREACH_PROP_ELEM_SEP(HALF, line_gpios, PLACE, (, ))};       // the cartridge's lines among them
+
+enum { GPIO1 = DT_PROP_LEN(HALF, col_gpios), GPIO2, SCLK, MOSI, MISO, CS };
+
+typedef enum { PLUG_PAD, PLUG_SENSOR, UNPLUG, PRESS, RELEASE, CLOSE, OPEN, MOVE } what_t;
+
+typedef struct {
+    uint32_t at;
+    what_t what;
+    int8_t one, two;                    // a column and a row; a line; how far
+} step_t;
+
+#define TAP(at, column, row) {at, PRESS, column, row}, {at + 100, RELEASE, column, row}
+#define DETENT(at, first, second) {at, CLOSE, first}, {at + 10, CLOSE, second}, {at + 20, OPEN, first}, {at + 30, OPEN, second}
+
+static const step_t steps[] = {
+#if ON_RHS
+    {23000, PLUG_PAD},
+    TAP(27000, CS, 3),                  // turned, its last key is the first one
+    DETENT(28000, MOSI, MISO),
+    {29000, PRESS, CS, 3},
+    {29500, UNPLUG},
+    {31000, PLUG_SENSOR},
+    {33000, MOVE, 10, -4},
+#else
+    {12000, PLUG_PAD},
+    TAP(13000, 0, 0),                   // the half's own
+    TAP(14000, GPIO1, 0),
+    DETENT(14500, MOSI, MISO),
+    DETENT(14800, MISO, MOSI),
+    TAP(15000, 1, 4),                   // the push button
+    {15500, PRESS, CS, 3},              // holds fn
+    TAP(15700, GPIO1, 0),
+    {16000, RELEASE, CS, 3},
+    TAP(16200, CS, 1),
+    {16500, PRESS, GPIO2, 0},
+    {17000, UNPLUG},
+    {19000, PLUG_SENSOR},
+    {21000, MOVE, 10, -4},
+    {22000, UNPLUG},
+#endif
+};
+
+static const uint8_t *chip;
+static size_t chip_size;
+static uint8_t pressed[ARRAY_SIZE(columns)];                        // a bit for each row
+static bool closed[ARRAY_SIZE(columns)];
+static int8_t moved[2];
+
+// ---- the pins
+
+static bool is_low(size_t column) {
+    if (closed[column]) return true;
+    for (size_t row = 0; row < ARRAY_SIZE(rows); row++)
+        if (pressed[column] & BIT(row) && !nrf_gpio_get_pin_level(rows[row].port, rows[row].pin)) return true;
+    return false;
+}
+
+// Everything that nothing holds low is high: the chip's own pull-ups aren't simulated.
+static void join(void) {
+    for (size_t i = 0; i < ARRAY_SIZE(columns); i++) nrf_gpio_test_change_pin_level(columns[i].port, columns[i].pin, !is_low(i));
+}
+
+static void row_changed(unsigned int port, unsigned int pin, bool high) {
+    for (size_t row = 0; row < ARRAY_SIZE(rows); row++)
+        if (rows[row].port == port && rows[row].pin == pin) join();
+}
+
+// ---- the bus
+
+static void answer(struct i2c_msg *message, const uint8_t *from, size_t size) {
+    memset(message->buf, 0xFF, message->len);
+    memcpy(message->buf, from, MIN(size, message->len));
+}
+
+static int transfer(const struct device *device, struct i2c_msg *messages, uint8_t count, uint16_t address) {
+    uint8_t who = !chip ? NOBODY : address == CHIP || (address == SENSOR && chip == sensor) ? address : NOBODY;
+    if (who == NOBODY) return -EIO;
+    if (count < 2) return 0;            // a setting of the sensor's
+    const uint8_t *asked = messages[0].buf;
+    if (who == SENSOR) {
+        answer(&messages[1], (const uint8_t *)moved, sizeof(moved));
+        memset(moved, 0, sizeof(moved));
+    } else {
+        size_t at = MIN(asked[0] << 8 | asked[1], chip_size);
+        answer(&messages[1], chip + at, chip_size - at);
+    }
+    return 0;
+}
+
+static int configure(const struct device *device, uint32_t settings) {
+    return 0;
+}
+
+static DEVICE_API(i2c, api) = {.configure = configure, .transfer = transfer};
+
+DEVICE_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL, CONFIG_I2C_INIT_PRIORITY, &api);
+
+// ---- what happens
+
+static void plug(const uint8_t *with, size_t size) {
+    chip = with;
+    chip_size = size;
+}
+
+static void unplug(void) {
+    plug(NULL, 0);
+    memset(pressed, 0, sizeof(pressed));
+    memset(closed, 0, sizeof(closed));
+}
+
+static void act(const step_t *step) {
+    switch (step->what) {
+    case PLUG_PAD: plug(pad, sizeof(pad)); break;
+    case PLUG_SENSOR: plug(sensor, sizeof(sensor)); break;
+    case UNPLUG: unplug(); break;
+    case PRESS: pressed[step->one] |= BIT(step->two); break;
+    case RELEASE: pressed[step->one] &= ~BIT(step->two); break;
+    case CLOSE: closed[step->one] = true; break;
+    case OPEN: closed[step->one] = false; break;
+    case MOVE:
+        moved[0] = step->one;
+        moved[1] = step->two;
+    }
+    join();
+}
+
+static void play(void) {
+    nrf_gpio_test_register_out_callback(row_changed);
+    join();
+    for (size_t i = 0; i < ARRAY_SIZE(steps); i++) {
+        k_sleep(K_TIMEOUT_ABS_MS(steps[i].at));
+        act(&steps[i]);
+    }
+}
+
+K_THREAD_DEFINE(player, 1024, play, NULL, NULL, NULL, 0, 0, 0);

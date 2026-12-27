@@ -1,4 +1,4 @@
-// Stands in for QMK while tests/test_cartridge.py runs cartridge/qmk/pointing.c and effects.c on the computer. The keycodes are QMK's.
+// Stands in for QMK while tests/test_cartridge.py runs some of cartridge/qmk on the computer. The keycodes are QMK's.
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>
@@ -12,6 +12,22 @@
 enum { KC_NO, KC_TRNS, KC_MUTE = 0xA8, KC_VOLU, KC_VOLD, KC_MNXT, KC_MPRV, KC_MPLY = 0xAE, KC_BRIU = 0xBD, KC_BRID, MS_BTN1 = 0xD1 };
 #define MO(layer) (0x5220 | (layer))
 #define CARTRIDGE 0x7E00
+
+typedef uint8_t pin_t;
+
+#define I2C1_SDA_PIN 2
+#define I2C1_SCL_PIN 3
+#define I2C1_SCL_PAL_MODE 1
+#define CARTRIDGE_LINES {28, 27, 6, 7, 4, 5}
+
+void gpio_set_pin_input(pin_t pin);
+void gpio_set_pin_input_high(pin_t pin);
+void gpio_set_pin_output(pin_t pin);
+void gpio_write_pin(pin_t pin, bool high);
+bool gpio_read_pin(pin_t pin);
+void palSetLineMode(pin_t pin, int mode);
+void wait_us(uint16_t us);
+uint32_t timer_read32(void);
 
 typedef struct {
     uint8_t buttons;

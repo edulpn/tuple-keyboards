@@ -1,0 +1,15 @@
+// What the keyboard's shield expects of its controller and the simulated chip doesn't have. It goes before that shield.
+/ {
+    i2c0: fake_i2c {
+        compatible = "tuple,fake-i2c";
+        #address-cells = <1>;
+        #size-cells = <0>;
+        status = "disabled";
+    };
+
+    adc: fake_adc {
+    };
+
+    zephyr_udc0: fake_usb {
+    };
+};
