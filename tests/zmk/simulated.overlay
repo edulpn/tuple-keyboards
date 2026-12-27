@@ -18,6 +18,11 @@
         ;
 };
 
+// It is on two of the columns.
 &uart1 {
-    status = "disabled";                // it is on two of the columns
+    status = "disabled";
+};
+
+&bt_hci_uart {
+    status = "disabled";
 };
