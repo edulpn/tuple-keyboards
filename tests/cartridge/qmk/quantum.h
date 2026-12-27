@@ -50,6 +50,5 @@ bool matrix_is_on(uint8_t row, uint8_t column);
 uint16_t keycode_at_keymap_location_raw(uint8_t layer, uint8_t row, uint8_t column);
 uint16_t keycode_at_encodermap_location_raw(uint8_t layer, uint8_t knob, bool clockwise);
 bool is_keyboard_left(void);
-bool is_transport_connected(void);
 report_mouse_t mousekey_get_report(void);
 report_mouse_t pointing_device_task_combined_user(report_mouse_t lhs, report_mouse_t rhs);

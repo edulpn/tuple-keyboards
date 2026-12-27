@@ -4,6 +4,7 @@
 #include "../core/hand.h"
 #include "../core/pointer.h"
 #include "qmk.h"
+#include "split_util.h"
 
 #define FURTHEST 2048                       // counts between two reports: more than any hand moves
 
