@@ -77,7 +77,7 @@ A [test](../tests/test_firmware.py) plants a fault of each kind, over a hundred 
 **Cartridges** are also run, on the computer:
 
 - [One test](../tests/test_cartridge.py) compiles the code that both firmwares share with a simulated memory chip, [trackball sensor and trackpad](../tests/cartridge). They stop at anything that the real ones wouldn't put up with. It tries good chips, blank, damaged and half-written ones, unplugging, one kind after another, a bus that is held low, and counts whether every movement arrives.
-- [The other](../tests/zmk) runs in CI: the whole wireless firmware, compiled for a simulated nRF52, one for each half. They talk over simulated Bluetooth while cartridges come and go, and a simulated computer has to get every key, turn and movement, and nothing else.
+- [The other](../tests/zmk) runs in CI: the whole wireless firmware, compiled for a simulated nRF52, one for each half. They talk over simulated Bluetooth while cartridges come and go and one is written in the rhs, over a simulated serial port in the place of USB. A simulated computer has to get every key, turn and movement, and nothing else.
 
 What it doesn't cover: how it behaves on a real controller. The [firmware page](firmware.md#not-proven-yet) lists what to try first.
 
