@@ -24,6 +24,16 @@ void pointer_sleep(void);
 uint16_t pointer_rest(void);                // the ms until pointer_task has something to do, if its lines stay as they are
 uint8_t pointer_lines(void);                // a bit for each line that changes when there is something to do
 
+// Where a stick is when nobody touches it. A hand may still be on it just after it went in, so it only counts once it has been still.
+typedef struct {
+    int32_t at;
+    uint32_t since;
+    bool known;
+} middle_t;
+
+void middle_forget(middle_t *middle);
+int32_t middle_lean(middle_t *middle, int32_t value, int32_t full);     // how far it leans, in counts a look. `full`: the most it can
+
 // For whoever turns movement into scrolling: whole steps out of counts, and what is left over stays in `rest`.
 int16_t pointer_steps(int32_t *rest, int32_t counts, int32_t step);
 

@@ -6,6 +6,7 @@
 #include "qmk.h"
 #include "split_util.h"
 
+#define ASLEEP_MS 500                       // without a report: the computer slept, and what moved meanwhile was nobody's hand
 #define FURTHEST 2048                       // counts between two reports: more than any hand moves
 
 bool pointing_device_driver_init(void) {
@@ -33,14 +34,14 @@ static bool is_zero(report_mouse_t all) {
 }
 
 // Since the last time. A half that has just started counts from 0 again.
-static report_mouse_t difference(report_mouse_t all, bool rhs) {
+static report_mouse_t difference(report_mouse_t all, bool rhs, bool slept) {
     static report_mouse_t last[2];
     report_mouse_t before = last[rhs], since = all;
     since.x = (int16_t)(all.x - before.x);
     since.y = (int16_t)(all.y - before.y);
     since.h = (int8_t)(all.h - before.h);
     since.v = (int8_t)(all.v - before.v);
-    if (is_zero(before) || is_zero(all) || MAX(abs(since.x), abs(since.y)) > FURTHEST) since.x = since.y = since.h = since.v = 0;
+    if (slept || is_zero(before) || is_zero(all) || MAX(abs(since.x), abs(since.y)) > FURTHEST) since.x = since.y = since.h = since.v = 0;
     last[rhs] = all;
     return since;
 }
@@ -93,9 +94,12 @@ static void let_go(report_mouse_t *of_the_other_half) {
 }
 
 report_mouse_t pointing_device_task_combined_kb(report_mouse_t lhs, report_mouse_t rhs) {
+    static uint32_t last;
+    bool slept = timer_elapsed32(last) > ASLEEP_MS;
+    last = timer_read32();
     let_go(is_keyboard_left() ? &rhs : &lhs);
     held = mousekey_get_report().buttons | lhs.buttons | rhs.buttons;
-    lhs = used(difference(lhs, false), false);
-    rhs = used(difference(rhs, true), true);
+    lhs = used(difference(lhs, false, slept), false);
+    rhs = used(difference(rhs, true, slept), true);
     return pointing_device_task_combined_user(lhs, rhs);
 }

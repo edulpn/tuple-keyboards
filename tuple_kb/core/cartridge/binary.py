@@ -115,7 +115,11 @@ def decode(data: bytes) -> Description:
         tag, size = data[at], data[at + 1]
         records.setdefault(tag, []).append(data[at + 2:at + 2 + size])
         at += 2 + size
-    return _description(records)
+    try:
+        return _description(records)
+    except (struct.error, IndexError, KeyError, ValueError) as problem:
+        raise DescriptionError("the description uses something that this program doesn't know: is it older than the one that wrote it?"
+                               ) from problem
 
 
 def _description(records: dict[int, list[bytes]]) -> Description:

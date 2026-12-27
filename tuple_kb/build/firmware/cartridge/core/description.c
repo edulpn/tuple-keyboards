@@ -1,6 +1,7 @@
 // See description.h.
 #include "description.h"
 #include <string.h>
+#include "chip.h"
 
 enum { TAG_NAME = 1, TAG_KEYS, TAG_BUTTON, TAG_KNOB, TAG_AXIS, TAG_SENSOR, TAG_REGISTERS, TAG_POINTER, TAG_LIGHTS, TAG_LAYER };
 enum { EFFECT_SIZE = 3 };
@@ -118,6 +119,7 @@ static description_error_t parse_record(uint8_t tag, const uint8_t *data, uint8_
         case TAG_AXIS: return parse_axis(data, length, into, used);
         case TAG_SENSOR: return parse_sensor(data, length, into, used);
         case TAG_REGISTERS:
+            if (!length || data[0] == CHIP_ADDRESS) return DESCRIPTION_WRONG;       // it would write into the description itself
             into->sensor.registers = data;
             into->sensor.registers_length = length;
             return DESCRIPTION_GOOD;

@@ -60,7 +60,10 @@ class Port:
         while b"\n" not in self.rest:
             if not select.select([self.file], [], [], max(until - time.monotonic(), 0))[0]:
                 raise ChipError(f"{self.path}: no answer to '{line}'")
-            self.rest += os.read(self.file, 256)
+            some = os.read(self.file, 256)
+            if not some:                                # ready, and nothing to read: the other end is gone
+                raise ChipError(f"{self.path}: the keyboard isn't there any more")
+            self.rest += some
         answer, self.rest = self.rest.split(b"\n", 1)
         text = answer.decode(errors="replace").strip()
         if text.startswith("error"):

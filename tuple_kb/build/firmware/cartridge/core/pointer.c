@@ -8,6 +8,7 @@
 #define RETRY_MS 1000
 #define STICK_FULL 512                      // the most an analog axis can lean, of 1023
 #define STILL 8                             // percent: leaning less than this is resting
+#define REST_MS 500                         // and as long as this at one place is where it rests
 #define MOST_PER_LOOK (1000 * COUNT * LOOK_MS / 1000)
 #define COUNTS_PER_STEP 50                  // when an axis scrolls: 20 steps a second
 #define REMEMBERED_STEPS 4                  // of scrolling, for which way it goes
@@ -26,8 +27,8 @@ static phase_t phase;
 static uint8_t start_step, held, tapped, half_turn;
 static uint32_t due, tapped_at;
 static int32_t rest_x, rest_y, rest_h, rest_v;
-static int16_t axis_middle[MAX_AXES];
-static bool middle_known, silent;
+static middle_t axis_middle[MAX_AXES];
+static bool silent;
 
 int16_t pointer_steps(int32_t *rest, int32_t counts, int32_t step) {
     int32_t all = *rest + counts;
@@ -43,9 +44,24 @@ int16_t pointer_scroll(scroll_t *scroll, bool along, int32_t counts, int32_t ste
     return 0;
 }
 
-int32_t lean(int32_t deflection, int32_t full) {
+// The movement in one look of a stick that leans so far, of `full`: when it leans all the way, 1000 counts a second.
+static int32_t lean(int32_t deflection, int32_t full) {
     if (!full || abs(deflection) * PERCENT < full * STILL) return 0;
     return deflection * MOST_PER_LOOK / full;
+}
+
+void middle_forget(middle_t *middle) {
+    *middle = (middle_t){.at = -1000000, .since = port_now()};
+}
+
+int32_t middle_lean(middle_t *middle, int32_t value, int32_t full) {
+    if (middle->known) return lean(value - middle->at, full);
+    if (abs(value - middle->at) * PERCENT > full * STILL / 2) {
+        middle->at = value;
+        middle->since = port_now();
+    }
+    middle->known = port_now() - middle->since >= REST_MS;
+    return 0;
 }
 
 static int32_t possible(int32_t movement) {
@@ -90,7 +106,8 @@ void pointer_start(const description_t *of, bool turned) {
     driver = drivers[of->sensor.kind];
     half_turn = turned ? 2 : 0;
     rest_x = rest_y = rest_h = rest_v = 0;
-    middle_known = silent = false;
+    silent = false;
+    for (uint8_t i = 0; i < MAX_AXES; i++) middle_forget(&axis_middle[i]);
     phase = of->axis_count ? RUNNING : STOPPED;
     after(0);
     if (driver) start_sensor();
@@ -130,12 +147,9 @@ static void look_at_axes(void) {
     int32_t by[MOVES] = {0};
     for (uint8_t i = 0; i < description->axis_count; i++) {
         const axis_t *axis = &description->axes[i];
-        int16_t value = port_analog(axis->line);
-        if (!middle_known) axis_middle[i] = value;          // nobody touches it just after it went in
-        int32_t leaning = lean(value - axis_middle[i], STICK_FULL) * axis->speed / PERCENT;
+        int32_t leaning = middle_lean(&axis_middle[i], port_analog(axis->line), STICK_FULL) * axis->speed / PERCENT;
         by[axis->moves] += axis->reversed ? -leaning : leaning;
     }
-    middle_known = true;
     turn(&by[MOVES_X], &by[MOVES_Y], half_turn);
     turn(&by[SCROLLS_X], &by[SCROLLS_Y], half_turn);
     move(by[MOVES_X], by[MOVES_Y], PERCENT);

@@ -300,6 +300,20 @@ def test_knobs_count_detents_both_ways_and_ignore_bounces(bench):
     assert said == ["2"], "this knob has a detent at every other change"
 
 
+def test_a_knob_that_went_in_between_two_detents_counts_them_all(bench):
+    """A hand held it there. Once it has rested, each click counts, also back and forth."""
+    def to(a, b):
+        return [f"line {GPIO1} {a}", f"line {GPIO2} {b}"]
+    rests = [((1, 1), ((0, 1), (0, 0))), ((0, 0), ((0, 1), (1, 1)))]            # from where, and by which contacts to the other
+    clicks, at = [], 1
+    for _ in range(6):                                                          # there and back, there and back
+        between, there = rests[at][1]
+        clicks += [*to(*between), "run 5", *to(*there), "run 400", "knob 0"]
+        at = 1 - at
+    said = told(bench, *to(0, 1), *plug("keys", KNOB), *to(0, 0), "run 400", "knob 0", *clicks)
+    assert said[1:] == ["-1", "1"] * 3 or said[1:] == ["1", "-1"] * 3
+
+
 @pytest.mark.parametrize("last", [["unplug"], []], ids=["taken out", "still there"])
 def test_a_knob_that_is_lifted_out_doesnt_turn(bench, last):
     """It can rest with both contacts closed, and they open one after the other. That looks like a detent until the chip is gone too."""
@@ -425,7 +439,7 @@ def test_the_sensor_sleeps_with_the_keyboard(bench):
     ("#define HALF_CLOCK 2 ", "#define HALF_CLOCK 1 ", "half a clock is too short"),
     ("    settings(true);\n    write(0x2D", "    write(0x2D", "a setting without the clock for it"),
     ("    port_wait_us(300);\n", "    port_wait_us(100);\n", "a setting before its clock runs"),
-    ("return 50;", "return 5;", "talking to a sensor that is still starting"),
+    ("#define STARTS_MS 200 ", "#define STARTS_MS 50 ", "talking to a sensor that is still starting"),
     ("    port_wait_us(12);\n", "", "the chip select ends a write too soon"),
     ("    port_wait_us(32);\n", "    port_wait_us(5);\n", "too soon after a write"),
     ("    port_wait_us(6);\n", "", "reading before the sensor has the answer"),
@@ -472,6 +486,20 @@ def test_a_stick_moves_as_fast_as_it_leans(bench):
     still, moved, scrolled = map(numbers, said)
     assert still == [0] * 5 and 480 <= moved[0] <= 520 and moved[1:] == [0] * 4, "half of 1000 counts a second, by its speed"
     assert scrolled[0] - moved[0] == 0 and 18 <= scrolled[3] <= 21, "30 of 512 is still at rest"
+
+
+def test_a_stick_that_was_held_when_it_went_in_doesnt_drift(bench):
+    said = told(bench, f"volts {GPIO1} 600", f"volts {GPIO2} 500", *plug("keys", encode(parse(STICK)), 300), f"volts {GPIO1} 512",
+                "run 3000", "pointer", f"volts {GPIO1} 1023", "run 1000", "pointer")
+    assert numbers(said[0]) == [0] * 5 and 480 <= numbers(said[1])[0] <= 520
+
+
+def test_no_sensor_is_where_the_chip_is(bench):
+    """Its writes would go into the description. The command refuses that too, so the byte is changed here."""
+    data = bytearray(encode(parse(REGISTERS)))
+    data[data.index(0x63)] = 0x50
+    data[6:8] = crc16(bytes(data[8:]), crc16(bytes(data[:6]))).to_bytes(2, "little")
+    assert "wrong" in told(bench, *plug("i2c", bytes(data)), "state")[0]
 
 
 def test_a_sensor_that_only_the_description_knows(bench):
@@ -555,6 +583,12 @@ def test_a_half_that_restarts_doesnt_throw_the_pointer(halves, meanwhile):
     """Also when the ball moves at once, so that the other half never sees it at 0, 0."""
     reports = halves(*["look 2000 900", "send"] * 2, "restart", *meanwhile, "look 7 7", "send", "look 1 2", "send")
     assert reports[-1][:2] == [1, 2] and {tuple(report) for report in reports[2:-1]} == {(0,) * 4}
+
+
+def test_what_moves_while_the_computer_sleeps_doesnt_count(halves):
+    """QMK asks for no reports then, and the desk may have been bumped."""
+    reports = halves("look 1 1", "send", "wait 100", "look 30 0", "send", "wait 60000", "look 300 40", "send", "look 2 3", "send")
+    assert [report[:2] for report in reports] == [[0, 0], [30, 0], [0, 0], [2, 3]]
 
 
 def test_a_long_silence_doesnt_scroll_the_wrong_way(halves):
@@ -718,6 +752,26 @@ def test_the_command_says_what_is_wrong(keyboard, tmp_path, capsys, monkeypatch)
     bad.write_text(NUMBER_PAD.replace("pulses = 24", "pulses = 25"))
     assert tool.main(["encode", str(bad), str(tmp_path / "bad.bin")]) == 1
     assert "knobs[0]: 25 pulses" in capsys.readouterr().err
+
+
+def test_a_cable_that_is_pulled_out_ends_the_command():
+    ours, theirs = pty.openpty()
+    port = tool.Port(os.ttyname(theirs))
+    os.close(theirs)
+    threading.Timer(0.2, os.close, (ours,)).start()
+    with pytest.raises((tool.ChipError, OSError)):
+        port.ask("?")
+    port.close()
+
+
+@pytest.mark.parametrize("record", [
+    bytes((6, 8)) + bytes(8), bytes((6, 7, 9)) + bytes(6), bytes((10, 1, 5)), bytes((1, 1, 0xFF)), b"\x04\x04",
+], ids=["a longer sensor", "another sensor", "another layer", "a name in no alphabet", "cut off"])
+def test_a_description_of_another_version_is_no_crash(record):
+    body = record if record[0] == 1 else b"\x01\x01x" + record
+    head = b"TC\x01\x00" + (8 + len(body)).to_bytes(2, "little")
+    with pytest.raises(DescriptionError, match="doesn't know"):
+        decode(head + crc16(head + body).to_bytes(2, "little") + body)
 
 
 def test_a_port_that_another_program_has_doesnt_stop_the_command(keyboard, tmp_path, capsys, monkeypatch):

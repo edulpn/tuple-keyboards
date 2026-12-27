@@ -37,6 +37,7 @@ bool gpio_read_pin(pin_t pin);
 void palSetLineMode(pin_t pin, int mode);
 void wait_us(uint16_t us);
 uint32_t timer_read32(void);
+#define timer_elapsed32(since) (timer_read32() - (since))
 
 typedef struct {
     uint8_t buttons;

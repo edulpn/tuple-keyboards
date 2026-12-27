@@ -2,11 +2,14 @@
 #include "knobs.h"
 #include <string.h>
 
+#define REST_MS 300                         // as long as this nobody holds a knob between two detents
+
 typedef struct {
     knob_t lines;
     uint8_t contacts;
     int16_t steps;                          // of the contacts, that didn't make a whole detent yet
     int8_t unsure, detents;
+    uint32_t changed;                       // when the contacts did, last
 } turning_t;
 
 static turning_t knobs[MAX_KNOBS];
@@ -51,12 +54,15 @@ bool knobs_task(void) {
     for (uint8_t i = 0; i < count; i++) {
         turning_t *knob = &knobs[i];
         uint8_t now = contacts(&knob->lines);
+        if (now == knob->contacts) continue;
+        if (port_now() - knob->changed >= REST_MS) knob->steps = 0;     // it was at a detent, wherever it was when it went in
+        knob->changed = port_now();
         knob->steps += ways[knob->contacts << 2 | now];
         knob->contacts = now;
         knob->unsure += knob->steps / knob->lines.steps;
         knob->steps %= knob->lines.steps;
-        unsure |= knob->unsure;
     }
+    for (uint8_t i = 0; i < count; i++) unsure |= knobs[i].unsure;
     return unsure;
 }
 

@@ -12,6 +12,7 @@ static int ball_x, ball_y;                        // moved since the sensor was 
 static int bits, shifted, address, page, burst;   // of the transfer that is going on
 static bool sending, bit_out, asleep, open_line;
 static long long clock_edge = NEVER, selected = NEVER, byte_end = NEVER, unlocked = NEVER, reset_low = NEVER, awake = NEVER, written = NEVER;
+static long long tested = NEVER;                  // since when it tests itself
 
 static int clamped(int value) {
     return MIN(MAX(value, -2048), 2047);
@@ -30,6 +31,7 @@ static uint8_t read_register(int at) {
     }
     if (at >= 0x02 && at <= 0x05) return latched[at - 0x02];
     if (at == 0x12) return burst < 4 ? latched[burst++] : 0;
+    if (at == 0x2D && now - tested < 40000000) return 0;
     return registers[page + at];
 }
 
@@ -42,6 +44,7 @@ static void write_register(int at, uint8_t value) {
     at_least(unlocked, 300000, "a setting before its clock runs");
     if (at == 0x7F) page = value == 0xFF ? 0x80 : 0;
     else registers[page + at] = at == 0x2D ? 0x0F : value;
+    if (at == 0x2D) tested = now;
     if (at == 0x3B) asleep = value == 0xE7;
 }
 
@@ -82,7 +85,7 @@ static void select_chip(bool high) {
         if (address & 0x80) at_least(clock_edge, 10000, "the chip select ends a write too soon");
         sending = false;
     } else {
-        at_least(awake, 10000000, "talking to a sensor that is still starting");
+        at_least(awake, 150000000, "talking to a sensor that is still starting");
         at_least(written, 30000, "too soon after a write");
         bits = burst = address = 0;
         selected = now;

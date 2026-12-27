@@ -1,14 +1,13 @@
 // Any I2C sensor that is read from fixed registers: written to at the start, then read again and again. The description says what.
-#include <stdlib.h>
-#include <string.h>
+#include <stddef.h>
+#include "pointer.h"
 #include "sensors.h"
 
 enum { TWO_BYTE_ADDRESS = 1, TWO_BYTE_VALUE = 2, BIG_ENDIAN_VALUE = 4, LEANS = 8, UNSIGNED = 16 };
 enum { AT_ADDRESS, AT_FLAGS, AT_FROM, AT_COUNT = 4, AT_X, AT_Y, AT_FULL, AT_START_COUNT = 9, AT_WRITES };
 #define MOST_READ 16
 
-static int32_t middle_x, middle_y;
-static bool middle_known;
+static middle_t middle_x, middle_y;
 
 // The writes follow each other: how many bytes, and those. No bytes: a wait, of as many milliseconds as the next byte says.
 static const uint8_t *write_at(const sensor_t *sensor, uint8_t index) {
@@ -22,7 +21,8 @@ static bool sends(const sensor_t *sensor, const uint8_t *write) {
 }
 
 static int16_t start(const sensor_t *sensor, uint8_t step) {
-    middle_known = false;
+    middle_forget(&middle_x);
+    middle_forget(&middle_y);
     if (sensor->registers_length < AT_WRITES || sensor->registers[AT_COUNT] > MOST_READ) return START_FAILED;
     if (step == sensor->registers[AT_START_COUNT]) return START_DONE;
     const uint8_t *write = write_at(sensor, step);
@@ -43,17 +43,6 @@ static bool finish(const sensor_t *sensor) {                // the writes after 
     return true;
 }
 
-static void leaning(const uint8_t *record, int32_t x, int32_t y, motion_t *motion) {
-    int32_t full = record[AT_FULL] | record[AT_FULL + 1] << 8;
-    if (!middle_known) {                                    // nobody touches it just after it went in
-        middle_x = x;
-        middle_y = y;
-        middle_known = true;
-    }
-    motion->x = lean(x - middle_x, full);
-    motion->y = lean(y - middle_y, full);
-}
-
 static bool look(const sensor_t *sensor, motion_t *motion) {
     const uint8_t *record = sensor->registers, flags = record[AT_FLAGS], size = flags & TWO_BYTE_VALUE ? 2 : 1;
     const uint8_t *from = record + AT_FROM + (flags & TWO_BYTE_ADDRESS ? 0 : 1);
@@ -63,7 +52,9 @@ static bool look(const sensor_t *sensor, motion_t *motion) {
     motion->news = true;
     int32_t x = value(data + record[AT_X], flags), y = value(data + record[AT_Y], flags);
     if (flags & LEANS) {
-        leaning(record, x, y, motion);
+        int32_t full = record[AT_FULL] | record[AT_FULL + 1] << 8;
+        motion->x = middle_lean(&middle_x, x, full);
+        motion->y = middle_lean(&middle_y, y, full);
     } else {
         motion->x = x * COUNT;
         motion->y = y * COUNT;

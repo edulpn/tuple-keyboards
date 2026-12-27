@@ -29,6 +29,3 @@ typedef struct {
 extern const sensor_driver_t pmw3610_driver, iqs5xx_driver, registers_driver;
 
 #define LOOK_MS 8
-
-// The movement in one look of a stick that leans so far, of `full`: when it leans all the way, 1000 counts a second.
-int32_t lean(int32_t deflection, int32_t full);

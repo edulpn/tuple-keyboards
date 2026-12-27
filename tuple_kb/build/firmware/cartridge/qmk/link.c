@@ -2,6 +2,7 @@
 // asks, and the answer always says what the other half has, and brings the next bytes if they were asked for.
 #include "transactions.h"
 #include "../core/cartridge.h"
+#include "../core/knobs.h"
 #include "../core/other.h"
 #include "qmk.h"
 
@@ -47,6 +48,13 @@ static void ask_now_and_then(void) {
 void matrix_init_kb(void) {
     transaction_register_rpc(CARTRIDGE_DESCRIPTION, answer);
     matrix_init_user();
+}
+
+// Instead of the one below, again and again while the computer sleeps: a cartridge can be changed then too.
+void suspend_power_down_kb(void) {
+    cartridge_task();
+    for (uint8_t i = 0; i < MAX_KNOBS; i++) knobs_take(i);          // or the volume would jump when it wakes
+    suspend_power_down_user();
 }
 
 void housekeeping_task_kb(void) {

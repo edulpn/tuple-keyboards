@@ -78,6 +78,7 @@ bool port_i2c_read(uint8_t address, const uint8_t *from, uint8_t from_count, uin
 }
 void port_wait_us(uint16_t us) { (void)us; }
 uint32_t port_now(void) { return clock_ms; }
+uint32_t timer_read32(void) { return clock_ms; }
 void port_say(const char *text) { fputs(text, stdout); }
 
 static void plug(const char *hex) {

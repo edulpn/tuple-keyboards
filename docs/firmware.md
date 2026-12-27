@@ -26,13 +26,13 @@ To compile one yourself:
 
 A keyboard's keymap is one file with the same names for both firmwares, such as [Tuple58's](../keyboards/tuple58/keymap.py). A key that a build has no use for, such as RGB on a wireless one, does nothing there. Every keyboard has the layers `base`, `fn` and `system`, which a cartridge can count on, and may have more. The names are in [`keycodes.py`](../tuple_kb/build/firmware/keycodes.py).
 
-To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Studio](https://zmk.dev/docs/features/studio) over USB on a wireless build, after pressing `Unlock`. **What you save in ZMK Studio stays in the keyboard and wins over the keymap of any firmware you put on later,** until you choose *Restore Stock Settings* there.
+To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Studio](https://zmk.dev/docs/features/studio) over USB on a wireless build, after pressing `Unlock`: on Tuple58 that is `system` and Tab. **What you save in ZMK Studio stays in the keyboard and wins over the keymap of any firmware you put on later,** until you choose *Restore Stock Settings* there.
 
 ## Cartridges
 
 A module that carries a memory chip with its [description](module-description.md) is a cartridge. The firmware has no module compiled in: a wired, a wired RGB and a wireless build each work with every cartridge.
 
-- **While the keyboard is on,** a wired half looks for a cartridge every 0.1 s, a wireless one every 0.5 s, every 2 s when it is idle, and not at all in deep sleep. For 10 s after one was taken out it looks every 0.1 s. It looks again when it wakes.
+- **While the keyboard is on,** a wired half looks for a cartridge every 0.1 s, a wireless one every 0.5 s, every 2 s when it is idle, and not at all in deep sleep. For 10 s after one was taken out it looks every 0.1 s. It looks again when it wakes. A wired half goes on looking while the computer sleeps, and forgets what was turned or moved in that time.
 - **What it finds** is read into memory and checked. Only then are the lines set up, so a chip that is blank, damaged or half written leaves the cartridge off. Until then, and without a cartridge, every line of the cartridge is an input that nothing drives.
 - **Taking it out** releases its keys and stops its pointer at the next look. A cartridge of another kind may follow at once.
 - **Its keys and knobs** have places of their own in the keymap: 6 × 5 keys, a push button and three knobs per half. They hold a key called `CARTRIDGE` in QMK and `&cart` in ZMK, which stands for what the description says. Any other key put there wins, also with ZMK Studio, where a knob can't be changed.
