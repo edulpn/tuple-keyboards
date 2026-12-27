@@ -1,0 +1,394 @@
+"""Cartridges: the description as a file and as bytes, and the firmware's C code for them, run on the computer against a simulated
+memory chip, bus, trackball, trackpad, knobs and keys (tests/cartridge)."""
+import random
+import re
+import subprocess
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from tuple_kb.core import cartridge
+from tuple_kb.core.cartridge import DescriptionError, actions, crc16, decode, encode, parse
+
+ROOT = Path(__file__).parents[1]
+CORE = ROOT / "tuple_kb" / "build" / "firmware" / "cartridge" / "core"
+BENCH = Path(__file__).parent / "cartridge"
+GPIO1, GPIO2, SCLK, MOSI, MISO, CS = range(6)
+
+NUMBER_PAD = """
+name = "Number pad"
+button = true
+
+[keys]
+columns = ["GPIO1", "GPIO2", "SCLK", "CS"]
+rows = ["ROW0", "ROW1", "ROW3"]
+
+[[knobs]]
+lines = ["MOSI", "MISO"]
+pulses = 24
+detents = 24
+
+[layers.base]
+keys = "7 8 9 Bksp  4 5 6 LCtrl+C  1 2 3 @fn"
+button = "Mouse1"
+knobs = [["Left", "Right"]]
+
+[layers.fn]
+keys = "F7 F8 F9 ___  F4 F5 F6 Mute  F1 F2 F3 ___"
+"""
+STICK = """
+name = "Stick"
+[[axes]]
+line = "GPIO1"
+moves = "x"
+speed = 50
+[[axes]]
+line = "GPIO2"
+moves = "scroll-y"
+reversed = true
+"""
+REGISTERS = """
+name = "Some sensor"
+[sensor]
+kind = "registers"
+address = 0x63
+start = [[0x10, 0x01], 20, [0x11, 0x07, 0x08]]
+read = 0x20
+count = 4
+x = 0
+y = 2
+value-bytes = 2
+after = [[0x30, 0x05]]
+"""
+
+
+def module(name):
+    return encode(cartridge.load(ROOT / "plugins" / "modules" / name / "cartridge.toml"))
+
+
+KNOB, TRACKPAD, TRACKBALL = map(module, ("knob_ec11", "trackpad_tps43", "trackball_34"))
+PAD = encode(parse(NUMBER_PAD))
+
+
+# ---- the file
+
+@pytest.mark.parametrize("old, new, problem", [
+    ('"GPIO2", "SCLK", "CS"', '"GPIO2", "SCLK", "MOSI"', "knobs[0]: MOSI is already used by keys.columns"),
+    ('"SCLK", "CS"', '"SCLK", "COL1"', "keys.columns: 'COL1' is not one of the cartridge's lines: GPIO1, GPIO2, SCLK, MOSI, MISO, CS"),
+    ('"ROW3"', '"ROW5"', "keys.rows: 'ROW5' is not a row: ROW0, ROW1, ROW2, ROW3, ROW4"),
+    ('"ROW3"', '"ROW1"', "keys.rows: one of them is there twice"),
+    ("pulses = 24", "pulses = 25", "knobs[0]: 25 pulses don't fit 24 detents: four times the pulses is a multiple of the detents"),
+    ("pulses = 24", 'pulses = "24"', "knobs[0].pulses: '24' is not a whole number"),
+    ("pulses = 24\n", "", "knobs[0]: pulses missing"),
+    ("4 5 6", "4 5", "layers.base.keys: 11 keys, and the cartridge has 12"),
+    ("7 8 9", "7 8 Nine", "layers.base: a cartridge can't have a key called 'Nine'"),
+    ("LCtrl+C", "LCtrl+RShift+C", "layers.base: 'LCtrl+RShift+C' mixes the left and the right modifiers, which QMK can't"),
+    ("@fn", "@numbers", "layers.base: there is no layer 'numbers': base, mouse, fn, system"),
+    ("[layers.fn]", "[layers.lower]", "layers.lower: there is no such layer: base, mouse, fn, system"),
+    ("button = true", "button = false", "layers.base.button: the cartridge has none, or 'button = true' is missing"),
+    ("button = true", "buton = true", "'buton' is not one of axes, button, keys, knobs, layers, lights, name, pointer, sensor"),
+    ('[["Left", "Right"]]', '[["Left"]]', "layers.base.knobs: turned left and turned right, for each of the 1 knobs"),
+    ('name = "Number pad"', "", "name: missing"),
+    ('"Number pad"', f'"{"n" * 33}"', "name: 1 to 32 bytes, not 33"),
+])
+def test_a_mistake_is_named_with_its_place(old, new, problem):
+    assert NUMBER_PAD.count(old) == 1
+    with pytest.raises(DescriptionError, match=re.escape(problem)):
+        parse(NUMBER_PAD.replace(old, new))
+
+
+@pytest.mark.parametrize("old, new, problem", [
+    ("address = 0x63", "address = 0x50", "sensor.address: 0x50 is the memory chip's"),
+    ("y = 2", "y = 3", "sensor.y: 0 to 2, not 3"),
+    ("20,", "300,", "sensor.start[1]: a wait in ms: 1 to 255, not 300"),
+    ('kind = "registers"', 'kind = "pmw3610"', "sensor: 'address' is not one of cpi, kind, speed, turn"),
+    ('kind = "registers"', 'kind = "adns"', "sensor.kind: 'adns' is not one of pmw3610, iqs5xx, registers"),
+    ("read = 0x20\n", "", "sensor: read missing"),
+])
+def test_a_mistake_in_a_sensor_is_too(old, new, problem):
+    with pytest.raises(DescriptionError, match=re.escape(problem)):
+        parse(REGISTERS.replace(old, new))
+
+
+@pytest.mark.parametrize("text", [NUMBER_PAD, STICK, REGISTERS])
+def test_the_bytes_say_the_same_as_the_file(text):
+    given, back = parse(text), decode(encode(parse(text)))
+    assert [knob.steps for knob in back.knobs] == [knob.steps for knob in given.knobs]
+    assert replace(back, knobs=()) == replace(given, knobs=())
+
+
+def test_the_checksum_is_the_usual_one():
+    assert crc16(b"123456789") == 0x29B1
+
+
+def test_the_action_names_are_those_of_the_keymaps():
+    from tuple_kb.build.firmware import keycodes
+    assert {*actions.KEYBOARD, *actions.CONSUMER, *actions.MOUSE, actions.BELOW, actions.NOTHING} <= keycodes.NAMES
+    assert set(actions.KEYBOARD) | set(actions.CONSUMER) == set(keycodes.KEYS), "every key can be on a cartridge"
+
+
+# ---- the firmware's code
+
+@pytest.fixture(scope="session")
+def bench(tmp_path_factory):
+    return built(CORE, tmp_path_factory.mktemp("bench"))
+
+
+def built(core, folder):
+    sources = sorted([*core.glob("*.c"), *BENCH.glob("*.c")])
+    subprocess.run(["gcc", "-std=gnu11", "-g", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                    "-I", core, "-I", BENCH, "-o", folder / "bench", *sources], check=True, timeout=60)
+    return folder / "bench"
+
+
+def told(bench, *commands, turned=False):
+    """What the code answers to each command that asks something."""
+    done = subprocess.run([bench, "turned" if turned else "lhs"], input="\n".join(commands) + "\n", capture_output=True, encoding="utf-8",
+                          errors="replace", timeout=60)
+    assert not done.stderr, done.stderr
+    return [line.strip() for line in done.stdout.splitlines()]
+
+
+def plug(kind, data, ms=1500):
+    return [f"plug {kind} {data.hex()}", f"run {ms}"]
+
+
+def state(answer):
+    return answer.split()[2]
+
+
+def numbers(answer):
+    return [int(one) for one in answer.split()]
+
+
+def damaged(data, at, value=0x55):
+    return data[:at] + bytes([data[at] ^ value]) + data[at + 1:]
+
+
+def with_crc(body, form=1):
+    head = b"TC" + bytes((form, 0)) + (len(body) + 8).to_bytes(2, "little")
+    return head + crc16(head + body).to_bytes(2, "little") + body
+
+
+def test_a_cartridge_starts_and_stops_without_a_restart(bench):
+    said = told(bench, "run 600", "state", "lines", *plug("keys", PAD), "state", "unplug", "run 600", "state", "lines")
+    assert said == ["cartridge 1 none 0 0000", "------", f"cartridge 1 running {len(PAD)} {PAD[7]:02x}{PAD[6]:02x} Number pad",
+                    "cartridge 1 none 0 0000", "------"]
+
+
+def test_unplugging_releases_every_key(bench):
+    keys = [f"press {column} {row}" for column in (GPIO1, CS) for row in (0, 3)]
+    assert told(bench, *plug("keys", PAD), *keys, "keys", "unplug", "run 600", "keys") == ["0 3 8 11", ""]
+
+
+@pytest.mark.parametrize("turned", [False, True])
+def test_unplugging_stops_the_pointer_and_its_button(bench, turned):
+    said = told(bench, *plug("pad", TRACKPAD), "pad 2 0 1 0 0", "run 20", "pointer", "unplug", "run 600", "pointer", turned=turned)
+    assert [numbers(one)[4] for one in said] == [1, 0]
+
+
+def test_another_kind_takes_over(bench):
+    """Every pair of kinds. The bench stops when a line is driven that the next cartridge could short."""
+    kinds = {"keys": PAD, "ball": TRACKBALL, "pad": TRACKPAD, "i2c": encode(parse(REGISTERS))}
+    commands = [one for first in kinds for second in kinds
+                for one in (*plug(first, kinds[first]), "state", "unplug", "run 600", *plug(second, kinds[second]), "state", "unplug", "run 600")]
+    assert {state(one) for one in told(bench, *commands)} == {"running"}
+
+
+def test_a_quick_swap_is_noticed_by_the_description(bench):
+    """Between two looks the chip changed: the checksum in the header did too."""
+    said = told(bench, *plug("keys", PAD), "press 0 0", *plug("keys", KNOB), "state", "keys")
+    assert said[0].endswith("Rotary knob (EC11)") and said[1] == ""
+
+
+@pytest.mark.parametrize("data, expected", [
+    (b"\xFF" * 64, "blank"), (b"\0" * 64, "blank"), (b"TC", "newer"),
+    (damaged(PAD, 7), "damaged"), (damaged(PAD, 20), "damaged"), (damaged(PAD, len(PAD) - 1), "damaged"),
+    (PAD[:32] + b"\xFF" * (len(PAD) - 32), "damaged"),              # half written
+    (damaged(PAD, 5, 0x40), "damaged"), (damaged(PAD, 4, 0xFF), "damaged"),
+    (with_crc(b"\x01\x01x", form=2), "newer"), (with_crc(bytes((6, 6, 9, 0, 100, 0, 0, 0))), "newer"),
+    (with_crc(bytes((10, 4, 0, 6, 0, 0))), "newer"),
+    (with_crc(b"\x01\x20x"), "wrong"), (with_crc(b"\x01"), "wrong"),
+    (with_crc(bytes((4, 3, 0, 0, 4))), "wrong"), (with_crc(bytes((4, 3, 0, 6, 4))), "wrong"), (with_crc(bytes((4, 3, 0, 1, 0))), "wrong"),
+    (with_crc(bytes((2, 3, 1, 0, 5))), "wrong"), (with_crc(bytes((2, 3, 2, 0, 1))), "wrong"), (with_crc(bytes((2, 1, 0))), "wrong"),
+    (with_crc(bytes((2, 1, 200))), "wrong"), (with_crc(bytes((10, 3, 0, 2, 4))), "wrong"), (with_crc(bytes((10, 4, 0, 5, 4, 0))), "wrong"),
+    (with_crc(bytes((10, 1, 4))), "wrong"), (with_crc(bytes((6, 6, 3, 0, 100, 0, 0, 0))), "wrong"),
+    (with_crc(bytes((6, 6, 1, 0, 0xFF, 0xFF, 0, 0))), "wrong"),
+])
+def test_a_bad_chip_does_nothing(bench, data, expected):
+    said = told(bench, *plug("keys", data, 1504), "state", "lines")
+    assert state(said[0]) in (expected, "reading") and set(said[1]) == {"-"}
+
+
+def test_no_bytes_can_upset_it(bench):
+    """Descriptions with a good checksum and random changes in them: the sanitizers stop at any wrong access."""
+    dice, commands = random.Random(1), []
+    for _ in range(400):
+        body = bytearray(dice.choice((PAD, KNOB, encode(parse(STICK)), encode(parse(REGISTERS))))[8:])
+        for _ in range(dice.randint(1, 4)):
+            body[dice.randrange(len(body))] = dice.choice((0, 1, 2, 5, 6, 0x7F, 0xFF, dice.randrange(256)))
+        commands += [*plug("i2c", with_crc(bytes(body)), 700), "state", "keys", "unplug", "run 510"]
+    said = told(bench, *commands)
+    assert {state(one) for one in said if one.startswith("cartridge")} >= {"running", "wrong"}
+
+
+def test_what_it_doesnt_know_is_skipped(bench):
+    data = with_crc(PAD[8:] + b"\xC8\x03abc")
+    said = told(bench, *plug("keys", data), "state", "press 0 0", "keys")
+    assert state(said[0]) == "running" and said[1] == "0"
+
+
+def test_a_single_missed_answer_doesnt_release_the_keys(bench):
+    assert told(bench, *plug("keys", PAD), "press 0 0", "busy 1", *["run 500", "keys"] * 3) == ["0"] * 3
+
+
+def test_a_bus_without_a_cartridge_costs_little(bench):
+    """Two tries a second, and each gives up after 2 ms."""
+    before, after = map(int, told(bench, "run 1000", "bus", "run 10000", "bus"))
+    assert 18 <= after - before <= 21
+
+
+def test_every_key_has_its_action_on_either_half(bench):
+    slots = [*range(12), 30, 31, 32]
+    said = told(bench, *plug("keys", PAD), *(f"action 0 {slot}" for slot in slots), "action 1 0", "action 2 3", "action 2 30", "action 0 12", "action 0 33")
+    wanted = [actions.number(one) for one in "7 8 9 Bksp 4 5 6 LCtrl+C 1 2 3 @fn".split()]
+    straight, turned = zip(*(tuple(tuple(numbers(part)) for part in one.split(", turned")) for one in said), strict=True)
+    assert list(straight[:12]) == wanted and list(turned[:12]) == wanted[::-1], "a turned cartridge has its first key last"
+    assert straight[12:15] == turned[12:15] == tuple(map(actions.number, ("Mouse1", "Left", "Right")))
+    assert set(straight[15:]) == {(0, 0)}, "and what no layer mentions is left to the keymap"
+
+
+def test_knobs_count_detents_both_ways_and_ignore_bounces(bench):
+    right, left = [(0, 1), (0, 0), (1, 0), (1, 1)], [(1, 0), (0, 0), (0, 1), (1, 1)]
+
+    def contacts(steps, a=MOSI, b=MISO):
+        return [f"line {line} {value}" for step in steps for line, value in zip((a, b), step, strict=True)]
+    bounce = [f"line {MOSI} {value}" for value in (0, 1, 0, 1, 0, 1)]
+    said = told(bench, *plug("keys", PAD), *contacts(right * 3), "knob 0", *contacts(left * 2), "knob 0", *bounce, "knob 0")
+    assert said == ["3", "-2", "0"]
+    said = told(bench, *plug("keys", KNOB), *contacts(right, GPIO1, GPIO2), "knob 0")
+    assert said == ["2"], "this knob has a detent at every other change"
+
+
+# ---- the trackball
+
+def ball(*commands, data=TRACKBALL):
+    return [*plug("ball", data), *commands]
+
+
+def test_the_trackballs_sensor_is_set_up(bench):
+    performance, cpi = told(bench, *ball("get 0x11", "get 0x85"))
+    assert (int(performance), int(cpi) * 200) == (13, 800)
+
+
+@pytest.mark.parametrize("turned, way", [(False, 1), (True, -1)])
+@pytest.mark.parametrize("x, y", [(1, 0), (0, 1), (-1, 0), (0, -1), (2047, -2047), (255, 256), (-256, -257)])
+def test_every_size_of_movement_arrives(bench, turned, way, x, y):
+    (moved,) = told(bench, *ball(f"move {x} {y}", "run 20", "pointer"), turned=turned)
+    assert numbers(moved) == [way * x, way * y, 0, 0, 0]
+
+
+def test_no_movement_gets_lost(bench):
+    """It goes far enough for the counts to go round their 16 bits."""
+    dice, commands, moved = random.Random(1), [], [0, 0]
+    for _ in range(3000):
+        x, y = dice.randint(-100, 200), dice.randint(-200, 100)
+        moved = [moved[0] + x, moved[1] + y]
+        commands += [f"move {x} {y}", f"run {dice.randint(0, 20)}"]
+    (said,) = told(bench, *ball(*commands, "run 100", "pointer"))
+    assert abs(moved[0]) > 2 ** 16
+    assert [(one + 2 ** 15) % 2 ** 16 - 2 ** 15 for one in moved] == numbers(said)[:2]
+
+
+def test_speed_and_turn(bench):
+    data = encode(parse('name = "b"\n[sensor]\nkind = "pmw3610"\nspeed = 50\nturn = 90'))
+    (said,) = told(bench, *ball("move 101 0", "run 20", "move 0 1", "run 20", "move 1 0", "run 20", "pointer", data=data))
+    assert numbers(said)[:2] == [0, 51], "to its right is towards the user, and halves add up"
+
+
+def test_a_trackball_that_lost_its_power_is_set_up_again(bench):
+    lost, found, moved = told(bench, *ball("power", "get 0x11", "run 1000", "get 0x11", "move 5 6", "run 20", "pointer"))
+    assert (lost, found, numbers(moved)[:2]) == ("0", "13", [5, 6])
+
+
+def test_the_sensor_sleeps_with_the_keyboard(bench):
+    assert told(bench, *ball("sleep", "get 0x3B")) == [str(0xE7)]
+
+
+@pytest.mark.parametrize("old, new, found", [
+    ("#define HALF_CLOCK 2 ", "#define HALF_CLOCK 1 ", "half a clock is too short"),
+    ("    settings(true);\n    write(0x2D", "    write(0x2D", "a setting without the clock for it"),
+    ("    port_wait_us(300);\n", "    port_wait_us(100);\n", "a setting before its clock runs"),
+    ("return 50;", "return 5;", "talking to a sensor that is still starting"),
+    ("    port_wait_us(12);\n", "", "the chip select ends a write too soon"),
+    ("    port_wait_us(32);\n", "    port_wait_us(5);\n", "too soon after a write"),
+    ("    port_wait_us(6);\n", "", "reading before the sensor has the answer"),
+    ("    port_input(DATA_OUT);\n", "", "both ends drive the line"),
+])
+def test_a_driver_that_rushes_the_sensor_is_found(tmp_path, old, new, found):
+    core = tmp_path / "core"
+    core.mkdir()
+    for file in CORE.glob("*.[ch]"):
+        text = file.read_text()
+        if file.name == "pmw3610.c":
+            assert text.count(old) == 1
+            text = text.replace(old, new)
+        (core / file.name).write_text(text)
+    assert found in told(built(core, tmp_path), *ball("move 1 1", "run 20", "pointer"))[-1]
+
+
+# ---- the trackpad, and the other pointers
+
+def test_the_trackpad_moves_taps_and_scrolls(bench):
+    said = told(bench, *plug("pad", TRACKPAD), "pad 0 0 1 12 -7", "run 20", "pointer", "pad 1 0 0 0 0", "run 20", "pointer", "run 100", "pointer",
+                "pad 0 1 0 0 0", "run 20", "pointer", "run 100", "pointer", "pad 0 2 2 0 100", "run 20", "pad 0 2 2 -180 80", "run 20", "pointer")
+    assert [numbers(one) for one in said] == [
+        [12, -7, 0, 0, 0], [12, -7, 0, 0, 1], [12, -7, 0, 0, 0], [12, -7, 0, 0, 2], [12, -7, 0, 0, 0], [12, -7, 2, 2, 0]]
+
+
+def test_a_trackpad_that_lost_its_power_is_set_up_again(bench):
+    said = told(bench, *plug("pad", TRACKPAD), "pad 2 0 1 0 0", "run 20", "power", "run 500", "pointer", "get 0x58E", "pad 0 0 1 3 4", "run 20", "pointer")
+    assert numbers(said[0])[4] == 0 and int(said[1]) & 0x40 and numbers(said[2])[:2] == [3, 4]
+
+
+def test_a_stick_moves_as_fast_as_it_leans(bench):
+    rest = [f"volts {line} 500" for line in (GPIO1, GPIO2)]
+    said = told(bench, *rest, *plug("keys", encode(parse(STICK))), "pointer", f"volts {GPIO1} 1012", "run 1000", "pointer",
+                f"volts {GPIO1} 530", f"volts {GPIO2} 1012", "run 1000", "pointer")
+    still, moved, scrolled = map(numbers, said)
+    assert still == [0] * 5 and 480 <= moved[0] <= 520 and moved[1:] == [0] * 4, "half of 1000 counts a second, by its speed"
+    assert scrolled[0] - moved[0] == 0 and 18 <= scrolled[3] <= 21, "30 of 512 is still at rest"
+
+
+def test_a_sensor_that_only_the_description_knows(bench):
+    data = encode(parse(REGISTERS))
+    said = told(bench, *plug("i2c", data), "get 0x10", "get 0x11", "get 0x12", "get 0x30", "pointer", "register 0x20 0xFE", "register 0x21 0xFF",
+                "register 0x22 0x03", "run 8", "pointer")
+    assert said[:4] == ["1", "7", "8", "5"]
+    before, after = numbers(said[4]), numbers(said[5])
+    assert [b - a for a, b in zip(before, after, strict=True)] == [-2, 3, 0, 0, 0]
+
+
+def test_a_stick_behind_registers(bench):
+    text = REGISTERS.replace("value-bytes = 2", "leans = 128\nunsigned = true").replace("y = 2", "y = 1")
+    said = told(bench, "register 0x20 128", "register 0x21 128", *plug("i2c", encode(parse(text))), "pointer", "register 0x21 0", "run 500", "pointer")
+    assert numbers(said[0]) == [0] * 5 and numbers(said[1])[0] == 0 and -520 <= numbers(said[1])[1] <= -480
+
+
+# ---- writing the chip
+
+def test_the_chip_is_written_and_read_back_over_the_serial_port(bench):
+    """From the last page to the first, as tuple_kb/cartridge.py does: until the header is there, nothing starts."""
+    pages = [f"serial w {at:04x} {PAD[at:at + 32].hex()}" for at in range(0, len(PAD), 32)][::-1]
+    said = told(bench, *plug("keys", b"\xFF" * 32), *pages[:-1], "run 600", "state", pages[-1], "run 1000", "state",
+                f"serial r 0000 {32:02x}", "serial r 0 40", "serial w 0010 " + "00" * 32, "serial w 0 0g", "serial hello", "serial " + "x" * 90)
+    assert said[:len(pages) - 1] == ["ok"] * (len(pages) - 1)
+    after = said[len(pages) - 1:]
+    assert state(after[0]) in ("blank", "reading") and after[1] == "ok" and after[2].endswith("Number pad")
+    assert after[3] == f"0000 {PAD[:32].hex()}"
+    assert after[4:] == ["error: 1 to 20 bytes", "error: not written", "error: not hexadecimal", "error: ?, r or w", "error: too long"]
+
+
+def test_a_chip_that_isnt_there_cant_be_written(bench):
+    assert told(bench, "serial w 0000 00", "serial r 0000 01") == ["error: not written", "error: no chip"]

@@ -2,7 +2,7 @@
 from collections.abc import Collection, Mapping
 
 NOTHING, BELOW = "xxx", "___"
-_KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
+KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
     **{letter: (letter, letter) for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"},
     **{digit: (digit, f"N{digit}") for digit in "1234567890"},
     **{f"F{n}": (f"F{n}", f"F{n}") for n in range(1, 25)},
@@ -28,28 +28,28 @@ _OTHER: Mapping[str, tuple[str | None, str | None]] = {
     "RgbOn": ("RM_TOGG", None), "RgbNext": ("RM_NEXT", None), "RgbHue": ("RM_HUEU", None), "RgbSat": ("RM_SATU", None),
     "RgbUp": ("RM_VALU", None), "RgbDown": ("RM_VALD", None), "RgbFast": ("RM_SPDU", None),
 }
-NAMES = frozenset({*_KEYS, *_OTHER})
+NAMES = frozenset({*KEYS, *_OTHER})
 
 
 def qmk(name: str, layers: Collection[str], rgb: bool) -> str:
     if name.startswith("@"):
         return f"MO({layer(name[1:], layers)})"
-    if name in _KEYS:
-        return f"KC_{_KEYS[name][0]}"
+    if name in KEYS:
+        return f"KC_{KEYS[name][0]}"
     return _OTHER[NOTHING][0] if name.startswith("Rgb") and not rgb else _known(name)[0] or _OTHER[NOTHING][0]
 
 
 def zmk(name: str, layers: Collection[str]) -> str:
     if name.startswith("@"):
         return f"&mo {layer(name[1:], layers)}"
-    return f"&kp {_KEYS[name][1]}" if name in _KEYS else _known(name)[1] or _OTHER[NOTHING][1]
+    return f"&kp {KEYS[name][1]}" if name in KEYS else _known(name)[1] or _OTHER[NOTHING][1]
 
 
 def zmk_key(name: str) -> str:
     """For a knob: the key alone."""
-    if name not in _KEYS:
+    if name not in KEYS:
         raise ValueError(f"a knob can't be turned for {name}: only for keys")
-    return _KEYS[name][1]
+    return KEYS[name][1]
 
 
 def layer(name: str, layers: Collection[str]) -> str:

@@ -1,0 +1,52 @@
+#include "knobs.h"
+#include <string.h>
+
+typedef struct {
+    knob_t lines;
+    uint8_t contacts;
+    int16_t steps;                          // of the contacts, that didn't make a whole detent yet
+    int8_t detents;
+} turning_t;
+
+static turning_t knobs[MAX_KNOBS];
+static uint8_t count;
+
+static uint8_t contacts(const knob_t *lines) {
+    return port_read(lines->a) | port_read(lines->b) << 1;
+}
+
+void knobs_start(const description_t *description) {
+    count = description->knob_count;
+    for (uint8_t i = 0; i < count; i++) {
+        port_input_high(description->knobs[i].a);
+        port_input_high(description->knobs[i].b);
+        knobs[i] = (turning_t){.lines = description->knobs[i]};
+        port_wait_us(20);                   // for the pull-ups
+        knobs[i].contacts = contacts(&knobs[i].lines);
+    }
+}
+
+void knobs_stop(void) {
+    count = 0;
+    memset(knobs, 0, sizeof(knobs));
+}
+
+// Which way one change of the contacts goes, by their old state (upper two bits) and the new one. A bounce goes there and back.
+static const int8_t ways[16] = {0, 1, -1, 0, -1, 0, 0, 1, 1, 0, 0, -1, 0, -1, 1, 0};
+
+void knobs_task(void) {
+    for (uint8_t i = 0; i < count; i++) {
+        turning_t *knob = &knobs[i];
+        uint8_t now = contacts(&knob->lines);
+        knob->steps += ways[knob->contacts << 2 | now];
+        knob->contacts = now;
+        knob->detents += knob->steps / knob->lines.steps;
+        knob->steps %= knob->lines.steps;
+    }
+}
+
+int8_t knobs_take(uint8_t knob) {
+    int8_t taken = knobs[knob].detents;
+    knobs[knob].detents = 0;
+    return taken;
+}

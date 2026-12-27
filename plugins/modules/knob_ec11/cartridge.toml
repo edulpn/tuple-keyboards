@@ -1,0 +1,18 @@
+name = "Rotary knob (EC11)"
+button = true                               # pressing the knob: from COL1 through a diode to ROW4
+
+[[knobs]]
+lines = ["GPIO1", "GPIO2"]                  # A and B
+pulses = 15                                 # per turn, of Alps' EC11E15244G1
+detents = 30
+
+[layers.base]
+button = "Mute"
+knobs = [["VolDown", "VolUp"]]
+
+[layers.fn]
+button = "Play"
+knobs = [["PgUp", "PgDn"]]
+
+[layers.system]
+knobs = [["ScreenDown", "ScreenUp"]]

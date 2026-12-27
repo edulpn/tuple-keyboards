@@ -1,0 +1,10 @@
+name = "Trackball (34 mm)"
+
+[sensor]
+kind = "pmw3610"
+cpi = 800                                   # counts per inch of the ball's surface: about 3400 in one turn
+
+[pointer]
+scroll-step = 64                            # 2 mm of the ball's surface
+scroll-layers = ["fn"]
+mouse-ms = 650                              # the mouse buttons stay under the fingers for this long after the ball stops
