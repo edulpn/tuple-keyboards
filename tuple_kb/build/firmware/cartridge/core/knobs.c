@@ -1,3 +1,4 @@
+// See knobs.h.
 #include "knobs.h"
 #include <string.h>
 
@@ -29,6 +30,18 @@ void knobs_start(const description_t *description) {
 void knobs_stop(void) {
     count = 0;
     memset(knobs, 0, sizeof(knobs));
+}
+
+void knobs_sleep(void) {
+    for (line_t line = 0; line < LINES; line++)
+        if (knobs_lines() >> line & 1) port_release(line);
+    knobs_stop();
+}
+
+uint8_t knobs_lines(void) {
+    uint8_t lines = 0;
+    for (uint8_t i = 0; i < count; i++) lines |= 1 << knobs[i].lines.a | 1 << knobs[i].lines.b;
+    return lines;
 }
 
 // Which way one change of the contacts goes, by their old state (upper two bits) and the new one. A bounce goes there and back.

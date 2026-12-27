@@ -1,0 +1,7 @@
+if(CONFIG_TUPLE_CARTRIDGE)
+  file(GLOB core ${CMAKE_CURRENT_LIST_DIR}/cartridge/core/*.c)
+  target_sources(app PRIVATE ${core})
+  target_sources(app PRIVATE cartridge/zmk/half.c cartridge/zmk/knob.c cartridge/zmk/link.c cartridge/zmk/pointer.c cartridge/zmk/port.c)
+  target_sources_ifdef(CONFIG_ZMK_SPLIT_ROLE_CENTRAL app PRIVATE cartridge/zmk/behaviors.c cartridge/zmk/processor.c)
+  target_sources_ifdef(CONFIG_TUPLE_CARTRIDGE_SERIAL app PRIVATE cartridge/zmk/serial.c)
+endif()

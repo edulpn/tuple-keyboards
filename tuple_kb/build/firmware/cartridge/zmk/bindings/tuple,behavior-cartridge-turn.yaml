@@ -1,0 +1,11 @@
+description: Whatever the cartridge's description says that this knob does
+
+compatible: "tuple,behavior-cartridge-turn"
+
+include: behavior-metadata.yaml
+
+properties:
+  "#sensor-binding-cells":
+    type: int
+    required: true
+    const: 0

@@ -1,3 +1,4 @@
+// See pointer.h.
 #include "pointer.h"
 #include <stddef.h>
 #include <stdlib.h>
@@ -160,6 +161,7 @@ void pointer_check(void) {
 
 void pointer_sleep(void) {
     if (phase == RUNNING && driver) driver->sleep();
+    pointer_stop();
 }
 
 static bool has_news(void) {

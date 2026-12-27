@@ -1,0 +1,5 @@
+description: How the lhs asks the rhs for its cartridge's description. Not for keymaps.
+
+compatible: "tuple,behavior-cartridge-ask"
+
+include: zero_param.yaml

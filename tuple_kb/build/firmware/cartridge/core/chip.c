@@ -1,3 +1,4 @@
+// See chip.h.
 #include "chip.h"
 #include <string.h>
 #include "port.h"

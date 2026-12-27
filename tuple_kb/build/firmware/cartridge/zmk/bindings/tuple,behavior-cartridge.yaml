@@ -1,0 +1,15 @@
+description: Whatever the cartridge's description says that this key does
+
+compatible: "tuple,behavior-cartridge"
+
+include: zero_param.yaml
+
+properties:
+  first-position:
+    type: int
+    required: true
+    description: The number of the first key position kept for the lhs's cartridge. The rhs's follow it.
+  uses:
+    type: phandles
+    required: true
+    description: The behaviors for a key, a mouse button and a layer while it is held.

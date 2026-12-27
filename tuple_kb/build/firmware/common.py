@@ -1,17 +1,28 @@
 """What both firmwares need to know: every key's place and matrix position, the keymap in that order, and pins in text."""
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import groupby
+from pathlib import Path
 from string import Template
 
-from tuple_kb.core.firmware import Encoder, Layer
-from tuple_kb.core.plugin import Plugin
+from tuple_kb.build.firmware.keycodes import CARTRIDGE
+from tuple_kb.core import cartridge
+from tuple_kb.core.firmware import Layer
 from tuple_kb.core.resolver import Design, Half
 from tuple_kb.core.schematic import MODULE_KEY
+from tuple_kb.core.signals import SOCKET, Signal
 
-SIDE = {"lhs": "LEFT", "rhs": "RIGHT"}
-MODIFIERS = frozenset(side + key for side in "LR" for key in ("Shift", "Ctrl", "Alt", "Gui"))
+SIDES = ("lhs", "rhs")
 GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
+MODIFIERS = frozenset(side + key for side in "LR" for key in ("Shift", "Ctrl", "Alt", "Gui"))
+TYPING_MS = 200                                 # how long after a key a pointer can't switch the mouse layer on
+
+# What every half keeps free for a cartridge: columns of the matrix after its own ones, the push button's position, and knobs
+COLUMNS, ROWS, KNOBS = 6, 5, 3
+POSITIONS = COLUMNS * ROWS + 1
+LINES = {"GPIO1": Signal.GPIO1, "GPIO2": Signal.GPIO2, "SCLK": Signal.SCLK, "MOSI": Signal.MOSI, "MISO": Signal.MISO,
+         "CS": Signal.MODULE_CS}
+CODE = Path(__file__).parent / "cartridge"      # the C code that runs them
 
 
 @dataclass(frozen=True)
@@ -28,60 +39,66 @@ class Position:
 
 
 def positions(design: Design) -> list[Position]:
-    """In reading order: a row of the lhs, the same row of the rhs. The modules' push buttons come last."""
+    """In reading order: a row of the lhs, the same row of the rhs. What is kept for cartridges comes last: the lhs's, then the rhs's."""
     keyboard = design.keyboard
     rows = [list(row) for _, row in groupby(sorted(keyboard.keys, key=lambda k: (k.row, k.x)), key=lambda k: k.row)]
     wide = max(key.x for key in keyboard.keys) + GAP / 2 + 0.5
     halves = {"lhs": lambda x: x - wide, "rhs": lambda x: wide - x}
     found = [Position(side, k.row, k.col, place(k.x), -k.y, k.w, k.h, -k.rot if side == "lhs" else k.rot)
              for row in rows for side, place in halves.items() for k in (row if side == "lhs" else reversed(row))]
-    found += [Position(side, *MODULE_KEY, halves[side]((bay.box.x0 + bay.box.x1) / 2 / design.pitch[0]),
-                       -(bay.box.y0 + bay.box.y1) / 2 / design.pitch[1])
-              for side in halves for bay in _bays_with_button(design, side)]
     left, top = min(p.x - p.w / 2 for p in found), min(p.y - p.h / 2 for p in found)
+    found += [p for side, place in halves.items() for p in _cartridge(design, side, place)]
     return [Position(p.side, p.row, p.col, p.x - left, p.y - top, p.w, p.h, p.turn) for p in found]
 
 
-def _bays_with_button(design: Design, side: str):
-    for name, module in design.halves[side].modules.items():
-        if module.needs.button:
-            yield design.keyboard.bays[name]
+def _cartridge(design: Design, side: str, place) -> list[Position]:
+    """Drawn as a grid that fills the bay, with the push button as its lowest row. On the rhs it is turned by half a turn, keys and all."""
+    (bay,) = (bay.box for bay in design.keyboard.bays.values())
+    middle, top = place((bay.x0 + bay.x1) / 2 / design.pitch[0]), -bay.y1 / design.pitch[1]
+    w, h = (bay.x1 - bay.x0) / design.pitch[0] / COLUMNS, (bay.y1 - bay.y0) / design.pitch[1] / (ROWS + 1)
+    own_columns, turned = design.matrix[1], side == "rhs"
+    out = []
+    for row in range(ROWS):
+        for column in range(COLUMNS):
+            across, along = (COLUMNS - 1 - column, ROWS - 1 - row) if turned else (column, row)
+            out.append(Position(side, row, own_columns + column, middle + (across + 0.5 - COLUMNS / 2) * w, top + (along + 0.5) * h, w, h))
+    return [*out, Position(side, *MODULE_KEY, middle, top + (ROWS + 0.5) * h, COLUMNS * w, h)]
 
 
-def layers(design: Design) -> list[Layer]:
-    """The keymap's, without those for a module that this build doesn't have."""
-    fitted = {module.id for half in design.halves.values() for module in half.modules.values()}
-    return [layer for layer in design.keyboard.layers if not layer.module or layer.module in fitted]
+def layers(design: Design) -> tuple[Layer, ...]:
+    found = design.keyboard.layers
+    if tuple(layer.name for layer in found)[:len(cartridge.LAYERS)] != cartridge.LAYERS:
+        raise ValueError(f"{design.keyboard.id}: its first layers have to be {', '.join(cartridge.LAYERS)}, as cartridges count on them")
+    return found
 
 
 def names(design: Design, layer: Layer) -> list[str]:
     """The layer's keys, in the order of `positions`."""
-    keys, places = layer.keys.split(), positions(design)
-    buttons = [side for side in SIDE for _ in _bays_with_button(design, side)]
-    if len(keys) != len(places) - len(buttons):
-        raise ValueError(f"layer '{layer.name}' has {len(keys)} keys, the keyboard {len(places) - len(buttons)}")
-    return keys + [layer.knobs[side][2] if side in layer.knobs else "___" for side in buttons]
+    keys, kept = layer.keys.split(), len(SIDES) * POSITIONS
+    if len(keys) != 2 * len(design.keyboard.keys):
+        raise ValueError(f"layer '{layer.name}' has {len(keys)} keys, the keyboard {2 * len(design.keyboard.keys)}")
+    return keys + [CARTRIDGE] * kept
 
 
 def lines(design: Design, codes: list[str], indent: str, separator: str) -> str:
-    """The keymap as text, one line per row, its columns below each other."""
-    places = positions(design)
-    wide = max(map(len, codes)) + len(separator) + 1
+    """The keymap as text, one line per row, its columns below each other. What is kept for the cartridges fills lines of its own."""
+    places, own = positions(design), 2 * len(design.keyboard.keys)
+    wide = [max(map(len, some)) + len(separator) + 1 for some in (codes[:own], codes[own:])]
+
+    def line(i: int) -> tuple[int, ...]:
+        half, kept = divmod(i - own, POSITIONS)
+        return (half, kept // COLUMNS) if i >= own else (-1, places[i].row)
     out = []
-    for _, row in groupby(range(len(codes)), key=lambda i: (places[i].row, i >= 2 * len(design.keyboard.keys))):
+    for _, row in groupby(range(len(codes)), key=line):
         cells = [codes[i] + (separator if i < len(codes) - 1 else "") for i in row]
-        out.append(indent + "".join(cell.ljust(wide) for cell in cells).rstrip())
+        out.append(indent + "".join(cell.ljust(wide[len(out) > places[own - 1].row]) for cell in cells).rstrip())
     return "\n".join(out)
 
 
-def encoders(design: Design) -> dict[str, Encoder]:
-    """Each half's knob. The rhs's goes in turned by half a turn, which doesn't change which way is clockwise."""
-    return {side: plugin.encoder for side, half in design.halves.items() for plugin in half.plugins if plugin.encoder}
-
-
-def turns(design: Design, layer: Layer, side: str) -> tuple[str, str]:
-    """What that half's knob does in the layer, turned left and turned right."""
-    return layer.knobs.get(side, ("___", "___", "___"))[:2]
+def mouse_layer_keeps(design: Design) -> list[int]:
+    """The positions whose keys leave the mouse layer on: those that do something in it, those held with others, and the cartridges'."""
+    base, mouse = (names(design, layers(design)[cartridge.LAYERS.index(name)]) for name in ("base", "mouse"))
+    return [i for i, held in enumerate(base) if mouse[i] != "___" or held in MODIFIERS or held.startswith("@")]
 
 
 def filled(value, words: Mapping[str, str]):
@@ -96,18 +113,9 @@ def filled(value, words: Mapping[str, str]):
     return value
 
 
-def words(design: Design, side: str, pin) -> dict[str, str]:
+def words(half: Half, pin) -> dict[str, str]:
     """What the `$` words in a plugin's fragments stand for (`core/firmware.py`)."""
-    out = {signal.value.replace("-", "_"): pin(use.chip) for signal, use in design.halves[side].pins.items()} | {"SIDE": SIDE[side]}
-    for number, layer in enumerate(layers(design)):
-        out[f"layer_{layer.name}"] = str(number)
-        out[f"positions_{layer.name}"] = _numbers(name != "___" for name in names(design, layer))
-    out["positions_held"] = _numbers(name in MODIFIERS or name.startswith("@") for name in names(design, layers(design)[0]))
-    return out
-
-
-def _numbers(which: Iterable[bool]) -> str:
-    return " ".join(str(i) for i, one in enumerate(which) if one)
+    return {signal.value.replace("-", "_"): pin(use.chip) for signal, use in half.pins.items()}
 
 
 def pins(half: Half, kind: str, pin) -> list[str]:
@@ -115,8 +123,13 @@ def pins(half: Half, kind: str, pin) -> list[str]:
     return [pin(use.chip) for signal, use in sorted(half.pins.items()) if signal.value.startswith(kind)]
 
 
-def is_module(plugin: Plugin, half: Half) -> bool:
-    return plugin.id in {module.id for module in half.modules.values()}
+def port_pin(design: Design, signal: Signal) -> str:
+    """The controller's pin for one of the module port's lines, whether this build's modules use it or not."""
+    (hole,) = SOCKET[signal][0]
+    return design.controller.provides.pins[hole].name
 
 
-__all__ = ["GAP", "SIDE", "Position", "encoders", "filled", "is_module", "layers", "lines", "names", "pins", "positions", "turns", "words"]
+def code(firmware: str) -> dict[str, str]:
+    """The C code for cartridges: what both firmwares share, and what fits it into this one."""
+    return {f"cartridge/{file.relative_to(CODE).as_posix()}": file.read_text()
+            for folder in ("core", firmware) for file in sorted((CODE / folder).glob("*.[ch]"))}

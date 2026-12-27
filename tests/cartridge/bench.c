@@ -6,7 +6,9 @@
 //   power              it fails for a moment, for the sensor      busy N   the bus fails N times      sleep
 //   register AT V      of the I2C sensor, which counts what is written to it
 //   serial TEXT        a line from the computer
-// And what it asks: state, keys, knob N, pointer, action LAYER SLOT, bus, lines, get AT (a sensor's register).
+//   other LENGTH CRC   what the other half says it has      gave FROM HEX   and the bytes it sends
+// And what it asks: state, keys, knob N, pointer, effect LAYER SLOT, bus, lines, get AT (a sensor's register), wants (which bytes of
+// the other half's description are missing) and theirs (its name).
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,6 +16,7 @@
 #include "cartridge.h"
 #include "chip.h"
 #include "knobs.h"
+#include "other.h"
 #include "pointer.h"
 #include "serial.h"
 
@@ -171,6 +174,27 @@ static void print_lines(void) {
     printf("\n");
 }
 
+static void print_wants(void) {
+    uint16_t from;
+    if (other_wants(&from)) printf("%d\n", from);
+    else printf("-\n");
+}
+
+static void print_theirs(void) {
+    const description_t *description = other_description();
+    printf("%.*s\n", description ? description->name_length : 1, description ? description->name : "-");
+}
+
+static void print_effect(int layer, int slot) {
+    const description_t *description = cartridge_description();
+    effect_t effect = description_effect(description, layer, slot, false), turned = description_effect(description, layer, slot, true);
+    printf("%d %d, turned %d %d\n", effect.kind, effect.value, turned.kind, turned.value);
+}
+
+static void print_register(int at) {
+    printf("%d\n", kind == BALL ? ball_register(at) : kind == PAD ? pad_register(at) : sensor[at]);
+}
+
 static void ask(const char *what) {
     int a, b;
     if (!strcmp(what, "state")) serial_receive('?'), serial_receive('\n');
@@ -179,17 +203,23 @@ static void ask(const char *what) {
     else if (!strcmp(what, "pointer")) printf("%d %d %d %d %d\n", pointer.x, pointer.y, pointer.h, pointer.v, pointer.buttons);
     else if (!strcmp(what, "bus")) printf("%d\n", on_bus);
     else if (!strcmp(what, "knob") && scanf("%d", &a)) printf("%d\n", knobs_take(a));
-    else if (!strcmp(what, "get") && scanf("%i", &a)) printf("%d\n", kind == BALL ? ball_register(a) : kind == PAD ? pad_register(a) : sensor[a]);
-    else if (!strcmp(what, "action") && scanf("%d %d", &a, &b) == 2) {
-        action_t action = description_action(cartridge_description(), a, b, false), turned = description_action(cartridge_description(), a, b, true);
-        printf("%d %d, turned %d %d\n", action.kind, action.value, turned.kind, turned.value);
-    } else stop(what);
+    else if (!strcmp(what, "get") && scanf("%i", &a)) print_register(a);
+    else if (!strcmp(what, "effect") && scanf("%d %d", &a, &b) == 2) print_effect(a, b);
+    else if (!strcmp(what, "wants")) print_wants();
+    else if (!strcmp(what, "theirs")) print_theirs();
+    else stop(what);
 }
 
 static void send(void) {
     char text[200];
     if (fgets(text, sizeof(text), stdin))
         for (char *one = text + 1; *one; one++) serial_receive(*one);
+}
+
+static void gave(int from, const char *hex) {
+    uint8_t data[256], count = strlen(hex) / 2;
+    for (int i = 0; i < count; i++) sscanf(hex + 2 * i, "%2hhx", &data[i]);
+    other_gave(from, data, count);
 }
 
 static bool act(const char *what) {
@@ -209,12 +239,15 @@ static bool act(const char *what) {
     else if (!strcmp(what, "busy") && scanf("%d", &a)) fails = a;
     else if (!strcmp(what, "sleep")) cartridge_sleep();
     else if (!strcmp(what, "serial")) send();
+    else if (!strcmp(what, "other") && scanf("%d %x", &a, &b) == 2) other_has(a, b);
+    else if (!strcmp(what, "gave") && scanf("%d %510s", &a, hex) == 2) gave(a, hex);
     else return false;
     return true;
 }
 
 int main(int count, char **arguments) {
     char what[16];
+    setvbuf(stdout, NULL, _IOLBF, 0);       // a test may wait for each answer
     row = MAX_ROWS;                         // none is low
     cartridge_init(count > 1 && !strcmp(arguments[1], "turned"));
     while (scanf("%15s", what) == 1) {

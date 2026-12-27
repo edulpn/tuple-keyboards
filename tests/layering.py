@@ -16,7 +16,8 @@ LAYERS = {
 }
 TOOLS = {"pcbnew": "tuple_kb/backends/kicad",
          "cadquery": "tuple_kb/backends/cad", "OCP": "tuple_kb/backends/cad", "vtk": "tuple_kb/backends/cad"}
-TOP = ("tuple_kb/__init__.py", "tuple_kb/__main__.py", "tuple_kb/registry.py")      # these put the layers together
+TOP = ("tuple_kb/__init__.py", "tuple_kb/__main__.py", "tuple_kb/registry.py",         # these put the layers together
+       "tuple_kb/cartridge.py")                                                         # and this is for the finished keyboard
 PROJECT = ("tuple_kb", "plugins", "keyboards", "tests")
 
 

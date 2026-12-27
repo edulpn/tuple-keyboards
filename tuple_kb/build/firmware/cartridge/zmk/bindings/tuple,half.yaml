@@ -1,0 +1,26 @@
+description: The keys of a half, and the lines and buses of its module bay
+
+compatible: "tuple,half"
+
+include: kscan.yaml
+
+properties:
+  row-gpios:
+    type: phandle-array
+    required: true
+  col-gpios:
+    type: phandle-array
+    required: true
+  line-gpios:
+    type: phandle-array
+    required: true
+    description: The cartridge's own lines, in the order GPIO1, GPIO2, SCLK, MOSI, MISO, CS.
+  i2c:
+    type: phandle
+    required: true
+  io-channels:
+    type: phandle-array
+    description: What measures the voltage of GPIO1 and of GPIO2.
+  turned:
+    type: boolean
+    description: A cartridge goes into this half turned by half a turn.

@@ -1,8 +1,9 @@
+// See description.h.
 #include "description.h"
 #include <string.h>
 
 enum { TAG_NAME = 1, TAG_KEYS, TAG_BUTTON, TAG_KNOB, TAG_AXIS, TAG_SENSOR, TAG_REGISTERS, TAG_POINTER, TAG_LIGHTS, TAG_LAYER };
-enum { ACTION_SIZE = 3 };
+enum { EFFECT_SIZE = 3 };
 
 static uint16_t number(const uint8_t *bytes) {
     return bytes[0] | bytes[1] << 8;
@@ -92,14 +93,14 @@ static description_error_t parse_pointer(const uint8_t *data, uint8_t length, de
 }
 
 static description_error_t parse_layer(const uint8_t *data, uint8_t length, description_t *into) {
-    if (length < 1 || data[0] >= LAYERS || (length - 1) % ACTION_SIZE) return DESCRIPTION_WRONG;
-    for (const uint8_t *action = data + 1; action < data + length; action += ACTION_SIZE) {
-        if (action[0] >= ACTIONS) return DESCRIPTION_NEWER;
-        if (action[0] == ACTION_LAYER && number(action + 1) >= LAYERS) return DESCRIPTION_WRONG;
-        if (action[0] == ACTION_MOUSE && number(action + 1) > 4) return DESCRIPTION_WRONG;
+    if (length < 1 || data[0] >= LAYERS || (length - 1) % EFFECT_SIZE) return DESCRIPTION_WRONG;
+    for (const uint8_t *effect = data + 1; effect < data + length; effect += EFFECT_SIZE) {
+        if (effect[0] >= EFFECTS) return DESCRIPTION_NEWER;
+        if (effect[0] == EFFECT_LAYER && number(effect + 1) >= LAYERS) return DESCRIPTION_WRONG;
+        if (effect[0] == EFFECT_MOUSE && number(effect + 1) > 4) return DESCRIPTION_WRONG;
     }
     into->layers[data[0]] = data + 1;
-    into->layer_actions[data[0]] = (length - 1) / ACTION_SIZE;
+    into->layer_effects[data[0]] = (length - 1) / EFFECT_SIZE;
     return DESCRIPTION_GOOD;
 }
 
@@ -146,7 +147,7 @@ uint8_t description_slot(const description_t *description, uint8_t row, uint8_t 
     return NO_SLOT;
 }
 
-// Where a slot's action is in a layer's record: the keys, the button, the knobs.
+// Where a slot's effect is in a layer's record: the keys, the button, the knobs.
 static int16_t place(const description_t *description, uint8_t slot, bool turned) {
     uint8_t keys = description->column_count * description->row_count, before = keys + description->button;
     if (slot < SLOT_BUTTON) return slot >= keys ? -1 : turned ? keys - 1 - slot : slot;
@@ -156,9 +157,9 @@ static int16_t place(const description_t *description, uint8_t slot, bool turned
     return before + 2 * (turned ? description->knob_count - 1 - knob : knob) + direction;
 }
 
-action_t description_action(const description_t *description, uint8_t layer, uint8_t slot, bool turned) {
+effect_t description_effect(const description_t *description, uint8_t layer, uint8_t slot, bool turned) {
     int16_t at = slot < SLOTS && layer < LAYERS ? place(description, slot, turned) : -1;
-    if (at < 0 || at >= description->layer_actions[layer]) return (action_t){ACTION_BELOW, 0};
-    const uint8_t *action = description->layers[layer] + at * ACTION_SIZE;
-    return (action_t){action[0], number(action + 1)};
+    if (at < 0 || at >= description->layer_effects[layer]) return (effect_t){EFFECT_BELOW, 0};
+    const uint8_t *effect = description->layers[layer] + at * EFFECT_SIZE;
+    return (effect_t){effect[0], number(effect + 1)};
 }

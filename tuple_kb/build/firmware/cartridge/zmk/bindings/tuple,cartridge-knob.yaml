@@ -1,0 +1,9 @@
+description: A knob that a cartridge may have. The registers count on from the lhs's three to the rhs's.
+
+compatible: "tuple,cartridge-knob"
+
+include: sensor-device.yaml
+
+properties:
+  reg:
+    required: true

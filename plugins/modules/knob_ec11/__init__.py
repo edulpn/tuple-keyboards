@@ -3,7 +3,7 @@ from dataclasses import replace
 from tuple_kb.core import parts
 from tuple_kb.core.board import Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
-from tuple_kb.core.firmware import Encoder, Qmk, Zmk
+from tuple_kb.core.firmware import Qmk, Zmk
 from tuple_kb.core.plugin import Body, Kind, Needs, Plugin
 from tuple_kb.core.signals import Signal as S
 from tuple_kb.core.solids import Cylinder, Prism, cone, rectangle
@@ -55,7 +55,6 @@ PLUGIN = Plugin(
     kind=Kind.MODULE,
     title="rotary knob with a push button (EC11)",
     firmware={"qmk": Qmk(), "zmk": Zmk()},
-    encoder=Encoder(S.GPIO1, S.GPIO2, pulses=15, detents=30),       # Alps EC11E15244G1
     needs=Needs(signals=(S.GPIO1, S.GPIO2), button=True),        # A and B, held high by the controller's own pull-ups
     parts={"module-connector": parts.PORT_CONNECTOR},
     carrier=CARRIER,

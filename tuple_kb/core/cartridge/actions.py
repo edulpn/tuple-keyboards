@@ -19,7 +19,8 @@ KEYBOARD = {
     **{name: 0x28 + i for i, name in enumerate(("Enter", "Esc", "Bksp", "Tab", "Space", "-", "=", "[", "]", "\\"))},
     **{name: 0x33 + i for i, name in enumerate((";", "'", "`", ",", ".", "/", "Caps"))},
     **{f"F{n}": 0x39 + n for n in range(1, 13)}, **{f"F{n}": 0x5B + n for n in range(13, 25)},
-    "PrtSc": 0x46, **{name: 0x49 + i for i, name in enumerate(("Ins", "Home", "PgUp", "Del", "End", "PgDn", "Right", "Left", "Down", "Up"))},
+    "PrtSc": 0x46,
+    **{name: 0x49 + i for i, name in enumerate(("Ins", "Home", "PgUp", "Del", "End", "PgDn", "Right", "Left", "Down", "Up"))},
     **{name: 0xE0 + i for i, name in enumerate(MODIFIERS)},
 }
 CONSUMER = {"Mute": 0xE2, "VolUp": 0xE9, "VolDown": 0xEA, "Play": 0xCD, "Next": 0xB5, "Prev": 0xB6, "ScreenUp": 0x6F, "ScreenDown": 0x70}

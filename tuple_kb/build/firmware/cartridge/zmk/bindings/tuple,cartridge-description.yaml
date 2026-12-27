@@ -1,0 +1,5 @@
+description: The description of this half's cartridge, as input events for the other half
+
+compatible: "tuple,cartridge-description"
+
+include: base.yaml

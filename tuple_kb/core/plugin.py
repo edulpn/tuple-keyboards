@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from tuple_kb.core.carrier import Carrier
-from tuple_kb.core.firmware import Encoder, Fragment
+from tuple_kb.core.firmware import Fragment
 from tuple_kb.core.parts import Item, Part
 from tuple_kb.core.signals import Signal
 from tuple_kb.core.solids import XYZ, Cylinder, Shape, Step
@@ -83,4 +83,3 @@ class Plugin:
     outline: tuple[tuple[float, float], ...] = ()                       # a module's shape in mm, about its centre
     carrier: Carrier | None = None                                      # a module's own board
     body: Body | None = None                                            # a module's shapes in the case
-    encoder: Encoder | None = None                                      # a module's knob

@@ -1,3 +1,4 @@
+// See cartridge.h.
 #include "cartridge.h"
 #include <stddef.h>
 #include <string.h>
@@ -117,7 +118,9 @@ void cartridge_look_every(uint16_t ms) {
 }
 
 void cartridge_sleep(void) {
-    if (state == CARTRIDGE_RUNNING) pointer_sleep();
+    if (state != CARTRIDGE_RUNNING) return;
+    pointer_sleep();
+    knobs_sleep();
 }
 
 cartridge_state_t cartridge_state(void) {
@@ -152,8 +155,7 @@ uint16_t cartridge_rest(void) {
 
 uint8_t cartridge_lines(void) {
     if (state != CARTRIDGE_RUNNING) return 0;
-    uint8_t lines = pointer_lines();
+    uint8_t lines = pointer_lines() | knobs_lines();
     for (uint8_t i = 0; i < description.column_count; i++) lines |= 1 << description.columns[i];
-    for (uint8_t i = 0; i < description.knob_count; i++) lines |= 1 << description.knobs[i].a | 1 << description.knobs[i].b;
     return lines;
 }

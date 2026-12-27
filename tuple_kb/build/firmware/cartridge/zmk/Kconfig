@@ -1,0 +1,19 @@
+config TUPLE_CARTRIDGE
+    bool "Cartridges for Tuple's module bays"
+    default y
+    depends on DT_HAS_TUPLE_HALF_ENABLED
+    imply ADC
+    select GPIO
+    select I2C
+    select KSCAN
+    select SENSOR
+    select ZMK_DEBOUNCE
+    select ZMK_POINTING
+
+config TUPLE_CARTRIDGE_SERIAL
+    bool "A USB serial port to write a cartridge's description over"
+    default y
+    depends on TUPLE_CARTRIDGE && ZMK_USB && ZMK_SPLIT_ROLE_CENTRAL
+    select SERIAL
+    select UART_INTERRUPT_DRIVEN
+    select USB_CDC_ACM

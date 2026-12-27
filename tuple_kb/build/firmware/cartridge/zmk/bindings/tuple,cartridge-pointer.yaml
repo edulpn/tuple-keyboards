@@ -1,0 +1,5 @@
+description: Whatever moves the pointer on this half's cartridge
+
+compatible: "tuple,cartridge-pointer"
+
+include: base.yaml

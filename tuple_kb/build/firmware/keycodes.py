@@ -2,6 +2,7 @@
 from collections.abc import Collection, Mapping
 
 NOTHING, BELOW = "xxx", "___"
+CARTRIDGE = "cartridge"                 # what the cartridge's description says
 KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
     **{letter: (letter, letter) for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"},
     **{digit: (digit, f"N{digit}") for digit in "1234567890"},
@@ -19,7 +20,7 @@ KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
     "ScreenUp": ("BRIU", "C_BRI_UP"), "ScreenDown": ("BRID", "C_BRI_DN"),
 }
 _OTHER: Mapping[str, tuple[str | None, str | None]] = {
-    BELOW: ("_______", "&trans"), NOTHING: ("XXXXXXX", "&none"),
+    BELOW: ("_______", "&trans"), NOTHING: ("XXXXXXX", "&none"), CARTRIDGE: ("CARTRIDGE", "&cart"),
     "Mouse1": ("MS_BTN1", "&mkp LCLK"), "Mouse2": ("MS_BTN2", "&mkp RCLK"), "Mouse3": ("MS_BTN3", "&mkp MCLK"),
     "Boot": ("QK_BOOT", "&bootloader"),
     **{f"Bt{n + 1}": (None, f"&bt BT_SEL {n}") for n in range(5)}, "BtClear": (None, "&bt BT_CLR"),     # computers over Bluetooth
@@ -43,13 +44,6 @@ def zmk(name: str, layers: Collection[str]) -> str:
     if name.startswith("@"):
         return f"&mo {layer(name[1:], layers)}"
     return f"&kp {KEYS[name][1]}" if name in KEYS else _known(name)[1] or _OTHER[NOTHING][1]
-
-
-def zmk_key(name: str) -> str:
-    """For a knob: the key alone."""
-    if name not in KEYS:
-        raise ValueError(f"a knob can't be turned for {name}: only for keys")
-    return KEYS[name][1]
 
 
 def layer(name: str, layers: Collection[str]) -> str:

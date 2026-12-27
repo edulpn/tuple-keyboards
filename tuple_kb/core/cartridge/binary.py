@@ -8,8 +8,21 @@ from collections.abc import Iterator
 from enum import IntEnum
 
 from tuple_kb.core.cartridge import actions
-from tuple_kb.core.cartridge.description import (LAYERS, LINES, MOVES, ROWS, SENSORS, Axis, Description, DescriptionError, Keys, Knob,
-                                                 Pointer, Registers, Sensor)
+from tuple_kb.core.cartridge.description import (
+    LAYERS,
+    LINES,
+    MOVES,
+    ROWS,
+    SENSORS,
+    Axis,
+    Description,
+    DescriptionError,
+    Keys,
+    Knob,
+    Pointer,
+    Registers,
+    Sensor,
+)
 
 MAGIC, FORMAT, HEADER, MOST = b"TC", 1, struct.Struct("<2sBxHH"), 1024
 
@@ -56,7 +69,8 @@ def _records(of: Description) -> Iterator[tuple[Tag, bytes]]:
     for axis in of.axes:
         yield Tag.AXIS, struct.pack("<BBBH", LINES.index(axis.line), MOVES.index(axis.moves), axis.reversed, axis.speed)
     if of.sensor:
-        yield Tag.SENSOR, struct.pack("<BBHH", list(SENSORS).index(of.sensor.kind) + 1, of.sensor.turn // 90, of.sensor.speed, of.sensor.cpi)
+        kind = list(SENSORS).index(of.sensor.kind) + 1
+        yield Tag.SENSOR, struct.pack("<BBHH", kind, of.sensor.turn // 90, of.sensor.speed, of.sensor.cpi)
         if of.sensor.registers:
             yield Tag.REGISTERS, _registers(of.sensor.registers)
     if of.sensor or of.axes:
@@ -76,14 +90,22 @@ def _registers(of: Registers) -> bytes:
     return head + b"".join(bytes((0, one)) if isinstance(one, int) else bytes((len(one), *one)) for one in (*of.start, *of.after))
 
 
-def decode(data: bytes) -> Description:
-    """What is in a chip. Knobs come back with their smallest pulses and detents, as only what is between two detents is kept."""
+def length_of(data: bytes) -> int:
+    """Of a whole description, from its header."""
     if len(data) < HEADER.size or data[:2] != MAGIC:
         raise DescriptionError("there is no description in this")
-    _, number, length, crc = HEADER.unpack_from(data)
+    _, number, length, _ = HEADER.unpack_from(data)
     if number != FORMAT:
         raise DescriptionError(f"format {number}: this program knows format {FORMAT}")
-    if not HEADER.size <= length <= len(data) or crc16(data[HEADER.size:length], crc16(data[:HEADER.size - 2])) != crc:
+    if not HEADER.size <= length <= MOST:
+        raise DescriptionError("the description is damaged")
+    return length
+
+
+def decode(data: bytes) -> Description:
+    """What is in a chip. Knobs come back with their smallest pulses and detents, as only what is between two detents is kept."""
+    length, (crc,) = length_of(data), struct.unpack_from("<H", data, HEADER.size - 2)
+    if length > len(data) or crc16(data[HEADER.size:length], crc16(data[:HEADER.size - 2])) != crc:
         raise DescriptionError("the description is damaged")
     records: dict[int, list[bytes]] = {}
     at = HEADER.size

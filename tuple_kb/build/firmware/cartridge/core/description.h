@@ -20,14 +20,14 @@ enum { SLOT_BUTTON = MAX_COLUMNS * MAX_ROWS, SLOT_KNOBS, SLOTS = SLOT_KNOBS + 2 
 
 enum { LAYER_BASE, LAYER_MOUSE, LAYER_FN, LAYER_SYSTEM, LAYERS };
 
-typedef enum { ACTION_BELOW, ACTION_NOTHING, ACTION_KEY, ACTION_CONSUMER, ACTION_MOUSE, ACTION_LAYER, ACTIONS } action_kind_t;
+typedef enum { EFFECT_BELOW, EFFECT_NOTHING, EFFECT_KEY, EFFECT_CONSUMER, EFFECT_MOUSE, EFFECT_LAYER, EFFECTS } effect_kind_t;
 
-// ACTION_KEY: a HID keyboard usage in the lower byte, HID modifier bits in the upper one. ACTION_CONSUMER: a HID consumer usage.
-// ACTION_MOUSE: a button, from 0. ACTION_LAYER: the layer that is on while it is held.
+// EFFECT_KEY: a HID keyboard usage in the lower byte, HID modifier bits in the upper one. EFFECT_CONSUMER: a HID consumer usage.
+// EFFECT_MOUSE: a button, from 0. EFFECT_LAYER: the layer that is on while it is held.
 typedef struct {
-    action_kind_t kind;
+    effect_kind_t kind;
     uint16_t value;
-} action_t;
+} effect_t;
 
 typedef struct {
     line_t a, b;
@@ -68,7 +68,7 @@ typedef struct {
     uint8_t scroll_layers;                  // a bit for each layer in which moving scrolls
     uint16_t mouse_ms;                      // how long the mouse layer stays on after a movement; 0: it never comes on
     const uint8_t *layers[LAYERS];
-    uint8_t layer_actions[LAYERS];
+    uint8_t layer_effects[LAYERS];
 } description_t;
 
 typedef enum {
@@ -89,4 +89,4 @@ description_error_t description_parse(const uint8_t *bytes, uint16_t length, des
 uint8_t description_slot(const description_t *description, uint8_t row, uint8_t column);
 
 // What a slot does. A turned cartridge has its keys and knobs in the opposite order, as the user sees them.
-action_t description_action(const description_t *description, uint8_t layer, uint8_t slot, bool turned);
+effect_t description_effect(const description_t *description, uint8_t layer, uint8_t slot, bool turned);
