@@ -19,18 +19,27 @@
 #define USES(which) DEVICE_DT_NAME(DT_PHANDLE_BY_IDX(KEYS_NODE, uses, which))
 
 static struct zmk_behavior_binding binding_of(effect_t effect) {
+    struct zmk_behavior_binding binding = {.param1 = effect.value};
     switch (effect.kind) {
     case EFFECT_KEY:
-        return (struct zmk_behavior_binding){USES(0), (effect.value >> 8) << 24 | KEYBOARD_PAGE << 16 | (effect.value & 0xFF)};
+        binding.behavior_dev = USES(0);
+        binding.param1 = (uint32_t)(effect.value >> 8) << 24 | KEYBOARD_PAGE << 16 | (effect.value & 0xFF);       // modifiers first
+        break;
     case EFFECT_CONSUMER:
-        return (struct zmk_behavior_binding){USES(0), CONSUMER_PAGE << 16 | effect.value};
+        binding.behavior_dev = USES(0);
+        binding.param1 |= CONSUMER_PAGE << 16;
+        break;
     case EFFECT_MOUSE:
-        return (struct zmk_behavior_binding){USES(1), BIT(effect.value)};
+        binding.behavior_dev = USES(1);
+        binding.param1 = BIT(effect.value);
+        break;
     case EFFECT_LAYER:
-        return (struct zmk_behavior_binding){USES(2), effect.value};
-    default:
-        return (struct zmk_behavior_binding){NULL};
+        binding.behavior_dev = USES(2);
+        break;
+    default:                                                    // nothing
+        break;
     }
+    return binding;
 }
 
 static effect_t effect_of(uint8_t half, uint8_t layer, uint8_t slot) {

@@ -31,4 +31,4 @@ A PS/2 pointing stick on the nRF52840 is a known sixth. Its clock runs at 10 kHz
 
 **1 to 7 are designed and pass their checks; the first build is next.**
 
-After that, in no fixed order: the pointing stick, firmware for [modules with a matrix](port.md#keys-on-a-module), a screen, the second trackpad, the Choc version, Tuple42.
+After that, in no fixed order: the pointing stick, a [module with a matrix](port.md#keys-on-a-module), a screen, the second trackpad, the Choc version, Tuple42.

@@ -68,9 +68,8 @@ Nearly the same with both [firmwares](../../../docs/firmware.md):
 - **Hold `fn` and it scrolls,** a step per 2 mm.
 - **While it moves, and 0.65 s longer, the `mouse` layer is on.** It puts the mouse buttons under the index, middle and ring fingers of both hands: `J`, `K`, `L` are left, right and middle, and `F`, `D`, `S` the same mirrored. Shift, Ctrl, Alt, Gui and `fn` leave it on, so Shift and a click go together. With any other key typing goes on as usual: ZMK switches the layer off at once, and QMK as soon as the ball lies still. Within 0.2 s of a key the ball doesn't switch it on.
 
-The keys and the layer are in the keyboard's [keymap](../../../keyboards/tuple58/keymap.py), the times in [`firmware.py`](firmware.py).
+The keys of that layer are in the keyboard's [keymap](../../../keyboards/tuple58/keymap.py), and the times and the speed in the module's [description](cartridge.toml).
 
-## Drivers
+## Driver
 
-- **QMK** has none for this sensor, so ours is in [`firmware.py`](firmware.py). It moves the pins itself, because QMK's SPI driver can't go as slow as the data line needs. A [test](../../../tests/test_trackball.py) runs it on the computer against a [simulated sensor](../../../tests/sensor/sensor.c).
-- **ZMK:** [badjeff's driver](https://github.com/badjeff/zmk-pmw3610-driver), at a fixed commit. Zephyr has one too, but if the ball moves while the keyboard starts, that one can stop listening.
+The [firmware](../../../docs/firmware.md#how-it-is-made) has its own for this sensor, [`pmw3610.c`](../../../tuple_kb/build/firmware/cartridge/core/pmw3610.c), the same for QMK and ZMK. It moves the pins itself, as slowly as the one data line needs. A [test](../../../tests/test_cartridge.py) runs it on the computer against a [simulated sensor](../../../tests/cartridge/ball.c).

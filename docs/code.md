@@ -11,6 +11,7 @@ tuple_kb/
   core/        units, geometry, parts, the design model, the plugin interface, the resolver
   backends/    kicad, cad, spice: one folder per outside tool
   build/       half board, module boards, case, firmware, parts list, order files
+  cartridge.py writes a module's description to its memory chip
   verify/      the checks, each a function of a design and its outputs
   render/      pictures for the docs
 plugins/       controllers/ matrices/ switches/ lighting/ links/ power/ modules/
@@ -83,6 +84,7 @@ class Plugin:
     body: Body | None                # what a module adds to its lid and cuts out of it, and the room it takes
     firmware: Mapping[str, Fragment] # "qmk" and/or "zmk": what it adds there
     encoder: Encoder | None          # a module's knob
+    cartridge: Description | None    # what a module's memory chip says, from its cartridge.toml
     checks: tuple[Check, ...]        # its own, run with the platform's
 ```
 

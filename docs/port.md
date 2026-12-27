@@ -38,7 +38,7 @@ Which pin of which controller each one is: [Controllers](controllers.md#pins).
 
 - **A bus that a module doesn't use is free.** Its lines are then plain GPIOs, so a module without SPI and I2C has eight.
 - **The rows are shared** with the half's own keys. A module may only put keys on them, each with a diode, like [any other key](half-board.md#matrix).
-- **I2C pull-ups are on the module.** Address 0x50 is kept for a small memory chip that says what a module is. No module has one yet.
+- **I2C pull-ups are on the module.** Address 0x50 is for a small memory chip, a 24C32 or a like one of 4 KB, whose [description](module-description.md) says what the module is. No module has one yet.
 - **Logic is 3.3 V, LED data isn't always.** Behind the keys' RGB it comes from the last of them, at 5 V. Otherwise the controller gives it, at 3.3 V.
 - **So a module's lights run from RAW,** through a buffer that is fed from RAW and reads both, such as the half board's own SN74LV1T34. Never put LED data on a pin that takes 3.3 V at most.
 - **RAW is 3.0 to 5.25 V,** and stays on while a wireless half sleeps. What a module runs from it has to switch off together with 3V3, or it empties the battery.
@@ -65,11 +65,11 @@ There are three ways, from the simplest to the largest:
 
 **For a macro pad, take the matrix.** It needs no chip and no firmware of its own. I2C is the way out when the lines run out, such as for 20 keys beside a screen with touch, or when the module has a controller of its own anyway.
 
-**The [firmware generator](firmware.md#how-it-is-made) knows the push button only.** QMK and ZMK can both give one half more columns than the other; generating that comes with the first module that has a matrix.
+**The [firmware](firmware.md#cartridges) takes the first two** from the module's description, with up to six columns: SDA and SCL stay with the memory chip, so 30 keys and the button is the most. The chip on I2C would need code of its own.
 
 ## Lights on a module
 
-LED data reaches the port on every build, by [solder jumper](half-board.md#solder-jumpers) where the half has no lights of its own:
+The [firmware](firmware.md) doesn't light them yet. LED data reaches the port on every build, by [solder jumper](half-board.md#solder-jumpers) where the half has no lights of its own:
 
 | build | from | jumper |
 |---|---|---|
@@ -85,7 +85,7 @@ On a battery the lights need a switch on the module: an SK6812 draws [1 mA even 
 
 - a trackpad with three buttons, and a pointing stick with three;
 - a trackball with four buttons and lights;
-- macro pads: 5 × 4 keys with lights, and 5 × 8 keys;
+- macro pads: 5 × 4 keys with lights, and 5 × 8 keys without a memory chip;
 - three knobs with push buttons;
 - a touch screen with a button;
 - a joystick with a button;

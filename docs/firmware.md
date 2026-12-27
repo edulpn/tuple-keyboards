@@ -24,9 +24,25 @@ To compile one yourself:
 
 ## The keymap
 
-A keyboard's keymap is one file with the same names for both firmwares, such as [Tuple58's](../keyboards/tuple58/keymap.py). A key that a build has no use for, such as RGB on a wireless one, does nothing there. A layer can belong to a module, as `mouse` does to the trackball, and builds without it leave it out. The names are in [`keycodes.py`](../tuple_kb/build/firmware/keycodes.py).
+A keyboard's keymap is one file with the same names for both firmwares, such as [Tuple58's](../keyboards/tuple58/keymap.py). A key that a build has no use for, such as RGB on a wireless one, does nothing there. `mouse` is there for cartridges that move the pointer. The names are in [`keycodes.py`](../tuple_kb/build/firmware/keycodes.py).
 
 To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Studio](https://zmk.dev/docs/features/studio) over USB on a wireless build, after pressing `Unlock`.
+
+## Cartridges
+
+A module that carries a memory chip with its [description](module-description.md) is a cartridge. The firmware has no module compiled in: a wired, a wired RGB and a wireless build each work with every cartridge, in both halves.
+
+- **While the keyboard is on,** a wired half looks for a cartridge every 0.1 s, a wireless one every 0.5 s, every 2 s when it is idle, and not at all in deep sleep. It looks again when it wakes.
+- **What it finds** is read into memory and checked. Only then are the lines set up, so a chip that is blank, damaged or half written leaves the cartridge off. Until then, and without a cartridge, every line of the cartridge is an input that nothing drives.
+- **Taking it out** releases its keys and stops its pointer at the next look. A cartridge of another kind may follow at once.
+- **Its keys and knobs** have places of their own in the keymap: 6 × 5 keys, a push button and three knobs per half. They hold a key called `CARTRIDGE` in QMK and `&cart` in ZMK, which stands for what the description says. Any other key put there wins, also with ZMK Studio, where a knob can't be changed.
+- **A key that is held** while its cartridge is taken out does its release as the key that it was.
+- **The half with the USB cable** does all the typing, so the other one sends it the description: over the link in QMK, over Bluetooth in ZMK. That takes well under a second. Keys pressed before that do nothing.
+- **Writing a description** goes over the USB serial port, to the half with the cable: [how](module-description.md#writing-it-to-the-chip).
+
+**On a battery,** a look takes about half a millisecond of the controller being awake. At 5 mA that is 5 µA on average in use and about 1 µA when idle, which is estimated and not measured. A knob that rests with a contact closed draws about 0.25 mA through the controller's pull-up until the half sleeps.
+
+**Today's modules** have a description but no chip on their boards, so they don't work with this firmware yet.
 
 ## Putting it on
 
@@ -43,24 +59,30 @@ Never connect both halves of a wired keyboard to USB while the link cable is in 
 - **Which half it is, wired:** the [RHS jumper](half-board.md#solder-jumpers) on a pin with its pull-up on. QMK's own function leaves the pin loose, so ours replaces it.
 - **The link** runs at the 115,200 baud that the [circuit simulation](checks.md#circuit-simulation) uses.
 - **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one.
-- **The trackpad on the rhs** goes in turned by half a turn, so the firmware turns the pointer and the scrolling back. In QMK, the trackpad's reset pin is pulsed on every start: QMK's driver flips a setting that the trackpad keeps, so a second start would undo it. That driver also never lets go of a tap when USB is on the trackpad's own half, and scrolls by a whole step per count, about 45 per mm. Ours adds the missing release, and a step takes 2 mm.
-- **Scrolling on the trackpad, wireless,** is slowed down to the same 2 mm. ZMK's smooth scrolling stays off: at the commit we use, it is much too fast on a computer that doesn't ask for it.
-- **Trackpad gestures,** the same in both: tap for a click, two fingers for a right click or to scroll, and hold still for a moment to drag.
-- **The trackball** is turned back on the rhs too. What it does, and its drivers, are on [its page](../plugins/modules/trackball_34/README.md#what-it-does). The wired link only carries the latest movement, so the half with the ball sends how far it has gone in all, and the half on USB takes the difference: nothing is lost in between.
-- **The knob** needs no such change, as clockwise stays clockwise.
+- **On the rhs a cartridge is turned** by half a turn, so the firmware turns its keys and its pointer back. A knob needs no such change, as clockwise stays clockwise.
+- **Trackpad gestures:** tap for a click, two fingers for a right click or to scroll, and hold still for a moment to drag. A step of scrolling takes 2 mm.
+- **Nothing gets lost on the wired link:** it only carries the latest movement, so a half sends how far its pointer has gone in all, and the half on USB takes the difference.
+- **An I2C bus that hangs** doesn't hold up the keys. Both halves have the controller's pull-ups on, so that the bus rests without a cartridge, and give up after a few milliseconds.
 - **NFC pins** of the nRF52840 are set to ordinary use: two rows are on them.
 - **Deep sleep:** a wireless half sleeps after 15 minutes and any key wakes it. Touching the trackpad or the ball doesn't.
 
 ## How it is made
 
-Each [plugin](plugins.md) says what it adds to each firmware: a few settings, lines of devicetree, or C. A `$gpio1` in there becomes the pin that signal is on. [`build/firmware`](../tuple_kb/build/firmware) adds the matrix, the layout and the keymap. The [firmware check](checks.md#the-firmware) then reads the files back and compares them with the half board.
+[`build/firmware`](../tuple_kb/build/firmware) writes the matrix, the layout and the keymap, and copies the C code that runs a cartridge:
+
+| in [`cartridge/`](../tuple_kb/build/firmware/cartridge) | |
+|---|---|
+| [`core/`](../tuple_kb/build/firmware/cartridge/core) | reads and checks the chip, runs the sensors and the knobs. The same for both firmwares, and it only needs the few functions in [`port.h`](../tuple_kb/build/firmware/cartridge/core/port.h) |
+| [`qmk/`](../tuple_kb/build/firmware/cartridge/qmk) | those functions for QMK, its matrix, encoder and pointing drivers, and what goes over the link |
+| [`zmk/`](../tuple_kb/build/firmware/cartridge/zmk) | the same for ZMK, as a module with devicetree bindings. ZMK fixes its hardware when it is compiled, so the most that a cartridge can have is declared there, and the code fills it in |
+
+Each other [plugin](plugins.md) says what it adds to each firmware: a few settings, lines of devicetree, or C. A `$gpio1` in there becomes the pin that signal is on. The [firmware check](checks.md#the-firmware) then reads the files back and compares them with the half board.
 
 ## Not proven yet
 
 Nothing has run on a real board. To check on the first one:
 
 - the direction of the knob, of both axes of the trackpad and of the trackball, and of scrolling;
-- whether a very short tap on the trackpad ever goes missing on a wired keyboard with USB on the left half, as the halves look at different moments;
 - whether 2 mm per step is a good speed for scrolling, and 0.65 s long enough for the trackball's mouse buttons;
-- whether the trackball's sensor starts every time: its QMK driver has only met a [simulated one](../tests/sensor/sensor.c);
-- how much the trackpad draws on a wireless half ([risk 3](roadmap.md#risks-to-settle-first)): the [ZMK driver](https://github.com/AYM1607/zmk-driver-azoteq-iqs5xx) never puts it to sleep.
+- whether the sensors start every time, also when a cartridge goes in slowly or crooked: they have only met [simulated ones](../tests/cartridge);
+- how much the trackpad draws on a wireless half ([risk 3](roadmap.md#risks-to-settle-first)), and what looking for a cartridge costs there.

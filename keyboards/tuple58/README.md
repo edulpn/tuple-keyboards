@@ -18,7 +18,7 @@
 | `wired-rgb` | the same | USB-C cable | one LED per key | the same |
 | `wireless` | nice!nano v2 or SuperMini nRF52840, ZMK | Bluetooth | no | COL5 |
 
-These have the trackpad. `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball` are the same with the trackball. To change over later takes the other module, its lid and that build's firmware.
+These have the trackpad. `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball` are the same with the trackball. To change over later takes the other module and its lid. Each of them has the same [firmware](../../docs/firmware.md#cartridges) as its twin.
 
 All of them use the same [half board](../../docs/half-board.md). It uses all 30 positions of the [matrix](../../docs/half-board.md#matrix): 29 for keys and one for the knob's push button.
 

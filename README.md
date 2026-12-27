@@ -19,7 +19,8 @@ Split keyboards generated entirely from Python, wired or wireless from the same 
   - **[Modules](docs/modules.md):** the bays, a module's own board, the knob, the trackpad and the trackball.
   - **[Module port](docs/port.md):** the 22 contacts between a half and its module, and what they are good for.
   - **[Case](docs/case.md):** the four printed parts, the tent, the openings, printing, screws.
-  - **[Firmware](docs/firmware.md):** QMK and ZMK, the keymap, putting it on.
+  - **[Firmware](docs/firmware.md):** QMK and ZMK, the keymap, cartridges, putting it on.
+  - **[Module descriptions](docs/module-description.md):** what a module's memory chip says about it, and how to write it.
   - **[Ordering](docs/ordering.md)** and the **[build guide](docs/building.md):** from an empty desk to a keyboard.
   - **[Code](docs/code.md):** layers, the design model, plugins, the resolver.
   - **[Checks](docs/checks.md):** what has to pass.

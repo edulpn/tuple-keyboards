@@ -64,17 +64,20 @@ Part of `check`: the [firmware's](firmware.md) source files are read back as tex
 
 - **Keys:** every key of the layout is on the row and column that its switch and diode lead to, on both halves, and none is missing.
 - **The keymap:** every key and knob does what the keyboard's `keymap.py` says, in every layer.
-- **Knobs** are on their encoder's contacts, on the half that has one and only there, and one click counts as one.
-- **Pointers,** the trackpad and the trackball, are on their pins, come out of their reset, reach the computer, and are turned back on the rhs.
-- **Settings:** what each part needs is switched on, from the encoder's driver to the trackpad's address, against a [list](../tuple_kb/verify/firmware/settings.py) written apart from what writes the files. A module that needs more than a knob does adds its own.
-- **Wired:** TX and RX are on the link's pins at the simulated speed, SDA and SCL on the module's, and the pin that tells the halves apart is the jumper's, with its pull-up on. The link is switched on, both ways at once.
-- **SPI** is on the module's lines, and no faster than the [simulated](#circuit-simulation) data line can take.
+- **Cartridges:** each of their lines is on the pin that the port's contact leads to, their keys are where the C code counts them, and their knobs and pointers are heard on both halves.
+- **Descriptions:** what a module's [description](module-description.md) says is what its board has: its lines, its knob and the clicks of it, its push button, its sensor's pins.
+- **Settings:** what each part needs is switched on, against a [list](../tuple_kb/verify/firmware/settings.py) written apart from what writes the files.
+- **Wired:** TX and RX are on the link's pins at the simulated speed, and the pin that tells the halves apart is the jumper's, with its pull-up on. The link is switched on, both ways at once.
+- **I2C** is on the port's lines, and the trackball's data line is no faster than the [simulated](#circuit-simulation) one can take.
 - **LEDs:** in the order of the data line on the board, on its pin, and never brighter than the [supply](#circuit-simulation) is made for.
 - **Wireless:** the NFC pins are freed, an unused half goes to sleep and any key wakes it, and one half talks to the computer.
 
 A [test](../tests/test_firmware.py) plants a fault of each kind, over a hundred in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
 
-Our [QMK driver for the trackball](../plugins/modules/trackball_34/firmware.py) is also run: a [test](../tests/test_trackball.py) compiles it with a [simulated sensor](../tests/sensor/sensor.c), which stops at anything that the real one wouldn't put up with, and counts whether every movement reaches the computer.
+**Cartridges** are also run, on the computer:
+
+- [One test](../tests/test_cartridge.py) compiles the code that both firmwares share with a simulated memory chip, [trackball sensor and trackpad](../tests/cartridge). They stop at anything that the real ones wouldn't put up with. It tries good chips, blank, damaged and half-written ones, unplugging, one kind after another, a bus that is held low, and counts whether every movement arrives.
+- [The other](../tests/zmk) runs in CI: the whole wireless firmware, compiled for a simulated nRF52, one for each half. They talk over simulated Bluetooth while cartridges come and go, and a simulated computer has to get every key, turn and movement, and nothing else.
 
 What it doesn't cover: how it behaves on a real controller. The [firmware page](firmware.md#not-proven-yet) lists what to try first.
 

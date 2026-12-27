@@ -32,9 +32,10 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 
 | field | what it says |
 |---|---|
-| `firmware` | which of `qmk` and `zmk` it works with, and [what it adds there](firmware.md#how-it-is-made). A controller names exactly one: that is the build's firmware |
+| `firmware` | which of `qmk` and `zmk` it works with, and [what it adds there](firmware.md#how-it-is-made). A module adds nothing: its `cartridge` says it all. A controller names exactly one: that is the build's firmware |
 | `items` | what else to buy for it: a cable, screws, a battery |
 | `encoder` | a module's knob: its two signals, and its pulses and detents per turn |
+| `cartridge` | what a module's memory chip says: its [description](module-description.md), from a `cartridge.toml` in its folder |
 | `needs.signals` | the signals it uses, from `tuple_kb/core/signals.py`. I2C and SPI lines, the rows and the LED data can be shared, any other belongs to one plugin per half |
 | `needs.fast` | those of its signals that change faster than 10 kHz. Some pins of the nRF52840 can't |
 | `needs.current_ma` | the most it draws from each rail (`3V3`, `5V`; a module has `RAW` instead of `5V`), per half |
