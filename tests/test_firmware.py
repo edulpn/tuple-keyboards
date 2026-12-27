@@ -138,7 +138,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless", "tuple58.dtsi", "tuple,cartridge-serial = &cartridge_serial;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "&zephyr_udc0 {", "&no_usb {", SETTINGS),
     ("wireless", "Kconfig", "    select USB_DEVICE_STACK\n", "", SETTINGS),
-    ("wireless", "_lhs.overlay", "<24 26 27", "<26 27", SETTINGS),
+    ("wireless", "_lhs.overlay", "<24 36 47", "<36 47", SETTINGS),
     ("wireless", "_lhs.overlay", "    require-prior-idle-ms = <200>;\n", "", SETTINGS),
     ("wireless", ".keymap", "uses = <&kp &mkp &mo>", "uses = <&kp &mo &mkp>", SETTINGS),
     ("wireless", "zmk/half.c", r"cartridge_init\(ON_RHS\)", "cartridge_init(false)", SETTINGS),

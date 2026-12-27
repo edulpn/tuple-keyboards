@@ -497,7 +497,7 @@ def test_the_ball_scrolls_while_fn_is_held(halves):
     steps = [f"look {STEP // 4} {STEP // 4}", "send"] * 9
     reports = halves(f"plug {TRACKBALL.hex()}", "look 1 1", "send", "fn 1", *steps, "fn 0", "look 3 0", "send")
     assert [sum(report[i] for report in reports[:-1]) for i in range(4)] == [0, 0, 2, -2]
-    assert reports[-1] == [3, 0, 0, 0, 650] and not any(report[4] for report in reports[:-1])
+    assert reports[-1] == [3, 0, 0, 0, 1500] and not any(report[4] for report in reports[:-1])
 
 
 def test_a_key_that_is_held_while_its_cartridge_goes_is_released(halves):

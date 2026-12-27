@@ -66,7 +66,7 @@ Nearly the same with both [firmwares](../../../docs/firmware.md):
 
 - **The ball moves the pointer,** at 800 counts per inch.
 - **Hold `fn` and it scrolls,** a step per 2 mm.
-- **While it moves, and 0.65 s longer, the `mouse` layer is on.** It puts the mouse buttons under the index, middle and ring fingers of both hands: `J`, `K`, `L` are left, right and middle, and `F`, `D`, `S` the same mirrored. Shift, Ctrl, Alt, Gui and `fn` leave it on, so Shift and a click go together. With any other key typing goes on as usual: ZMK switches the layer off at once, and QMK as soon as the ball lies still. Within 0.2 s of a key the ball doesn't switch it on.
+- **While it moves, and 1.5 s longer, the `mouse` layer is on.** It puts the left button on the inner thumb key beside the ball, `]`, and the right one on the same key of the other half, `[`. The letters stay letters, so whoever goes on typing doesn't click. The middle button is on `fn` and `S`. Shift, Ctrl, Alt, Gui and `fn` leave the layer on, so Shift and a click go together. With any other key typing goes on as usual: ZMK switches the layer off at once, and QMK as soon as the ball lies still. Within 0.2 s of a key the ball doesn't switch it on.
 
 The keys of that layer are in the keyboard's [keymap](../../../keyboards/tuple58/keymap.py), and the times and the speed in the module's [description](cartridge.toml).
 

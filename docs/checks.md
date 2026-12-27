@@ -70,7 +70,7 @@ Part of `check`: the [firmware's](firmware.md) source files are read back as tex
 - **Wired:** TX and RX are on the link's pins at the simulated speed, and the pin that tells the halves apart is the jumper's, with its pull-up on. The link is switched on, both ways at once.
 - **I2C** is on the port's lines, and the trackball's data line is no faster than the [simulated](#circuit-simulation) one can take.
 - **LEDs:** in the order of the data line on the board, on its pin, and never brighter than the [supply](#circuit-simulation) is made for.
-- **Wireless:** the NFC pins are freed, an unused half goes to sleep and any key wakes it, and one half talks to the computer.
+- **Wireless:** the NFC pins are freed, an unused half goes to sleep and any of its keys wakes it, and one half talks to the computer.
 
 A [test](../tests/test_firmware.py) plants a fault of each kind, over a hundred in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
 

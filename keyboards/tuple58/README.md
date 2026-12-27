@@ -76,9 +76,9 @@ The [case](../../docs/case.md) tilts each half by 6°.
 | layer | left hand | right hand | knob |
 |---|---|---|---|
 | `base` | letters, modifiers, space on the thumb | letters, Enter and Backspace on the thumb | volume, press to mute |
-| `mouse`, with the trackball only: on while the ball moves | mouse buttons on `F`, `D`, `S` | mouse buttons on `J`, `K`, `L` | |
-| `fn` | F-keys, mouse buttons for the trackpad, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, Delete, `=` and `\` | page up and down, press to play |
-| `system` | Bluetooth, RGB, bootloader | bootloader | screen brightness |
+| `mouse`, with the trackball only: on while the ball moves | right button on the inner thumb key, `[` | left button on the inner thumb key, `]` | |
+| `fn` | F-keys, mouse buttons on `F`, `D`, `S`, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, volume, Delete, `=` and `\` | page up and down, press to play |
+| `system` | Bluetooth, RGB, bootloader in the lower corner | bootloader in the lower corner, forgetting a Bluetooth device in the upper one | screen brightness |
 
 ## Credits
 

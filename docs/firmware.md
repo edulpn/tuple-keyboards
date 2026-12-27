@@ -64,7 +64,7 @@ Never connect both halves of a wired keyboard to USB while the link cable is in 
 - **Nothing gets lost on the wired link:** it only carries the latest movement, so a half sends how far its pointer has gone in all, and the half on USB takes the difference.
 - **An I2C bus that hangs** doesn't hold up the keys. Both halves have the controller's pull-ups on, so that the bus rests without a cartridge, and give up after a few milliseconds.
 - **NFC pins** of the nRF52840 are set to ordinary use: two rows are on them.
-- **Deep sleep:** a wireless half sleeps after 15 minutes and any key wakes it. Touching the trackpad or the ball doesn't.
+- **Deep sleep:** a wireless half sleeps after 15 minutes, and any of its own keys wakes it. The other half's don't, and neither does touching the trackpad or the ball. The left one talks to the computer, so after a long break press a key on each.
 
 ## How it is made
 
@@ -83,6 +83,6 @@ Each other [plugin](plugins.md) says what it adds to each firmware: a few settin
 Nothing has run on a real board. To check on the first one:
 
 - the direction of the knob, of both axes of the trackpad and of the trackball, and of scrolling;
-- whether 2 mm per step is a good speed for scrolling, and 0.65 s long enough for the trackball's mouse buttons;
+- whether 2 mm per step is a good speed for scrolling, and 1.5 s long enough for the trackball's mouse buttons;
 - whether the sensors start every time, also when a cartridge goes in slowly or crooked: they have only met [simulated ones](../tests/cartridge);
 - how much the trackpad draws on a wireless half ([risk 3](roadmap.md#risks-to-settle-first)), and what looking for a cartridge costs there.
