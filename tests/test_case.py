@@ -144,7 +144,8 @@ def test_the_files_lie_on_the_bed(design, tmp_path):
     written = files.files([design, other], tmp_path)
     case_parts = {f"{side}-{part}" for side in ("lhs", "rhs") for part in ("tub", "plate", "frame")}
     lids = {"lhs-lid-knob-ec11", "rhs-lid-trackpad-tps43", "rhs-lid-trackball-34"}
-    own = {f"rhs-trackball-34-{part}" for part in ("bearing", "bearing-for-2mm-ball", "carrying-ring", "cup-to-try")}
+    own = {f"rhs-trackball-34-{part}" for part in ("bearing", "bearing-for-2mm-ball", "bearing-gauge", "carrying-ring",
+                                                     "cup-to-try")}
     assert {file.name for file in written} == {f"tuple58-{part}.{kind}" for part in case_parts | lids | own for kind in ("stl", "step")}
     assert len(written) == len({*written}) and all(file.stat().st_size > 10_000 for file in written)
     for side in ("lhs", "rhs"):

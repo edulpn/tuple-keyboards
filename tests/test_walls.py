@@ -40,6 +40,12 @@ def test_what_was_done_with_the_part_before_changes_nothing():
     assert [area.area for _, area in cad._layers(part, 0.2)] == pytest.approx(before)
 
 
+@pytest.mark.parametrize("out, wanted", [(0.0, []), (0.4, [0.4]), (3.0, [3.0])])
+def test_how_far_a_shelf_reaches_past_the_layer_below_is_measured(out, wanted):
+    part = on_the_bed(Prism(box(0, 0, 10, 10), 0.0, 5.0), Prism(box(0, 0, 10 + out, 10), 5.0, 7.0))
+    assert [round(reach, 2) for _, reach, _ in cad.overhangs(part, 52.0)] == wanted
+
+
 def test_a_tip_that_hangs_down_is_found():
     """Its faces slope enough, but nothing is below it. The roof that it hangs from has nothing below it either."""
     roof = (Prism(box(-10, -10, -7, 10), 1, 10), Prism(box(-10, -10, 10, 10), 10, 12))

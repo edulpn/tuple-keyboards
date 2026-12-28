@@ -61,6 +61,18 @@ def test_a_bead_holds_the_ball_as_high_as_a_printed_bearing_does():
     assert cad.overlap(bead, printed("bearing-for-2mm-ball")) < 0.05 and bead.distance(printed("bearing-for-2mm-ball")) < 0.05
 
 
+def test_the_ball_lies_on_the_gauge_and_every_bearing_can_be_pushed_against_it():
+    """Also a bar that came out 0.25 mm too long."""
+    gauge, cup = printed("bearing-gauge"), printed("cup-to-try")
+    assert gauge.distance(sphere()) == pytest.approx(0, abs=0.01) and not meets(gauge, sphere()) and not meets(gauge, cup)
+    for turn in body.THIRDS:
+        away = cq.Vector(*body._towards(turn))
+        bearing = printed("bearing").copy().rotate(cq.Vector(*body.AT), cq.Vector(*body.AT) + cq.Vector(0, 0, 1), turn)
+        assert not meets(bearing.translate(away * 0.25), cup) and meets(bearing.translate(away * 0.45), cup)
+        pin = cq.Solid.makeCylinder(0.7, 8.0, cq.Vector(*body.AT) + away * (body.FOOT + 0.1), away)
+        assert not meets(pin, cup), "a pin reaches it from behind"
+
+
 @pytest.mark.parametrize("lifted", [8.0, 4.0, 2.0, 1.0, 0.0])
 def test_the_ring_goes_in_at_the_notches(lifted):
     assert not meets(ring(body.TURN, lifted), printed("cup-to-try"))
