@@ -148,6 +148,7 @@ PORT_ORDER = ("AUX", "COL1", "ROW3", "ROW2", "ROW4", "SDA", "SCL", "LED", "3V3",
 _PORT_PADS = (*((name, -5.25 + i * 0.5, 2.038, (0.28, 1.25)) for i, name in enumerate(PORT_ORDER)),
               *(("", side * 7.1, -0.79, (1.9, 2.2)) for side in (-1, 1)))
 _PORT_BODY = (-8.0, -4.3, 8.0, 2.7)
+PORT_LEGS = (-5.35, 1.61, 5.35, 2.36)     # the metal behind the housing, by JUSHUO's drawing of AFC01: it ends 0.3 mm inside a full pad
 PORT = Footprint(
     "port-both-faces",
     tuple(Pad(name, (side * x, y), size, face) for face, side in (("F", 1), ("B", -1)) for name, x, y, size in _PORT_PADS),
@@ -159,12 +160,12 @@ PORT_MODULE = Footprint(
     "port-module-below", tuple(Pad(name, (x, y), size, "B") for name, x, y, size in _PORT_PADS),
     bodies=((_PORT_BODY, "down"),),
 )
-# the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice. RAW's pads are
-# shorter, away from the sensor's pins that are soldered by hand beside them
+# the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice. Its pads are
+# shorter, and RAW's most of all, away from the sensor's pins that are soldered by hand beside them
 PORT_MODULE_ABOVE = Footprint(
     "port-module-above", tuple(
-        replace(pad, at=(-pad.at[0], pad.at[1] - 0.25), faces="F", size=(0.28, 0.75)) if pad.name == "RAW" else
-        replace(pad, at=(-pad.at[0], pad.at[1]), faces="F") for pad in PORT_MODULE.pads),
+        replace(pad, at=(-pad.at[0], pad.at[1] - less / 2), faces="F", size=(pad.size[0], pad.size[1] - less))
+        for pad in PORT_MODULE.pads for less in ({"": 0.0, "RAW": 0.5}.get(pad.name, 0.25),)),
     bodies=((_PORT_BODY, "up"),))
 PMW3610 = Footprint(                                # PMW3610DM-SUDU with its lens, from the side it looks to, about its optical middle
     "pmw3610-below",

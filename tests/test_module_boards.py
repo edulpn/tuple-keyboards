@@ -47,6 +47,20 @@ def test_it_is_right_and_each_fault_is_found(name):
     assert "parts inside the board's edge" in faults(name, lambda board: with_connector(board, at=(40.0, 0.0)))
 
 
+def test_a_connector_too_near_to_pins_that_are_soldered_by_hand_is_found():
+    x, y = connector_of("trackball-34").at
+    found = faults("trackball-34", lambda board: with_connector(board, at=(x + 0.1, y)))
+    assert "pins to solder clear of the connector's contacts" in found
+
+
+def test_shorter_pads_do_not_hide_the_legs_on_them():
+    """The connector's metal reaches as far whatever its pads."""
+    board, connector = lay_out(MODULES["trackball-34"]), connector_of("trackball-34")
+    short = replace(PORT_MODULE_ABOVE, pads=tuple(replace(pad, size=(0.28, 0.2)) if pad.name else pad for pad in PORT_MODULE_ABOVE.pads))
+    assert modules.solderable(board, replace(connector, footprint=short)).ok
+    assert not modules.solderable(board, replace(connector, footprint=short, at=(connector.at[0] + 0.2, 0.0))).ok
+
+
 def test_a_value_between_two_parts_is_found():
     def halfway(board):
         moved = (replace(t, at=(t.at[0], 6.7)) if t.text == "100n" and 6 < t.at[1] < 7 else t for t in board.texts)

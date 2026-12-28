@@ -1,9 +1,10 @@
 """The modules' own boards: KiCad's rules, what fits, and a connector the cable reaches with the signals the module needs."""
+import math
 import re
 from collections.abc import Iterator
 from itertools import combinations
 
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, box
 from shapely.ops import unary_union
 
 from tuple_kb.build import half_board
@@ -13,7 +14,7 @@ from tuple_kb.core import schematic
 from tuple_kb.core import values as v
 from tuple_kb.core.board import Board, Placed, Text
 from tuple_kb.core.check import Check
-from tuple_kb.core.footprints import PORT_MODULE, PORT_MODULE_ABOVE
+from tuple_kb.core.footprints import PORT_LEGS, PORT_MODULE, PORT_MODULE_ABOVE
 from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Signal as S
@@ -25,6 +26,7 @@ from tuple_kb.verify.board.rules import by_kicad
 # for 400 kHz: strong enough for an edge of 300 ns with 60 pF on the line, and weak enough for a chip that sinks 3 mA to 0.4 V
 I2C_OHMS = (3.4 - 0.4) / 3e-3, 300e-9 / (0.8473 * v.MODULE_LINE_FARADS)
 CLOSE = 1.0                             # mm between a part's own pads: with more, it shows which are a pair
+BY_HAND = 0.55                          # mm of bare board from a pin's joint to the connector's legs and pads, so that solder stays apart
 NEARER = 0.2                            # mm: how much further from a value the next part has to be
 MOUTH = {PORT_MODULE: (90, "right"), PORT_MODULE_ABOVE: (-90, "left")}       # how each is turned, and where its cable comes from
 
@@ -65,6 +67,7 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
         loose = {str(module.encoder.a), str(module.encoder.b)} - high
         yield Check("the knob's lines rest high by themselves", not loose, ", ".join(sorted(loose)) or "a pull-up on each")
     yield Check("its parts' contacts meet their nets", *_met(module, board))
+    yield solderable(board, connector)
     astray = [text.text for text in board.texts if not _beside_its_pad(text, board)]
     yield Check("pads' names beside their pads", not astray, ", ".join(astray) or "all of them")
     lying = [f"{one.ref} and {other.ref}" for one, other in combinations(board.parts, 2) if not _seen_apart(one, other)]
@@ -79,6 +82,13 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
     values = {ref: value for ref, place in module.carrier.parts.items() if (value := _value(place.part.title))}
     unnamed = [f"{ref}, {value}" for ref, value in values.items() if not _has_its_value(ref, values, board)]
     yield Check("resistors', capacitors' and regulators' values beside them", not unnamed, "; ".join(unnamed) or f"{len(values)} parts")
+
+
+def solderable(board: Board, connector: Placed) -> Check:
+    pins = [(part, pad) for part in board.parts for pad in part.footprint.pads if pad.drill]
+    metal = connector.move(unary_union([box(*PORT_LEGS), *(pad.shape() for pad in connector.footprint.pads)]))
+    gap, nearest = min(((part.move(pad.shape()).distance(metal), part.ref) for part, pad in pins), default=(math.inf, "no pins"))
+    return Check("pins to solder clear of the connector's contacts", gap >= BY_HAND, f"{gap:.2f} mm, {nearest}" if pins else nearest)
 
 
 def _met(module: Plugin, board: Board) -> tuple[bool, str]:

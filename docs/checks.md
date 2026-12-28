@@ -30,6 +30,7 @@ Part of `python3 -m tuple_kb check`. The rhs is always the same board turned ove
 - **What fits:** parts on one side stay apart and inside the edge, none covers another one's soldered pins, nothing is under a screw's head, the module connector is on the [bay's middle line](modules.md#connector), and there is no ground round the [antenna](controllers.md#how-it-sits-on-the-board).
 - **The link crosses:** a straight cable joins one half's TX to the other one's RX.
 - **Resistance:** from the copper's real shape, ground pour included, at 60 °C: from the controller to the link's jack and back, and from the jack to the worst LED and back. Those limits are the values that the [circuit simulation](#circuit-simulation) counts with. On a wireless half, from the battery to the controller and back, at most 0.1 Ω.
+- **Room to solder:** the pins that are soldered by hand are at least 0.55 mm from the contacts of the module's connector, so that solder doesn't join them.
 - **The right values:** the value coded in the maker's number of each resistor, capacitor and regulator is the one that the design wants, each regulator gives the voltage that its line is called by, and the pull-ups for I2C suit its speed.
 
 What it doesn't cover: how well the solder holds, and whether a part is on the market in the shape its drawing gives.

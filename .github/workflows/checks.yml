@@ -26,7 +26,8 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - {name: circuits, files: tests/test_circuits.py tests/test_cli.py}
+          - {name: circuits, files: tests/test_circuits.py}
+          - {name: commands, files: tests/test_cli.py}
           - {name: case openings, files: tests/test_case.py -k opening, at-once: 2}
           - {name: case holes and foam, files: tests/test_case.py -k 'hole or has_to', at-once: 2}
           - {name: case, files: tests/test_case.py -k 'not (opening or hole or has_to)', at-once: 2}
