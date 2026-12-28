@@ -148,7 +148,9 @@ PORT_ORDER = ("AUX", "COL1", "ROW3", "ROW2", "ROW4", "SDA", "SCL", "LED", "3V3",
 _PORT_PADS = (*((name, -5.25 + i * 0.5, 2.038, (0.28, 1.25)) for i, name in enumerate(PORT_ORDER)),
               *(("", side * 7.1, -0.79, (1.9, 2.2)) for side in (-1, 1)))
 _PORT_BODY = (-8.0, -4.3, 8.0, 2.7)
-PORT_LEGS = (-5.35, 1.61, 5.35, 2.36)     # the metal behind the housing, by JUSHUO's drawing of AFC01: it ends 0.3 mm inside a full pad
+# the metal behind the housing, by JUSHUO's drawing of AFC01: it ends 0.3 mm inside a full pad. XUNPU's drawing doesn't give its legs'
+# length, and Hirose's hasn't been compared
+PORT_LEGS = (-5.35, 1.61, 5.35, 2.36)
 PORT = Footprint(
     "port-both-faces",
     tuple(Pad(name, (side * x, y), size, face) for face, side in (("F", 1), ("B", -1)) for name, x, y, size in _PORT_PADS),

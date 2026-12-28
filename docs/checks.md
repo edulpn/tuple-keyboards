@@ -30,7 +30,6 @@ Part of `python3 -m tuple_kb check`. The rhs is always the same board turned ove
 - **What fits:** parts on one side stay apart and inside the edge, none covers another one's soldered pins, nothing is under a screw's head, the module connector is on the [bay's middle line](modules.md#connector), and there is no ground round the [antenna](controllers.md#how-it-sits-on-the-board).
 - **The link crosses:** a straight cable joins one half's TX to the other one's RX.
 - **Resistance:** from the copper's real shape, ground pour included, at 60 °C: from the controller to the link's jack and back, and from the jack to the worst LED and back. Those limits are the values that the [circuit simulation](#circuit-simulation) counts with. On a wireless half, from the battery to the controller and back, at most 0.1 Ω.
-- **Room to solder:** the pins that are soldered by hand are at least 0.55 mm from the contacts of the module's connector, so that solder doesn't join them.
 - **The right values:** the value coded in the maker's number of each resistor, capacitor and regulator is the one that the design wants, each regulator gives the voltage that its line is called by, and the pull-ups for I2C suit its speed.
 
 What it doesn't cover: how well the solder holds, and whether a part is on the market in the shape its drawing gives.
@@ -43,6 +42,7 @@ Also part of `check`, for each module the keyboard uses:
 - **The connector** is on the middle line with its mouth to the right, and carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
 - **Contacts:** every contact of the encoder, of the trackpad and of the trackball's sensor has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
 - **The port's rules:** the contacts are in [its order](port.md#the-contacts) for a module, and I2C has its pull-ups.
+- **Room to solder:** the pins that are soldered by hand are at least 0.55 mm from the connector's contacts, so that solder doesn't join them.
 - **Prints:** a pad's name is beside that pad, and each resistor's, capacitor's and regulator's value beside that part, and clearly nearer to it than to one with another value. Where two small parts stand so close that their pads look as if the parts lay the other way, a line runs between them.
 - **The cable** is long enough to turn back after its stiff ends, with 1 mm to spare. The trackball's goes the other way round, and a [test](../tests/test_trackball.py) shows that it reaches and folds away in the room it has. Another test follows all 22 lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
 
