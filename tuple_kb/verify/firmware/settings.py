@@ -20,6 +20,7 @@ ALWAYS = {
     "qmk": (
         Setting("volume and brightness keys", "keyboard.json", r'"extrakey": true'),
         Setting("mouse keys", "keyboard.json", r'"mousekey": true'),
+        Setting("no key that wipes the settings while it is plugged in", "keyboard.json", r'"bootmagic": false'),
         Setting("500 mA from USB", "keyboard.json", r'"max_power": 500\b'),
         Setting("time for a slow crystal to start", "config.h", r"#define PICO_XOSC_STARTUP_DELAY_MULTIPLIER 64\n"),
     ),
@@ -30,6 +31,9 @@ ALWAYS = {
         Setting("the split, on both halves", "Kconfig.defconfig",
                 r"if SHIELD_\w+_LHS \|\| SHIELD_\w+_RHS\s+config ZMK_SPLIT\s+default y"),
         Setting("a build for each half", "build.yaml", r"shield: \w+_lhs\n(?:.*\n)*.*shield: \w+_rhs\n"),
+        Setting("a mouse button that is a layer while it is held", ".keymap",
+                r'mouse_lt: mouse_lt \{\s+compatible = "zmk,behavior-hold-tap";\s+#binding-cells = <2>;[^}]*'
+                r'flavor = "tap-preferred";[^}]*bindings = <&mo>, <&mkp>;'),
         Setting("two free layers for Studio", ".keymap", r'(?:extra\d \{\s+status = "reserved";\s+\};\s+){2}\};\s+\};\s*$'),
         *(Setting(f"the key for computer {n}, which also leaves USB", ".keymap",
                   rf"bt{n}: bt{n} \{{\s+compatible = \"zmk,behavior-macro\";[^}}]*bindings = <&out OUT_BLE>, <&bt BT_SEL {n - 1}>;")
@@ -77,6 +81,9 @@ SCREEN = {                                      # $width, $height and $address a
         Setting("a fast I2C", "config.h", r"#define I2C1_CLOCK_SPEED 400000\n"),
         Setting("the layer on both halves", "config.h", r"#define SPLIT_LAYER_STATE_ENABLE\n"),
         Setting("caps lock on both halves", "config.h", r"#define SPLIT_LED_STATE_ENABLE\n"),
+        Setting("on both halves when somebody last pressed a key", "config.h",
+                r"(?s)\A(?!.*SPLIT_OLED_ENABLE).*#define SPLIT_ACTIVITY_ENABLE\n"),
+        Setting("a screen that is lit by that", "screen.c", r"if \(last_input_activity_elapsed\(\) < JUST_NOW_MS\) oled_on\(\);"),
         Setting("the screen turned with the module", "screen.c", r"is_keyboard_left\(\) \? OLED_ROTATION_0 : OLED_ROTATION_180"),
     ),
     "zmk": (

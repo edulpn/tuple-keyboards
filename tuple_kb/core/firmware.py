@@ -70,7 +70,8 @@ Fragment = Qmk | Zmk
 @dataclass(frozen=True)
 class Layer:
     """What every key does while the layer is on, as names from `build/firmware/keycodes.py`. The keys are in reading order: a row of
-    the lhs, the same row of the rhs, then the next one. `___` is what the layer below does, `xxx` nothing, `@name` holds a layer."""
+    the lhs, the same row of the rhs, then the next one. `___` is what the layer below does, `xxx` nothing, `@name` holds a layer, and
+    `Enter/@name` is Enter when it is tapped and the layer while it is held."""
     name: str
     keys: str
     knob: tuple[str, str, str] = ("___", "___", "___")          # turned left, turned right, pressed: on whichever half it is

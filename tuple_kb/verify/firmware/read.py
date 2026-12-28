@@ -108,7 +108,7 @@ def _numbered(names: Iterable[str]) -> tuple[str, ...]:
 
 def _qmk_layers(keymap: str) -> tuple[Layer, ...]:
     turns = dict(re.findall(r"\[(\w+)\] = \{ (ENCODER.*) \},", keymap))
-    return tuple((tuple(code.strip() for code in codes.split(",")),
+    return tuple((tuple(code.strip() for code in re.split(r",(?![^(]*\))", codes)),
                   tuple(re.findall(r"ENCODER_CCW_CW\((\w+), (\w+)\)", turns.get(name, ""))))
                  for name, codes in re.findall(r"\[(\w+)\] = LAYOUT\((.*?)\n    \)", keymap, re.DOTALL))
 

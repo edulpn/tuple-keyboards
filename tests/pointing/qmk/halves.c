@@ -55,7 +55,7 @@ static void moves(report_mouse_t *report, pointer_t by) {
 }
 
 static void type(uint16_t keycode) {
-    keyrecord_t key = {{.pressed = true, .is_key = true}};
+    keyrecord_t key = {.event = {.pressed = true, .is_key = true}, .tap = {.count = 1}};
     process_record_kb(keycode, &key);
     key.event.pressed = false;
     process_record_kb(keycode, &key);

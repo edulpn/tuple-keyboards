@@ -54,7 +54,7 @@ PLUGIN = Plugin(
     kind=Kind.MODULE,
     title="Azoteq TPS43 trackpad",
     firmware={"qmk": Qmk(), "zmk": Zmk()},
-    pointer=Pointer("iqs5xx", scroll_step=90, slow_layers=("system",), taps=True),               # with two fingers, one step in 2 mm
+    pointer=Pointer("iqs5xx", scroll_step=90, slow_layers=("system", "aim"), taps=True),               # with two fingers, one step in 2 mm
     needs=Needs(signals=(S.SDA, S.SCL, S.GPIO1, S.GPIO2), current_ma={"3V3": 5.0}, i2c=(0x74,)),
     parts=parts.FOR_A_MODULE,
     carrier=CARRIER,

@@ -19,7 +19,8 @@ PLUGIN = Plugin(
     body=BODY,
     # Upside down on its board, so both of its axes run backwards. The sensor counts finely, so that slow aiming is smooth: at half its
     # speed one turn of the ball is 3400 dots, and it scrolls by one step in 2 mm
-    pointer=Pointer("pmw3610", turn=180, cpi=1600, speed=50, scroll_step=128, scroll_layers=("fn",), slow_layers=("system",)),
+    pointer=Pointer("pmw3610", turn=180, cpi=1600, speed=50, scroll_step=128,
+                    scroll_layers=("fn", "scroll"), slow_layers=("system", "aim")),
     outline=((-17.0, -20.0), (22.0, -20.0), (22.0, 20.0), (-17.0, 20.0)),
     items=(parts.MODULE_CABLE, parts.Item("34 mm ball, as in Logitech's M570, M575 and MX Ergo", maker="PERIPRO-303"),
            parts.Item("lens for the sensor, PixArt LM18-LSI"),

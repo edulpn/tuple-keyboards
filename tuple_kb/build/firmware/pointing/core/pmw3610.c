@@ -146,6 +146,8 @@ static bool works(const pointing_t *settings) {
 static void go_to_sleep(void) {             // until the reset at the next start
     take_settings(true);
     write(0x3B, 0xE7);
+    // The supply goes off next, and must not be fed through the sensor's pins
+    for (line_t line = 0; line < LINES; line++) port_input(line);
 }
 
 const sensor_driver_t pmw3610_driver = {start, look, works, go_to_sleep, MOTION, false};

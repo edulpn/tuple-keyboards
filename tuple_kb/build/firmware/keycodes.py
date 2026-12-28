@@ -2,6 +2,7 @@
 from collections.abc import Collection
 
 NOTHING, BELOW = "xxx", "___"
+HELD = "/@"                             # `Enter/@scroll`: Enter if it is tapped, the layer while it is held
 COMPUTERS = range(1, 6)                 # that ZMK remembers. Choosing one also leaves USB: `zmk.py` makes a macro of the two
 _KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
     **{letter: (letter, letter) for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"},
@@ -31,7 +32,7 @@ _OTHER: dict[str, tuple[str | None, str | None]] = {
     "RgbUp": ("RM_VALU", None), "RgbDown": ("RM_VALD", None), "RgbFast": ("RM_SPDU", None),
 }
 # Of the pointing module that was moved last. In the order of pointing/core/tuning.h
-_TUNE = ("PtrSlower", "PtrFaster", "PtrScrollSlower", "PtrScrollFaster", "PtrLeft", "PtrRight", "PtrScrollFlip", "PtrReset")
+_TUNE = ("PtrSlower", "PtrFaster", "PtrScrollSlower", "PtrScrollFaster", "PtrLeft", "PtrRight", "PtrScrollFlip", "PtrReset", "PtrPause")
 _OTHER |= {name: (f"QK_KB_{n}", f"&tune {n}") for n, name in enumerate(_TUNE)}
 NAMES = frozenset({*_KEYS, *_OTHER})
 LIGHT, POINTER = "Rgb", "Ptr"           # what the names begin with that only a keyboard with that part has
@@ -41,6 +42,9 @@ def qmk(name: str, layers: Collection[str], lacks: tuple[str, ...] = ()) -> str:
     """`lacks`: the beginnings of names that mean nothing on this keyboard."""
     if name.startswith("@"):
         return f"MO({layer(name[1:], layers)})"
+    if HELD in name:
+        tap, held = name.split(HELD)
+        return f"LT({layer(held, layers)}, {qmk(tap, layers, lacks)})"
     if name in _KEYS:
         return f"KC_{_KEYS[name][0]}"
     return _OTHER[NOTHING][0] if name.startswith(lacks) else _known(name)[0] or _OTHER[NOTHING][0]
@@ -49,6 +53,11 @@ def qmk(name: str, layers: Collection[str], lacks: tuple[str, ...] = ()) -> str:
 def zmk(name: str, layers: Collection[str], lacks: tuple[str, ...] = ()) -> str:
     if name.startswith("@"):
         return f"&mo {layer(name[1:], layers)}"
+    if HELD in name:
+        tap, held = name.split(HELD)
+        code = zmk(tap, layers, lacks)
+        behaviour = {"&kp": "&lt", "&mkp": "&mouse_lt"}[code.split()[0]]
+        return f"{behaviour} {layer(held, layers)} {code.split()[1]}"
     if name in _KEYS:
         return f"&kp {_KEYS[name][1]}"
     return _OTHER[NOTHING][1] if name.startswith(lacks) else _known(name)[1] or _OTHER[NOTHING][1]

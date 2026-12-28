@@ -1,7 +1,6 @@
 from dataclasses import replace
 
-from plugins.modules.knob_ec11 import knob
-from tuple_kb.core import parts
+from tuple_kb.core import knob, parts
 from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.firmware import Encoder, ModuleKey, Qmk, Screen, Zmk

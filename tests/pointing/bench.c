@@ -87,6 +87,11 @@ static void act(const char *what) {
     else if (!strcmp(what, "sleep")) pointer_sleep();
     else if (!strcmp(what, "pointer")) printf("%d %d %d %d %d\n", pointer.x, pointer.y, pointer.h, pointer.v, pointer.buttons);
     else if (!strcmp(what, "get") && scanf("%i", &a)) printf("%d\n", is_ball ? ball_register(a) : pad_register(a));
+    else if (!strcmp(what, "driven")) {
+        int lines = 0;
+        for (int line = 0; line < LINES; line++) lines += output[line];
+        printf("%d\n", lines);
+    }
     else if (!strcmp(what, "rest")) printf("%d\n", pointer_rest());
     else stop(what);
 }

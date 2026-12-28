@@ -360,6 +360,17 @@ def _pins(pins: list[str], flags: str) -> str:
     return "\n        , ".join(f"<{one} {flags}>" for one in pins)
 
 
+# ZMK's own `lt`, for a mouse button instead of a key
+MOUSE_LT = '''        mouse_lt: mouse_lt {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            display-name = "Layer or mouse button";
+            flavor = "tap-preferred";
+            tapping-term-ms = <200>;
+            bindings = <&mo>, <&mkp>;
+        };
+
+'''
 TUNE = '''        // what the keys for the pointing module do, by number: pointing/core/tuning.h
         tune: tune {
             compatible = "tuple,behavior-tune";
@@ -403,7 +414,7 @@ FREE = "".join(f'\n        extra{n} {{\n            status = "reserved";\n      
 def _keymap(design: Design) -> str:
     layers, knobs = design.keyboard.layers, common.encoders(design)
     known, lacks = [layer.name for layer in layers], common.lacks(design)
-    own, shown = "" if keycodes.POINTER in lacks else TUNE, ""
+    own, shown = MOUSE_LT + ("" if keycodes.POINTER in lacks else TUNE), ""
     for layer in layers:
         codes = [keycodes.zmk(name, known, lacks) for name in common.names(design, layer)]
         shown += f'\n        {layer.name} {{\n            display-name = "{layer.name}";\n            bindings = <\n'
@@ -417,6 +428,6 @@ def _keymap(design: Design) -> str:
     numbers = "".join(f"#define {keycodes.layer(name, known)} {i}\n" for i, name in enumerate(known))
     wheel = f"\n&msc {{\n    trigger-period-ms = <{WHEEL_PERIOD}>;\n}};\n" if "&msc MOVE" in own else ""
     return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{wheel}\n/ {{\n"
-            + (f"    behaviors {{\n{own}    }};\n\n" if own else "")
+            + f"    behaviors {{\n{own}    }};\n\n"
             + f"    macros {{\n{COMPUTERS}    }};\n\n"
             + f'    keymap {{\n        compatible = "zmk,keymap";\n{shown}{FREE}    }};\n}};\n')

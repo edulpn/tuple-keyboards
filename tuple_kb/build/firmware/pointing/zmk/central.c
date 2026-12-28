@@ -96,6 +96,8 @@ static int restore(const char *name, size_t length, settings_read_cb read, void 
 
 SETTINGS_STATIC_HANDLER_DEFINE(tuple, "tuple", NULL, restore, NULL, NULL);
 
+#define STORE_AFTER K_SECONDS(5)            // ZMK's own minute is too long for somebody who sets the speed and switches off
+
 static void store(struct k_work *work) {
     uint32_t packed = tuning_packed();
     settings_save_one("tuple/tuning", &packed, sizeof(packed));
@@ -105,7 +107,7 @@ static K_WORK_DELAYABLE_DEFINE(store_work, store);
 
 static int pressed(struct zmk_behavior_binding *binding, struct zmk_behavior_binding_event event) {
     use_tune(binding->param1);
-    k_work_reschedule(&store_work, K_MSEC(CONFIG_ZMK_SETTINGS_SAVE_DEBOUNCE));
+    k_work_reschedule(&store_work, STORE_AFTER);
     return ZMK_BEHAVIOR_OPAQUE;
 }
 
@@ -121,6 +123,7 @@ static int released(struct zmk_behavior_binding *binding, struct zmk_behavior_bi
 static const struct behavior_parameter_value_metadata names[] = {
     NAMED(SLOWER, "Slower"), NAMED(FASTER, "Faster"), NAMED(SCROLL_SLOWER, "Scroll slower"), NAMED(SCROLL_FASTER, "Scroll faster"),
     NAMED(TURN_LEFT, "Turn left"), NAMED(TURN_RIGHT, "Turn right"), NAMED(FLIP_SCROLL, "Scroll the other way"), NAMED(RESET_TUNING, "As new"),
+    NAMED(IGNORE_TYPING, "Pause while typing"),
 };
 static const struct behavior_parameter_metadata_set set = {.param1_values = names, .param1_values_len = ARRAY_SIZE(names)};
 static const struct behavior_parameter_metadata metadata = {.sets_len = 1, .sets = &set};

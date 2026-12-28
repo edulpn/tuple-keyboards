@@ -5,12 +5,13 @@
 #include <stdint.h>
 
 // The order of the keymap's names for them, in `keycodes.py`
-typedef enum { SLOWER, FASTER, SCROLL_SLOWER, SCROLL_FASTER, TURN_LEFT, TURN_RIGHT, FLIP_SCROLL, RESET_TUNING, TUNES } tune_t;
+typedef enum { SLOWER, FASTER, SCROLL_SLOWER, SCROLL_FASTER, TURN_LEFT, TURN_RIGHT, FLIP_SCROLL, RESET_TUNING, IGNORE_TYPING, TUNES } tune_t;
 
 typedef struct {
     int8_t speed, scroll;                   // steps up or down from what the module starts with
     int8_t angle;                           // steps clockwise
     bool flipped;                           // it scrolls the other way round
+    bool eager;                             // it doesn't keep still while somebody types
 } tuning_t;
 
 extern tuning_t tuning[2];                  // by half

@@ -72,7 +72,7 @@ pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
     const pointing_t *settings = pointing[half];
     const tuning_t *tuned = &tuning[half];
     if (!settings) return (pointer_t){0};
-    since = without_brushes(half, since, hand_is_typing(settings->typing_ms));
+    since = without_brushes(half, since, !tuned->eager && hand_is_typing(settings->typing_ms));
     if (since.x || since.y || since.h || since.v) moved_last = half;
 
     pointer_t out = {.buttons = since.buttons};

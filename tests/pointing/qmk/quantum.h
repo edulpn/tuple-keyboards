@@ -8,12 +8,17 @@
 
 #define QK_KB_0 0x7E00
 #define IS_BASIC_KEYCODE(code) ((code) >= 0x04 && (code) <= 0xA4)
+#define IS_QK_LAYER_TAP(code) ((code) >= 0x4000 && (code) <= 0x4FFF)
+#define QK_LAYER_TAP_GET_TAP_KEYCODE(code) ((code) & 0xFF)
 #define IS_KEYEVENT(event) ((event).is_key)
 
 typedef struct {
     struct {
         bool pressed, is_key;
     } event;
+    struct {
+        uint8_t count;
+    } tap;
 } keyrecord_t;
 
 typedef uint8_t pin_t;

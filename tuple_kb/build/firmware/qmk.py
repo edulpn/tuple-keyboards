@@ -52,7 +52,7 @@ def _screen(design: Design) -> dict[str, str]:
     layers = ", ".join(f'"{layer.name}"' for layer in design.keyboard.layers)
     return _i2c(design) | {
         f"OLED_DISPLAY_{screen.width}X{screen.height}": "", "OLED_DISPLAY_ADDRESS": f"0x{screen.address:02X}",
-        "SPLIT_OLED_ENABLE": "", "SPLIT_LAYER_STATE_ENABLE": "", "SPLIT_LED_STATE_ENABLE": "",
+        "SPLIT_ACTIVITY_ENABLE": "", "SPLIT_LAYER_STATE_ENABLE": "", "SPLIT_LED_STATE_ENABLE": "",
         "SCREEN_TITLE": f'"{design.keyboard.title}"', "SCREEN_LAYERS": f"{{ {layers} }}",
     }
 
@@ -95,7 +95,7 @@ def _keyboard(design: Design, added: Mapping) -> dict:
         "usb": {"vid": "0x7470", "pid": f"0x{design.keyboard.id.removeprefix('tuple'):0>4}", "device_version": "1.0.0",
                 "max_power": round(design.usb.limit_ma)},
         "matrix_pins": _matrix_pins(design, "lhs"),
-        "features": {"bootmagic": True, "extrakey": True, "mousekey": True, "nkro": True},
+        "features": {"bootmagic": False, "extrakey": True, "mousekey": True, "nkro": True},
     }
     if _matrix_pins(design, "rhs") != out["matrix_pins"]:
         out["split"] = {"matrix_pins": {"right": _matrix_pins(design, "rhs")}}

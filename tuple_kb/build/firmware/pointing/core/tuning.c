@@ -27,6 +27,7 @@ void tuning_change(uint8_t half, tune_t what) {
     case TURN_LEFT: of->angle--; break;
     case TURN_RIGHT: of->angle++; break;
     case FLIP_SCROLL: of->flipped = !of->flipped; break;
+    case IGNORE_TYPING: of->eager = !of->eager; break;
     case RESET_TUNING: *of = (tuning_t){0}; break;
     case TUNES: break;
     }
@@ -36,7 +37,7 @@ void tuning_change(uint8_t half, tune_t what) {
 }
 
 static uint16_t pack(tuning_t one) {
-    return (one.speed & 0x0F) | (one.scroll & 0x0F) << 4 | (one.angle & 0x1F) << 8 | one.flipped << 13;
+    return (one.speed & 0x0F) | (one.scroll & 0x0F) << 4 | (one.angle & 0x1F) << 8 | one.flipped << 13 | one.eager << 14;
 }
 
 static int8_t with_sign(uint16_t bits, uint8_t count) {
@@ -50,6 +51,7 @@ static tuning_t unpack(uint16_t bits) {
         .scroll = within(with_sign(bits >> 4, 4), MOST),
         .angle = within(with_sign(bits >> 8, 5), MOST_ANGLE),
         .flipped = bits >> 13 & 1,
+        .eager = bits >> 14 & 1,
     };
 }
 

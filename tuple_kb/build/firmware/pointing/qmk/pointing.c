@@ -15,13 +15,11 @@ bool pointing_device_driver_init(void) {
 
 void pointing_device_init_kb(void) {
     tuning_unpack(eeconfig_read_kb());
-    pointing_device_init_user();
 }
 
 // On both halves, however often the other one asks
 void housekeeping_task_kb(void) {
     pointer_task();
-    housekeeping_task_user();
 }
 
 report_mouse_t pointing_device_driver_get_report(report_mouse_t report) {
@@ -42,7 +40,8 @@ void pointing_device_driver_set_cpi(uint16_t cpi) {}
 
 // Modifiers, layers and mouse buttons go together with pointing. Everything else is typing.
 bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
-    if (record->event.pressed && IS_KEYEVENT(record->event) && IS_BASIC_KEYCODE(keycode)) hand_types();
+    uint16_t types = IS_QK_LAYER_TAP(keycode) && record->tap.count ? QK_LAYER_TAP_GET_TAP_KEYCODE(keycode) : keycode;
+    if (record->event.pressed && IS_KEYEVENT(record->event) && IS_BASIC_KEYCODE(types)) hand_types();
     if (!process_record_user(keycode, record)) return false;
     if (keycode < QK_KB_0 || keycode >= QK_KB_0 + TUNES) return true;
     if (record->event.pressed) {

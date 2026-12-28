@@ -116,7 +116,8 @@ def test_a_module_that_answers_late_still_starts(ball):
 
 
 def test_the_sensor_sleeps_with_the_keyboard(ball):
-    assert ball(READY, "sleep", "get 0x3B", "rest") == [[0xE7], [0xFFFF]]
+    """Its supply goes off then, so nothing may feed it through a pin that is still driven."""
+    assert ball(READY, "driven", "sleep", "get 0x3B", "rest", "driven") == [[4], [0xE7], [0xFFFF], [0]]
 
 
 def test_nothing_runs_while_nothing_moves(ball):
@@ -278,11 +279,17 @@ def test_a_button_is_let_go_of_when_the_link_is_lost(with_pad):
     assert with_pad(*BEGUN, "hold 1", "buttons", "link 0", "buttons", "link 1", "buttons")[1:] == [[1], [0], [1]]
 
 
-@pytest.mark.parametrize("key, moves", [(0x04, 0), (0xE0, 5), (0xD1, 5)], ids=["a letter", "Ctrl", "a mouse button"])
+@pytest.mark.parametrize("key, moves", [(0x04, 0), (0xE0, 5), (0xD1, 5), (0x4328, 0), (0x44D2, 5)],
+                         ids=["a letter", "Ctrl", "a mouse button", "Enter, tapped", "a mouse button, tapped"])
 def test_a_pointer_is_left_alone_while_somebody_types(halves, key, moves):
     """A hand on the keys brushes it. Ctrl and the buttons are pressed to go with it."""
     during, after = halves(*BEGUN, "wait 300", f"type {key}", "wait 50", "look 10 0", "send", "wait 200", "look 10 0", "send")[1:]
     assert (during[0], after[0]) == (moves, 5)
+
+
+def test_a_player_can_turn_the_pause_off(halves):
+    moved = ["type 4", "wait 50", "look 10 0", "send"]
+    assert [report[0] for report in halves(*MOVED, *tuned("PtrPause"), *moved, *tuned("PtrPause"), *moved)[-2:]] == [5, 0]
 
 
 def test_a_tap_while_typing_is_no_click(with_pad):
@@ -303,7 +310,8 @@ def test_the_keys_have_the_codes_of_what_they_do():
     listed = re.search(r"typedef enum \{ (.*), TUNES \} tune_t;", (pointing.CODE / "core/tuning.h").read_text())[1].split(", ")
     assert dict(zip(KEYS, listed, strict=True)) == {
         "PtrSlower": "SLOWER", "PtrFaster": "FASTER", "PtrScrollSlower": "SCROLL_SLOWER", "PtrScrollFaster": "SCROLL_FASTER",
-        "PtrLeft": "TURN_LEFT", "PtrRight": "TURN_RIGHT", "PtrScrollFlip": "FLIP_SCROLL", "PtrReset": "RESET_TUNING"}
+        "PtrLeft": "TURN_LEFT", "PtrRight": "TURN_RIGHT", "PtrScrollFlip": "FLIP_SCROLL", "PtrReset": "RESET_TUNING",
+        "PtrPause": "IGNORE_TYPING"}
 
 
 @pytest.mark.parametrize("keys, percent", [(["PtrFaster"] * 3, 200), (["PtrSlower"] * 3, 50), (["PtrFaster"] * 9, 400),

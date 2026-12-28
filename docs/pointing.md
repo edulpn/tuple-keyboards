@@ -9,9 +9,10 @@ A ball or a pad in the [bay](modules.md#bays), on either half or on both. They a
 | | |
 |---|---|
 | move | the pointer moves |
-| hold `fn` and move the [ball](../plugins/modules/trackball_34/README.md) | it scrolls, one step per 2 mm. If the ball rolls nearly straight, it scrolls straight |
-| hold `system` and move | the pointer goes a third as fast, for small targets |
-| the two inner thumb keys | left click on the right half's, right click on the left half's |
+| hold `Enter` or `fn` and move the [ball](../plugins/modules/trackball_34/README.md) | it scrolls, one step per 2 mm. If the ball rolls nearly straight, it scrolls straight |
+| hold the left half's inner thumb key, or `system`, and move | the pointer goes a third as fast, for small targets |
+| tap the two inner thumb keys | left click on the right half's, right click on the left half's |
+| hold `Enter` and press `N` or `H` | right click, `Y` a middle click: so the hand on the ball can do everything by itself |
 | hold `fn` and press `F`, `D` or `S` | left, right and middle click, for the left hand |
 | on the [trackpad](../plugins/modules/trackpad_tps43/README.md) | tap for a click, tap with two fingers for a right click, move two fingers to scroll |
 
@@ -28,6 +29,7 @@ Hold `system` and press a key under the right hand. It changes the module that y
 | `L`, `J` | scrolling goes faster, slower |
 | `U`, `O` | turns "up" to the left, to the right, by 5° a time. A half stands at an angle on the desk, and so does your hand |
 | `P` | scrolls the other way round |
+| `;` | the pointer no longer keeps still while you type, for games. Press it again to go back |
 | `-` | everything as it was |
 
 Three steps double the speed or halve it, between a quarter and four times. The angle goes up to 60° either way. The keyboard keeps it all when it is unplugged. On a wired one, the half with the USB cable keeps it: if you change the cable to the other half, set it there too.

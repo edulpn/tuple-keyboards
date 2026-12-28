@@ -63,6 +63,9 @@ FAULTS = [                                      # build, file, what is there, wh
     (f"wired {SCREEN_LEFT}", "config.h", "OLED_DISPLAY_ADDRESS 0x3C", "OLED_DISPLAY_ADDRESS 0x3D", SETTINGS),
     (f"wired {SCREEN_LEFT}", "config.h", "OLED_DISPLAY_128X32", "OLED_DISPLAY_128X64", SETTINGS),
     (f"wired {SCREEN_LEFT}", "config.h", "#define SPLIT_LAYER_STATE_ENABLE\n", "", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", "SPLIT_ACTIVITY_ENABLE\n", "SPLIT_ACTIVITY_ENABLE\n#define SPLIT_OLED_ENABLE\n", SETTINGS),
+    ("wired", "keyboard.json", '"bootmagic": false', '"bootmagic": true', SETTINGS),
+    ("wireless", ".keymap", "<&mo>, <&mkp>", "<&mkp>, <&mo>", SETTINGS),
     (f"wired {SCREEN_LEFT}", "screen.c", "OLED_ROTATION_0 : OLED_ROTATION_180", "OLED_ROTATION_180 : OLED_ROTATION_0", SETTINGS),
     (f"wireless {SCREEN_LEFT}", "_lhs.conf", "CONFIG_ZMK_DISPLAY=y\n", "", SETTINGS),
     (f"wireless {SCREEN_LEFT}", "_lhs.overlay", r"segment-remap;\s+com-invdir;", "", SETTINGS),
@@ -175,13 +178,14 @@ NAMED = {"[": ("KC_LBRC", "&kp LBKT"), "]": ("KC_RBRC", "&kp RBKT"), "-": ("KC_M
          "\\": ("KC_BSLS", "&kp BSLH"), "/": ("KC_SLSH", "&kp FSLH"), ";": ("KC_SCLN", "&kp SEMI"), "'": ("KC_QUOT", "&kp SQT"),
          ",": ("KC_COMM", "&kp COMMA"), ".": ("KC_DOT", "&kp DOT"), "`": ("KC_GRV", "&kp GRAVE"), "Bksp": ("KC_BSPC", "&kp BSPC"),
          "Del": ("KC_DEL", "&kp DEL"), "Mouse1": ("MS_BTN1", "&mkp LCLK"), "Mouse2": ("MS_BTN2", "&mkp RCLK"),
+         "Enter/@fn": ("LT(L_FN, KC_ENT)", "&lt L_FN RET"), "Mouse2/@fn": ("LT(L_FN, MS_BTN2)", "&mouse_lt L_FN RCLK"),
          "PgUp": ("KC_PGUP", "&kp PG_UP"), "PgDn": ("KC_PGDN", "&kp PG_DN"), "VolUp": ("KC_VOLU", "&kp C_VOL_UP"),
          "VolDown": ("KC_VOLD", "&kp C_VOL_DN"), "Next": ("KC_MNXT", "&kp C_NEXT"), "Prev": ("KC_MPRV", "&kp C_PREV")}
 
 
 @pytest.mark.parametrize("name", NAMED)
 def test_the_names_are_the_right_keys(name):
-    assert (keycodes.qmk(name, ()), keycodes.zmk(name, ())) == NAMED[name]
+    assert (keycodes.qmk(name, ("fn",)), keycodes.zmk(name, ("fn",))) == NAMED[name]
 
 
 def test_turning_right_is_louder():
@@ -222,7 +226,7 @@ def test_every_key_of_the_keymap_exists_and_is_there_once():
     known = [layer.name for layer in d.keyboard.layers]
     for layer in d.keyboard.layers:
         for name in common.names(d, layer):
-            assert name.startswith("@") or name in keycodes.NAMES
+            assert name.startswith("@") or name.split(keycodes.HELD)[0] in keycodes.NAMES
     base = [name for name in common.names(d, d.keyboard.layers[0]) if name not in ("___", "xxx")]
     assert len(base) == len(set(base)) == len(common.positions(d))
     with pytest.raises(ValueError, match="no key is called 'Any'"):
