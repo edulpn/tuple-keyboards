@@ -4,6 +4,8 @@
 
 #include <drivers/behavior.h>
 #include <zmk/behavior.h>
+#include <zmk/event_manager.h>
+#include <zmk/events/position_state_changed.h>
 #include "../core/use.h"
 
 #define SURELY_HELD 10000                   // ms
@@ -34,6 +36,15 @@ static int released(struct zmk_behavior_binding *binding, struct zmk_behavior_bi
     if (use_has_scrolled()) event.timestamp += SURELY_HELD;
     return pass_on(binding, event, false);
 }
+
+// Our files are linked before ZMK's own, so this hears of a key before ZMK keeps it back.
+static int key_moved(const zmk_event_t *event) {
+    if (as_zmk_position_state_changed(event)->state) use_press();
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(tuple_hold, key_moved);
+ZMK_SUBSCRIPTION(tuple_hold, zmk_position_state_changed);
 
 #if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
 

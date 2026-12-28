@@ -34,7 +34,7 @@ LAYERS = (
         ___     ___     ___     ___     ___     ___         Mouse2  ___     ___     ___     ___     ___
         ___     ___     ___     ___     ___     ___         Mouse2  ___     ___     ___     ___     ___
                         ___     ___     ___     ___    ___  ___  ___    ___     ___     ___
-    """),
+    """, for_pointer=True),
     # The pointer goes slowly
     Layer("aim", """
         ___     ___     ___     ___     ___     ___         ___     ___     ___     ___     ___     ___
@@ -42,7 +42,7 @@ LAYERS = (
         ___     ___     ___     ___     ___     ___         ___     ___     ___     ___     ___     ___
         ___     ___     ___     ___     ___     ___         ___     ___     ___     ___     ___     ___
                         ___     ___     ___     ___    ___  ___  ___    ___     ___     ___
-    """),
+    """, for_pointer=True),
     # What can't be undone by pressing it again takes both thumbs, on `fn` and `system`, and a corner
     Layer("boot", """
         xxx     xxx     xxx     xxx     xxx     xxx         xxx     xxx     xxx     xxx     xxx     BtClear

@@ -9,7 +9,7 @@ What to know once the keyboard is built. Which key does what is on the keyboard'
 ## Pointers
 
 - **Speed, direction and scrolling** are set [with keys](pointing.md#making-it-yours), and the keyboard keeps them.
-- **The trackball's ball** comes out by hand. Wipe it and its three bearings when it starts to stick. When the pointer jumps, clean the lens at the bottom of the cup with a dry cotton bud. **Switch the keyboard off or unplug it first:** under the lens is a laser whose light you can't see, and with the ball out it shines at whoever looks in. Put the carrying ring on before you carry the half or turn it over.
+- **The trackball's ball** comes out by hand. Wipe it and its three bearings when it starts to stick. When the pointer jumps, clean the lens at the bottom of the cup with a dry cotton bud. **First take the USB cable out, and on a wireless half switch the battery off too:** under the lens is a laser whose light you can't see, and with the ball out it shines at whoever looks in. Put the carrying ring on before you carry the half or turn it over.
 
 ## Your hands
 

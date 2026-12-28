@@ -35,14 +35,14 @@
 #define DT_PHANDLE(node, name) 0
 #define DT_NODELABEL(name) 0
 #define DEVICE_DT_NAME(name) name
-#define DEVICE_DT_GET(node) NULL
+#define DEVICE_DT_GET(node) (&others)
 #define DEVICE_DT_INST_GET(n) (&tuple_pointing)
 #define DEVICE_DT_INST_DEFINE(...) NOTHING_HERE
 
 struct device {
     const void *config, *api;
 };
-extern const struct device tuple_pointing;
+extern const struct device tuple_pointing, others;
 
 // Work, and time in ms
 typedef int k_timeout_t;
@@ -102,7 +102,9 @@ struct input_event {
 };
 int input_report(const struct device *from, uint8_t type, uint16_t code, int32_t value, bool sync, k_timeout_t patience);
 #define input_report_rel(from, code, value, sync, patience) input_report(from, INPUT_EV_REL, code, value, sync, patience)
-#define INPUT_CALLBACK_DEFINE(of, receives, unused) void (*input_##receives)(struct input_event *, void *) = receives
+#define INPUT_CALLBACK_DEFINE(of, receives, unused) \
+    void (*input_##receives)(struct input_event *, void *) = receives; \
+    const struct device *const input_##receives##_from = of
 
 // Events
 typedef struct {
@@ -117,6 +119,10 @@ struct zmk_keycode_state_changed {
     uint32_t keycode;
     bool state;
 };
+struct zmk_position_state_changed {
+    bool state;
+};
+#define as_zmk_position_state_changed(event) ((const struct zmk_position_state_changed *)(event))
 #define as_zmk_activity_state_changed(event) ((const struct zmk_activity_state_changed *)(event))
 #define as_zmk_keycode_state_changed(event) ((const struct zmk_keycode_state_changed *)(event))
 #define ZMK_EV_EVENT_BUBBLE 0

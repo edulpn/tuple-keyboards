@@ -56,6 +56,7 @@ void pointing_device_driver_set_cpi(uint16_t cpi) {}
 
 // Every key comes here as soon as it goes down or up, before QMK knows whether it is a tap.
 bool pre_process_record_kb(uint16_t keycode, keyrecord_t *record) {
+    if (IS_KEYEVENT(record->event) && record->event.pressed) use_press();
     if (IS_KEYEVENT(record->event) && IS_QK_LAYER_TAP(keycode)) use_hold(QK_LAYER_TAP_GET_LAYER(keycode), record->event.pressed);
     return pre_process_record_user(keycode, record);
 }

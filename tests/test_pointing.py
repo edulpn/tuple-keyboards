@@ -383,6 +383,20 @@ def test_a_touch_doesnt_swallow_enter(halves, left, moves, scrolls, sent):
     assert (wheel[3], enter) == (scrolls, [sent])
 
 
+N, SCROLL = 0x11, 1 << 3
+
+
+def test_a_drag_through_enter_doesnt_scroll_first(halves):
+    """QMK keeps N back, which is the right button then, until it knows that Enter is held. The drag begins with what came meanwhile."""
+    begun = (*BEGUN, f"down {ENTER}", f"down {N}", *["look 0 100", "wait 100", "send"] * 3, f"layers {SCROLL}")
+    dragged = halves(*begun, "button 2", "look 0 10", "send", "look 0 10", "send")[1:]
+    assert dragged == [[0] * 4] * 3 + [[0, 310 * SPEED, 0, 0], [0, 5, 0, 0]]
+    clicked = halves(*begun, "wait 10", "send", "wait 40", "send", f"look 0 {STEP}", "send")[1:]
+    assert clicked == [[0] * 4] * 5 + [[0, 0, 0, -1]], "the button was gone before the pointer saw it"
+    typed = halves(*begun[:-1], f"up {ENTER}", "layers 1", "wait 300", "look 0 10", "send")[-2:]
+    assert typed == [[1], [0, 5, 0, 0]]
+
+
 def test_scrolling_starts_afresh_after_a_pause(halves):
     """With `fn` as with Enter: neither what was left of a step nor the way that it went counts then."""
     left = (*BEGUN, f"layers {FN}", f"look 0 {6 * STEP + 100}", "send")
@@ -419,7 +433,8 @@ def test_the_wheel_doesnt_turn_round_at_its_end(with_pad):
 
 HEADERS = ("drivers/behavior.h", "zephyr/device.h", "zephyr/drivers/gpio.h", "zephyr/drivers/i2c.h", "zephyr/init.h",
            "zephyr/input/input.h", "zephyr/kernel.h", "zephyr/settings/settings.h", "zmk/behavior.h", "zmk/event_manager.h",
-           "zmk/events/activity_state_changed.h", "zmk/events/keycode_state_changed.h", "zmk/hid.h", "zmk/keymap.h", "zmk/keys.h")
+           "zmk/events/activity_state_changed.h", "zmk/events/keycode_state_changed.h", "zmk/events/position_state_changed.h",
+           "zmk/hid.h", "zmk/keymap.h", "zmk/keys.h")
 AXES = {(2, 0): "x", (2, 1): "y", (2, 6): "h", (2, 8): "v"}
 AWAKE = "run 1000"
 
@@ -507,9 +522,23 @@ def test_a_click_gets_through_while_the_radio_is_busy(ball_half):
     assert buttons == [(1, 1), (1, 0)] and [x, y] == pytest.approx([375 * (2 + 3 * speed), 375 * (1 + 3 * speed)], abs=1)
 
 
-def test_a_tap_that_is_over_before_the_radio_is_free_is_still_a_click(pad_half):
-    said = pad_half(AWAKE, "busy 1", *["pad 0 0 1 9 9", "run 10"] * 3, "pad 1 0 0 0 0", "run 65", "busy 0", "run 50")
-    assert moved(said)[-1] == [(0, 1), (0, 0)]
+def test_two_taps_are_two_clicks_while_the_radio_is_busy(tmp_path):
+    """And each lands where the pointer was. Of the pad on the half with the computer."""
+    half, tap = under_zmk(tmp_path, with_(settings("wireless"), speed=100)), ("pad 1 0 0 0 0", "run 70")
+    said = half(AWAKE, "busy 1", "click 1", "click 0", "pad 0 0 1 20 0", "run 10", *tap, "pad 0 0 1 200 0", "run 10", *tap,
+                "busy 0", "run 50")
+    where, clicked = 0, []
+    for type_, code, value, _ in said:
+        where += value * (type_ == 2)
+        clicked += [abs(where)] * ((type_, code, value) == (1, 0x100, 1))
+    assert clicked == [20, 220]
+
+
+def test_nothing_of_half_a_second_gets_lost_between_two_zmk_halves(pad_half):
+    said = pad_half(AWAKE, "pad 0 0 1 9 9", "run 10", "pad 1 0 0 0 0", "run 100", "busy 1", *["pad 0 0 1 3 -2", "run 10"] * 40,
+                    "pad 1 0 0 0 0", "run 100", "busy 0", "run 50")
+    x, y, _, _, buttons = moved(said)
+    assert [x, y] == [-9 - 120, -9 + 80] and buttons == [(0, 1), (0, 0)] * 2
 
 
 def test_a_click_of_the_knob_is_one_step_of_the_wheel(ball_half):
@@ -548,6 +577,17 @@ def test_zmk_scrolls_from_the_moment_that_enter_goes_down(ball_half):
     down = ("down", f"move 0 {STEP}", "run 50", "up")
     said = ball_half(AWAKE, *down, "down", "run 50", "up", "down", "run 350", "up", "down", "run 450", "up", "move 0 20", "run 50")
     assert moved(said) == [0, 10, 0, -1] and [line for line in said if len(line) == 1] == [[0], [1], [1], [0]]
+
+
+def test_zmk_waits_for_the_button_too(ball_half):
+    """It says a little later than the layer that there is one. The drag also arrives if the ball has stopped by then."""
+    begun = (AWAKE, "down", "inside", *["move 0 50", "run 100"] * 3, "layers 9")
+    assert moved(ball_half(*begun, "move 0 20", "run 10", "button 2", "move 0 10", "run 50")) == [0, 180 * SPEED, 0, 0]
+    assert moved(ball_half(*begun, "run 10", "button 2", "run 10")) == [0, 150 * SPEED, 0, 0]
+    assert moved(ball_half(*begun, "run 50", "button 2", "run 50")) == [0] * 4
+    again = ball_half(*begun, "run 500", "inside", f"move 0 {STEP}", "run 10", "button 2", "run 50")
+    assert moved(again) == [0, STEP * SPEED, 0, 0], "also with a second key"
+    assert ball_half(*begun, "run 50", "runs", "run 1000", "runs")[-1][0] < 5, "and then it rests"
 
 
 def test_zmk_leaves_the_pointer_alone_while_somebody_types(ball_half):
@@ -650,7 +690,7 @@ def test_the_keys_do_what_the_page_says(row):
 
 
 def test_the_page_says_how_long_enter_may_be_held():
-    assert PAGE.count(f"{common.TAP_MS / 1000} s") == 2
+    assert PAGE.count(f"{common.TAP_MS / 1000} s") == 3
 
 
 def test_the_inner_thumb_keys_are_the_buttons():

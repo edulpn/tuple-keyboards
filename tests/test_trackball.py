@@ -35,6 +35,7 @@ def test_the_page_has_the_models_numbers():
     plugin = load_plugins()["trackball-34"]
     *_, step, peg = body.BODY.prints["bearing-gauge"].steps[0].shapes
     assert f"has to stand {peg.z1 - step.z1:.1f} mm above the round step" in page
+    assert "It has to be 2.4 mm, 0.1 mm more or less" in page and -body.BALL - body.SEAT == pytest.approx(2.4)
 
     size = next(item.what for item in plugin.items if item.what.startswith("M2")).removesuffix(" pan head screw")
     assert f"{WORDS[len(body.CARRIER.screws)]} {size} screws, crosswise" in page
@@ -94,16 +95,25 @@ def test_a_bead_holds_the_ball_as_high_as_a_printed_bearing_does():
 
 
 def test_the_ball_lies_on_the_gauge_and_every_bearing_can_be_pushed_against_it():
-    """Also a bar that came out 0.25 mm too long. One that slid back lets the page's strip of paper through, 0.1 mm thick."""
+    """Also a bar that came out 0.25 mm too long."""
     gauge, cup = printed("bearing-gauge"), printed("cup-to-try")
     assert gauge.distance(sphere()) == pytest.approx(0, abs=0.01) and not meets(gauge, sphere()) and not meets(gauge, cup)
     for turn in body.THIRDS:
         away = cq.Vector(*body._towards(turn))
         bearing = printed("bearing").copy().rotate(cq.Vector(*body.AT), cq.Vector(*body.AT) + cq.Vector(0, 0, 1), turn)
         assert not meets(bearing.translate(away * 0.25), cup) and meets(bearing.translate(away * 0.45), cup)
-        assert bearing.translate(away * body.BEHIND_IT).distance(sphere()) > 0.2
         pin = cq.Solid.makeCylinder(0.7, 8.0, cq.Vector(*body.AT) + away * (body.FOOT + 0.1), away)
         assert not meets(pin, cup), "a pin reaches it from behind"
+
+
+def test_a_caliper_measures_the_balls_height_from_below():
+    """As the module's page says: its end on the cup's, its rod through the opening for the lens."""
+    cup, (x, _, _), end = printed("cup-to-try"), body.AT, body.SEAT + body.MIDDLE
+    for wide, thick in ((16.5, 4.0), (4.0, 16.5)):
+        beam = cq.Workplane().box(wide, thick, 40).translate((x, 0, end - 20)).val()
+        assert not meets(beam, cup) and beam.distance(cup) < 0.01
+    rod = cq.Workplane().box(5.0, 2.0, 2.4).translate((x, 0, end + 1.2)).val()
+    assert rod.distance(cup) > 1 and rod.distance(sphere()) == pytest.approx(0, abs=0.01) and not meets(rod, sphere())
 
 
 @pytest.mark.parametrize("lifted", [8.0, 4.0, 2.0, 1.0, 0.0])

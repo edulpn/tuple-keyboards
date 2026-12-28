@@ -71,6 +71,8 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless", ".keymap", "tapping-term-ms = <400>", "tapping-term-ms = <200>", SETTINGS),
     ("wired", "keyboard.json", '"term_per_key": true', '"term_per_key": false', SETTINGS),
     ("wired", "wired.c", r"\? 400 :", "? 200 :", SETTINGS),
+    ("wired", "wired.c", "!IS_MOUSE", "IS_MOUSE", SETTINGS),
+    ("wireless trackball-34", "_rhs.conf", "CONFIG_ZMK_INPUT_SPLIT_MSG_QUEUE_SIZE=128\n", "", SETTINGS),
     ("wireless", "Kconfig", r"(config TUPLE_POINTING\n[^\n]*\n    default )y", r"\1n", SETTINGS),
     ("wireless", "CMakeLists.txt", r"if\(CONFIG_TUPLE_POINTING\)", "if(CONFIG_TUPLE_POINTERS)", SETTINGS),
     ("wireless", ".keymap", '"balanced"', '"tap-preferred"', SETTINGS),
@@ -216,6 +218,15 @@ NAMED = {"[": ("KC_LBRC", "&kp LBKT"), "]": ("KC_RBRC", "&kp RBKT"), "-": ("KC_M
 @pytest.mark.parametrize("name", NAMED)
 def test_the_names_are_the_right_keys(name):
     assert (keycodes.qmk(name, ("fn",)), keycodes.zmk(name, ("fn",), ("Ptr",))) == NAMED[name]
+
+
+@pytest.mark.parametrize("build, enter, right", [("wired", "KC_ENT", "MS_BTN2"), ("wireless", "&kp RET", "&mkp RCLK")])
+def test_nothing_waits_for_a_layer_that_only_a_pointer_needs(build, enter, right):
+    """Without one, Enter is sent when it goes down, and repeats."""
+    d = design(f"{build} knob-ec11 keys-choc4")
+    (keymap,) = (text for name, text in firmware.SOURCES[d.firmware](d).items() if name.endswith(("keymap.c", ".keymap")))
+    assert re.search(rf"[\s,]{enter}[\s,]", keymap) and re.search(rf"[\s,]{right}[\s,]", keymap)
+    assert "LT(" not in keymap and "&lt L_" not in keymap and "&mouse_lt L_" not in keymap
 
 
 def test_turning_right_is_louder():

@@ -75,4 +75,5 @@ class Layer:
     name: str
     keys: str
     knob: tuple[str, str, str] = ("___", "___", "___")          # turned left, turned right, pressed: on whichever half it is
+    for_pointer: bool = False                   # without a pointing module nothing holds it: `Enter/@name` is just Enter
     modules: Mapping[str, str] = field(default_factory=dict)    # plugin: what the keys on it do, in reading order, if not its own keymap

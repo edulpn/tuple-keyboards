@@ -27,7 +27,7 @@ bool tell_used(uint8_t half, pointer_t all) {
     result.h += out.h;
     result.v += out.v;
     result.buttons = buttons[LHS] | buttons[RHS];
-    return tell(result);
+    return tell(result) && !use_is_waiting();
 }
 
 // ---- a module on the other half

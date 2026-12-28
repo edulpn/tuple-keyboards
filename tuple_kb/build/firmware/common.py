@@ -78,7 +78,8 @@ def names(design: Design, layer: Layer) -> list[str]:
     for half in design.halves.values():
         for module in half.modules.values():
             keys += _on_module(module, layer)
-    return keys
+    useless = {other.name for other in design.keyboard.layers if other.for_pointer} if keycodes.POINTER in lacks(design) else ()
+    return [name.partition(keycodes.HELD)[0] if name.partition(keycodes.HELD)[2] in useless else name for name in keys]
 
 
 def _on_module(module: Plugin, layer: Layer) -> list[str]:

@@ -23,7 +23,8 @@ ALWAYS = {
         Setting("no key that wipes the settings while it is plugged in", "keyboard.json", r'"bootmagic": false'),
         Setting("a key that is held once another was tapped inside it", "keyboard.json", r'"tapping": \{\s*"permissive_hold": true'),
         Setting("time for a slow Enter", "keyboard.json", r'"tapping": \{[^}]*"term_per_key": true'),
-        Setting("which is 0.4 s", ".c", r"get_tapping_term\([^)]*\) \{\s+return IS_QK_LAYER_TAP\(keycode\) && [^;?]*\? 400 : TAP"),
+        Setting("which is 0.4 s", ".c",
+                r"get_tapping_term\([^)]*\) \{\s+return IS_QK_LAYER_TAP\(keycode\) && !IS_MOUSE_KEYCODE\([^;?]*\? 400 : TAP"),
         Setting("as many keys at once as there are", "keyboard.json", r'"host": \{\s*"default": \{\s*"nkro": true'),
         Setting("and the code for that", "keyboard.json", r'"features": \{[^}]*"nkro": true'),
         Setting("a half that started before the computer looks for USB again", "keyboard.json", r'"watchdog": true'),
@@ -150,6 +151,9 @@ def _needed(design: Design) -> Iterator[tuple[str, Setting]]:
         talks = next((side for side, half in design.halves.items() for module in half.modules.values() if module.pointer), "lhs")
         yield talks, Setting("Studio on the half that talks to the computer", "build.yaml", r"shield: \w+_$side\n    artifact-name: \w+\n"
                              r"    snippet: studio-rpc-usb-uart\n    cmake-args: -DCONFIG_ZMK_STUDIO=y\n")
+        yield from ((side, Setting("half a second of movement while the link is busy", "_$side.conf",
+                                   r"CONFIG_ZMK_INPUT_SPLIT_MSG_QUEUE_SIZE=128\n"))
+                    for side, half in design.halves.items() if side != talks and any(module.pointer for module in half.modules.values()))
     for side, half in design.halves.items():
         for module in half.modules.values():
             yield from ((side, setting) for setting in (KNOB[design.firmware] if module.encoder else ()))

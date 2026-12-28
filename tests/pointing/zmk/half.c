@@ -4,11 +4,12 @@
 //   type PAGE KEY      a key goes down        tune N           a key for the pointer       fed              see bench.h
 //   down, up           a key that is layer 3 while it is held. `up` says whether ZMK took it for a tap
 //   wheel UP           a knob's click        full 0|1      the queue for events, for what our code reports     power, get AT    see bench.c
-//   busy 0|1           the radio, so that a report takes 100 ms to be gone         click 0|1        ZMK's own mouse key
+//   busy 0|1           the radio: a report takes 100 ms to be gone, and from the half without the computer nothing goes
+//   click 0|1          ZMK's own mouse key        inside       another key goes down
 //   theirs TYPE CODE VALUE SYNC               an event from the other half                 again            starts anew, with what was stored
 //   plug, unplug       the module
 //   runs               how often our code ran since the last time
-// It says TYPE CODE VALUE SYNC of every event as it comes out of the queue, but for those of the other half.
+// It says TYPE CODE VALUE SYNC of every event as it is sent.
 #include <stdio.h>
 #include "bench.h"
 #include "core/tuning.h"
@@ -46,12 +47,25 @@ void k_work_reschedule(struct k_work_delayable *work, k_timeout_t after) {
     wait_for(&work->work, k_uptime_get_32() + after);
 }
 
+static int runs;
+
+static void work_on(void) {
+    for (size_t i = 0; i < ARRAY_SIZE(waiting); i++) {
+        struct k_work *work = waiting[i].work;
+        if (!work || (int32_t)(waiting[i].due - k_uptime_get_32()) > 0) continue;
+        waiting[i].work = NULL;
+        work->handler(work);
+        runs++;
+    }
+}
+
 // ---- input events
 
 #define QUEUE 128                           // CONFIG_INPUT_QUEUE_MAX_MSGS
 
 const struct device tuple_pointing, mouse_keys, others;
 extern void (*input_arrives)(struct input_event *, void *);
+extern const struct device *const input_arrives_from;
 
 static struct { const struct device *from; struct input_event event; } queue[QUEUE];
 static uint32_t first, end, gone_at;
@@ -59,6 +73,9 @@ static bool full, busy;
 
 static bool put(const struct device *from, struct input_event event) {
     if (end - first == QUEUE) return false;
+    int ours = 0;
+    for (uint32_t i = first; i != end; i++) ours += queue[i % QUEUE].from == &tuple_pointing && queue[i % QUEUE].event.type == INPUT_EV_REL;
+    if (from == &tuple_pointing && event.type == INPUT_EV_REL && ours > 4) stop("movement doesn't wait for its turn");
     queue[end % QUEUE].from = from;
     queue[end++ % QUEUE].event = event;
     return true;
@@ -66,28 +83,51 @@ static bool put(const struct device *from, struct input_event event) {
 
 // On the work queue nobody waits for room
 int input_report(const struct device *from, uint8_t type, uint16_t code, int32_t value, bool sync, k_timeout_t patience) {
-    return !full && put(from, (struct input_event){type, sync, code, value}) ? 0 : -ENOMSG;
+    return !full && put(from == &others ? &mouse_keys : from, (struct input_event){type, sync, code, value}) ? 0 : -ENOMSG;
 }
 
 #if THEIRS_TOO
 extern void (*input_receive)(struct input_event *, void *);
+extern const struct device *const input_receive_from;
 #endif
 
-// Zephyr's thread for them. ZMK sends a report at each end of one, except of the other half's: those only go to our code.
+static void says(struct input_event event) {
+    printf("%d %d %d %d\n", event.type, event.code, event.value, event.sync);
+    if (event.sync) gone_at = k_uptime_get_32() + 100;
+}
+
+#if CENTRAL
+// ZMK waits for room for each report. The other half's events only go to our code
+static void send(struct input_event event) { says(event); }
+static bool waits(void) { return busy && (int32_t)(k_uptime_get_32() - gone_at) < 0; }
+static void radio_goes_on(void) {}
+#else
+// ZMK has a queue for the radio, waits for nothing, and throws the oldest away
+#define RADIO_QUEUE 128                     // CONFIG_ZMK_INPUT_SPLIT_MSG_QUEUE_SIZE
+static struct input_event radio[RADIO_QUEUE];
+static uint32_t radio_first, radio_end;
+static void send(struct input_event event) {
+    if (radio_end - radio_first == RADIO_QUEUE) radio_first++;
+    radio[radio_end++ % RADIO_QUEUE] = event;
+}
+static bool waits(void) { return false; }
+static void radio_goes_on(void) {
+    while (!busy && radio_first != radio_end) says(radio[radio_first++ % RADIO_QUEUE]);
+}
+#endif
+
+// Zephyr's thread for them
 static void hand_out(void) {
-    while (first != end && (!busy || (int32_t)(k_uptime_get_32() - gone_at) >= 0)) {
+    while (first != end && !waits()) {
         const struct device *from = queue[first % QUEUE].from;
         struct input_event event = queue[first++ % QUEUE].event;
-        if (from == &others) {
+        if (from == input_arrives_from) input_arrives(&event, NULL);
 #if THEIRS_TOO
-            input_receive(&event, NULL);
+        if (from == input_receive_from) input_receive(&event, NULL), work_on();         // the work queue comes before this thread
 #endif
-            continue;
-        }
-        if (from == &tuple_pointing) input_arrives(&event, NULL);
-        printf("%d %d %d %d\n", event.type, event.code, event.value, event.sync);
-        if (event.sync) gone_at = k_uptime_get_32() + 100;
+        if (from != &others) send(event);
     }
+    radio_goes_on();
 }
 
 // ---- pins
@@ -111,18 +151,10 @@ static void look_at_pins(void) {
         if (when[i] && module_reads(i) == (when[i] == GPIO_INT_LEVEL_HIGH)) watchers[i]->handler(NULL, watchers[i], BIT(i));
 }
 
-static int runs;
-
 static void run(int ms) {
     for (long long end = now + ms * 1000000LL; now < end; now += 1000000) {
         look_at_pins();
-        for (size_t i = 0; i < ARRAY_SIZE(waiting); i++) {
-            struct k_work *work = waiting[i].work;
-            if (!work || (int32_t)(waiting[i].due - k_uptime_get_32()) > 0) continue;
-            waiting[i].work = NULL;
-            work->handler(work);
-            runs++;
-        }
+        work_on();
         hand_out();
     }
 }
@@ -152,7 +184,7 @@ uint32_t k_uptime_get_32(void) { return now / 1000000; }
 
 #if CENTRAL
 
-extern int (*tuple_typing_hears_zmk_keycode_state_changed)(const zmk_event_t *);
+extern int (*tuple_typing_hears_zmk_keycode_state_changed)(const zmk_event_t *), (*tuple_hold_hears_zmk_position_state_changed)(const zmk_event_t *);
 extern int (*settings_restore)(const char *, size_t, settings_read_cb, void *);
 extern const struct device behavior_tuple_behavior_tune_0, behavior_tuple_behavior_layer_tap_0,
     behavior_tuple_behavior_wheel_0;
@@ -204,6 +236,8 @@ static bool acts(const char *what) {
     else if (!strcmp(what, "button") && scanf("%d", &a)) mouse.body.buttons = a;
     else if (!strcmp(what, "type") && scanf("%i %i", &a, &b) == 2)
         tuple_typing_hears_zmk_keycode_state_changed((const zmk_event_t *)&(struct zmk_keycode_state_changed){a, b, true});
+    else if (!strcmp(what, "inside"))
+        tuple_hold_hears_zmk_position_state_changed((const zmk_event_t *)&(struct zmk_position_state_changed){true});
     else if (!strcmp(what, "tune") && scanf("%d", &a)) use_key(&behavior_tuple_behavior_tune_0, a, 0, true);
     else if (!strcmp(what, "wheel") && scanf("%d", &a)) use_key(&behavior_tuple_behavior_wheel_0, a, 0, true);
     else if (!strcmp(what, "down") || !strcmp(what, "up")) use_key(&behavior_tuple_behavior_layer_tap_0, HELD_LAYER, 40, what[0] == 'd');

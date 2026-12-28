@@ -37,6 +37,12 @@ static uint32_t moved_at[2];
 static int32_t went_since;                  // counts, since the last of them went down
 static bool has_scrolled;
 
+#define BUTTON_LATE_MS 30                   // after its layer: ZMK's mouse keys take a queue
+#define MOST_KEPT 8192                      // counts
+static bool waits, decided;                 // for what another key turns out to be, and whether the first one is
+static uint32_t decided_at;
+static parts_t kept[2];
+
 pointer_t use_since(pointer_t before, pointer_t now) {
     now.x -= before.x;
     now.y -= before.y;
@@ -89,6 +95,30 @@ static int8_t wheel(int32_t steps, bool flipped) {
     return flipped ? -steps : steps;
 }
 
+static int32_t keep(int32_t kept, int32_t more) {
+    kept += more;
+    return kept > MOST_KEPT ? MOST_KEPT : kept < -MOST_KEPT ? -MOST_KEPT : kept;
+}
+
+static void stop_waiting(void) {
+    waits = false;
+    kept[LHS] = kept[RHS] = (parts_t){0};
+}
+
+// While it isn't clear what a movement does, it is kept. It counts if there is a button then: without one it was the hand that clicked.
+static void wait_for_button(uint8_t half, keys_t keys, int32_t *x, int32_t *y) {
+    if (!waits) return;
+    bool was_decided = decided;
+    decided = !(held_layers & ~keys.layers);
+    if (decided && !was_decided) decided_at = port_now();
+    kept[half].x = keep(kept[half].x, *x);
+    kept[half].y = keep(kept[half].y, *y);
+    *x = keys.held ? kept[half].x : 0;
+    *y = keys.held ? kept[half].y : 0;
+    if (keys.held) kept[half] = (parts_t){0};
+    if (decided && port_now() - decided_at > BUTTON_LATE_MS) stop_waiting();
+}
+
 pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
     const pointing_t *settings = pointing[half];
     const tuning_t *tuned = &tuning[half];
@@ -103,6 +133,7 @@ pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
     pointer_t out = {.buttons = since.buttons};
     int32_t x = pointer_possible(since.x), y = pointer_possible(since.y), right = since.h, towards = -since.v, h = 0, v = 0;
     uint32_t layers = keys.layers | held_layers;
+    wait_for_button(half, keys, &x, &y);
     went_since += abs(x) + abs(y);
     turn(tuned->angle, &x, &y);
     turn(tuned->angle, &right, &towards);
@@ -122,7 +153,18 @@ pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
     return out;
 }
 
+void use_press(void) {
+    if (!held_layers) return;
+    waits = true;
+    decided = false;
+}
+
+bool use_is_waiting(void) {
+    return waits;
+}
+
 void use_hold(uint8_t layer, bool down) {
+    stop_waiting();
     held_layers &= ~(UINT32_C(1) << layer);
     if (!down) return;
     held_layers |= UINT32_C(1) << layer;

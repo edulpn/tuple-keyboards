@@ -46,9 +46,12 @@ def sources(design: Design) -> dict[str, str]:
     knob = {"CONFIG_EC11": "y", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD": "y"}
     # the other half's keys and pointer come through one queue, and a key's end that doesn't fit would leave it down
     main["CONFIG_ZMK_SPLIT_BLE_CENTRAL_POSITION_QUEUE_SIZE"] = 32
+    # what a pointer without a computer of its own tells goes through one more queue, and the oldest of it is lost when that is full
+    far = {"CONFIG_ZMK_INPUT_SPLIT_MSG_QUEUE_SIZE": 128}
     own = {side: (main if side == central(design) else {}) | (knob if side in common.encoders(design) else {})
-           | (I2C_TIMEOUT if side in pointing.pointers(design) else {}) | (SCREEN if side in common.screens(design) else {})
-           for side in sides}
+           | (I2C_TIMEOUT if side in pointing.pointers(design) else {})
+           | (far if side in pointing.pointers(design) and side != central(design) else {})
+           | (SCREEN if side in common.screens(design) else {}) for side in sides}
     return {
         **_module(design),
         "build.yaml": _build(design),

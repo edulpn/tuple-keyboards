@@ -71,7 +71,7 @@ The [case](../../docs/case.md) tilts each half by 6°.
 
 ## The keymap
 
-[`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand. The inner thumb keys are the mouse's buttons, left on the right half and right on the left one. **Two keys do one thing when tapped and another while held:** `Enter`, and the left inner thumb key. To repeat Enter, tap it once and then hold it. The outer thumb key on the right is a second Gui, for Cmd + Space; if you need AltGr, put `RAlt` there.
+[`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand. The inner thumb keys are the mouse's buttons, left on the right half and right on the left one. **Two keys do one thing when tapped and another while held:** `Enter`, and the left inner thumb key. Without a pointing module they are just `Enter` and the right button; with one, `Enter` [doesn't repeat](../../docs/pointing.md#in-use). The outer thumb key on the right is a second Gui, for Cmd + Space; if you need AltGr, put `RAlt` there.
 
 ![each layer, with what every key does](images/keymap.svg)
 
