@@ -114,7 +114,7 @@ It stops the build, naming the plugins involved, when:
 - **KiCad 10**, through its `pcbnew` Python module, inside `backends/kicad` only. That module is due to be replaced by a new interface in a later KiCad, so the rest of the code sees our own board model.
 - **No autorouter.** All copper is [laid by hand, as code](half-board.md#copper).
 - **CadQuery** for solids, **ngspice** for circuits.
-- **QMK and ZMK** pinned to exact commits, as are third-party ZMK drivers.
+- **QMK and ZMK** pinned to exact commits.
 - One container image holds all of it, for CI and local use.
 
 ## Commands

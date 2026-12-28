@@ -17,6 +17,7 @@ Split keyboards generated entirely from Python, wired or wireless from the same 
   - **[Half board](docs/half-board.md):** one reversible board, the key matrix, RGB, the solder jumpers.
   - **[Power and link](docs/power-and-link.md):** 5 V, the cable or Bluetooth between the halves, the battery.
   - **[Modules](docs/modules.md):** the bays, a module's own board, the knob, the trackpad and the trackball.
+  - **[Pointing modules](docs/pointing.md):** what the ball and the pad do, and the keys that tune them.
   - **[Module port](docs/port.md):** the 22 contacts between a half and its module, and what they are good for.
   - **[Case](docs/case.md):** the four printed parts, the tent, the openings, printing, screws.
   - **[Firmware](docs/firmware.md):** QMK and ZMK, the keymap, putting it on.

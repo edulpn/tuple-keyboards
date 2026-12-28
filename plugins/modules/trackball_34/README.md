@@ -62,15 +62,8 @@ If it doesn't move the pointer, look at the ball's distance first: the lens has 
 
 ## What it does
 
-Nearly the same with both [firmwares](../../../docs/firmware.md):
+It moves the pointer, and scrolls while `fn` is held. That, the mouse buttons and the keys that set its speed are the same for every [pointing module](../../../docs/pointing.md).
 
-- **The ball moves the pointer,** at 800 counts per inch.
-- **Hold `fn` and it scrolls,** a step per 2 mm.
-- **While it moves, and 0.65 s longer, the `mouse` layer is on.** It puts the mouse buttons under the index, middle and ring fingers of both hands: `J`, `K`, `L` are left, right and middle, and `F`, `D`, `S` the same mirrored. Shift, Ctrl, Alt, Gui and `fn` leave it on, so Shift and a click go together. With any other key typing goes on as usual: ZMK switches the layer off at once, and QMK as soon as the ball lies still. Within 0.2 s of a key the ball doesn't switch it on.
+## Driver
 
-The keys and the layer are in the keyboard's [keymap](../../../keyboards/tuple58/keymap.py), the times in [`firmware.py`](firmware.py).
-
-## Drivers
-
-- **QMK** has none for this sensor, so ours is in [`firmware.py`](firmware.py). It moves the pins itself, because QMK's SPI driver can't go as slow as the data line needs. A [test](../../../tests/test_trackball.py) runs it on the computer against a [simulated sensor](../../../tests/sensor/sensor.c).
-- **ZMK:** [badjeff's driver](https://github.com/badjeff/zmk-pmw3610-driver), at a fixed commit. Zephyr has one too, but if the ball moves while the keyboard starts, that one can stop listening.
+Neither firmware has one that fits, so [ours](../../../tuple_kb/build/firmware/pointing/core/pmw3610.c) serves both. It moves the pins itself, as the controllers' SPI can't go as slow as the data line needs. A [test](../../../tests/test_pointing.py) runs it on the computer against a [simulated sensor](../../../tests/pointing/ball.c).

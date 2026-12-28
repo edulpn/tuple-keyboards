@@ -1,0 +1,350 @@
+"""The code of the pointing modules, run on the computer: against simulated sensors, and between two halves under QMK."""
+import math
+import random
+import re
+import shutil
+import subprocess
+from functools import cache
+from pathlib import Path
+
+import pytest
+
+from tuple_kb.build.firmware import keycodes, pointing
+from tuple_kb.core.resolver import resolve
+from tuple_kb.registry import load_keyboards, load_plugins
+
+BENCH = Path(__file__).parent / "pointing"
+STRICT = ("gcc", "-std=gnu11", "-g", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-fsanitize=address,undefined",
+          "-fno-sanitize-recover=all")
+STEP, SPEED, FN, SYSTEM = 128, 0.5, 2, 4        # of the trackball: counts per step of scrolling, dots per count. And the layers' bits
+KEYS = {name: int(code.removeprefix("QK_KB_")) + 0x7E00 for name, (code, _) in keycodes._OTHER.items() if name.startswith("Ptr")}
+
+
+@cache
+def settings(build):
+    """What the generator writes for it."""
+    return pointing.sources(resolve(load_keyboards()["tuple58"], build, load_plugins()), "")["pointing/settings.c"]
+
+
+def compiled(folder, name, says, mains, change=lambda name, text: text):
+    """A program from the pointing code, these settings and a test's own files."""
+    shutil.copytree(pointing.CODE, folder / "code", ignore=shutil.ignore_patterns("__pycache__", "zmk", "*.py"))
+    (folder / "code/settings.c").write_text(says)
+    for file in (folder / "code/core").glob("*.c"):
+        file.write_text(change(file.name, file.read_text()))
+    ours = [*(folder / "code/core").glob("*.c"), folder / "code/settings.c"]
+    ours += [folder / "code" / main if main.startswith("qmk/p") else BENCH / main for main in mains]
+    where = (folder / "code", folder / "code/core", BENCH, BENCH / "qmk")
+    subprocess.run([*STRICT, *(f"-I{path}" for path in where), "-o", folder / name, *ours], check=True, timeout=60)
+    return folder / name
+
+
+def bench(folder, says, change=lambda name, text: text):
+    program = compiled(folder, "bench", says, ("bench.c", "ball.c", "pad.c"), change)
+
+    def run(*commands, side="rhs"):
+        done = subprocess.run([program, side], input="\n".join(commands) + "\n", capture_output=True, text=True, timeout=60)
+        assert not done.stderr, done.stderr
+        return [numbers(line) if line[0] in "-0123456789" else line for line in done.stdout.splitlines()]
+    return run
+
+
+def numbers(line):
+    return [int(one) for one in line.split()]
+
+
+def with_(says, **values):
+    for name, value in values.items():
+        says, count = re.subn(rf"\.{name} = [^,]*,", f".{name} = {value},", says)
+        assert count
+    return says
+
+
+def on_both(says, turn):
+    """The rhs's module on the lhs as well, where it is turned by so many quarters."""
+    return says.replace("{NULL, &rhs}", "{&lhs, &rhs}").replace(
+        "\nconst", "\n" + with_(re.search(r"static const.*?\n};\n", says, re.DOTALL)[0].replace("rhs", "lhs"), turn=turn) + "\nconst")
+
+
+# ---- the trackball's sensor
+
+@pytest.fixture(scope="module")
+def ball(tmp_path_factory):
+    return bench(tmp_path_factory.mktemp("ball"), on_both(settings("wired-trackball"), 2))
+
+
+READY = "run 1000"
+
+
+def test_the_trackballs_sensor_is_set_up_and_never_rests(ball):
+    (performance,), (cpi,) = ball(READY, "get 0x11", "get 0x85")
+    assert (performance, cpi * 200) == (0xFD, 1600)
+
+
+def test_on_battery_it_rests_after_8_seconds(tmp_path):
+    run = bench(tmp_path, with_(settings("wireless-trackball")))
+    assert run(READY, "get 0x11", "get 0x1B", "get 0x1C") == [[0x0D], [8000 // 32], [20 // 10]]
+
+
+@pytest.mark.parametrize("side, way", [("lhs", -1), ("rhs", 1)])
+@pytest.mark.parametrize("x, y", [(1, 0), (0, 1), (-1, 0), (0, -1), (2047, -2047), (255, 256), (-256, -257)])
+def test_every_size_of_movement_arrives(ball, side, way, x, y):
+    """The sensor is upside down, and on the rhs the module is as well."""
+    assert ball(READY, f"move {x} {y}", "run 20", "pointer", side=side) == [[way * x, way * y, 0, 0, 0]]
+
+
+def test_no_movement_gets_lost(ball):
+    """It goes far enough for the counts to go round their 16 bits."""
+    dice, commands, moved = random.Random(1), [], [0, 0]
+    for _ in range(3000):
+        x, y = dice.randint(-100, 200), dice.randint(-200, 100)
+        moved = [moved[0] + x, moved[1] + y]
+        commands += [f"move {x} {y}", f"run {dice.randint(0, 20)}"]
+    (said,) = ball(READY, *commands, "run 100", "pointer")
+    assert abs(moved[0]) > 2 ** 16
+    assert [(one + 2 ** 15) % 2 ** 16 - 2 ** 15 for one in moved] == said[:2]
+
+
+def test_a_trackball_that_lost_its_power_is_set_up_again(ball):
+    (lost,), (found,), moved = ball(READY, "power", "get 0x11", "run 3000", "get 0x11", "move 5 6", "run 20", "pointer")
+    assert (lost, found, moved[:2]) == (0, 0xFD, [5, 6])
+
+
+def test_a_module_that_answers_late_still_starts(ball):
+    nothing, moved = ball("unplug", "run 3000", "pointer", "plug", "run 2000", "move 3 4", "run 20", "pointer")
+    assert nothing == [0] * 5 and moved[:2] == [3, 4]
+
+
+def test_the_sensor_sleeps_with_the_keyboard(ball):
+    assert ball(READY, "sleep", "get 0x3B", "rest") == [[0xE7], [0xFFFF]]
+
+
+def test_nothing_runs_while_nothing_moves(ball):
+    still, moving = ball(READY, "rest", "move 1 1", "rest")
+    assert still == [0xFFFF] and moving[0] <= 8
+
+
+@pytest.mark.parametrize("old, new, found", [
+    ("#define HALF_CLOCK 2 ", "#define HALF_CLOCK 1 ", "half a clock is too short"),
+    ("    take_settings(true);\n    write(0x2D", "    write(0x2D", "a setting without the clock for it"),
+    ("    port_wait_us(300);\n", "    port_wait_us(100);\n", "a setting before its clock runs"),
+    ("#define STARTS_MS 200 ", "#define STARTS_MS 50 ", "talking to a sensor that is still starting"),
+    ("    port_wait_us(12);\n", "", "the chip select ends a write too soon"),
+    ("    port_wait_us(32);\n", "    port_wait_us(5);\n", "too soon after a write"),
+    ("    port_wait_us(6);\n", "", "reading before the sensor has the answer"),
+    ("    port_input(DATA_OUT);\n", "", "both ends drive the line"),
+])
+def test_a_driver_that_rushes_the_sensor_is_found(tmp_path, old, new, found):
+    def change(name, text):
+        assert name != "pmw3610.c" or text.count(old) == 1
+        return text.replace(old, new) if name == "pmw3610.c" else text
+    assert found in bench(tmp_path, settings("wired-trackball"), change)(READY, "move 1 1", "run 20", "pointer")[-1]
+
+
+# ---- the trackpad
+
+@pytest.fixture(scope="module")
+def pad(tmp_path_factory):
+    return bench(tmp_path_factory.mktemp("pad"), on_both(settings("wired"), 0))
+
+
+def test_the_trackpad_moves_taps_and_scrolls(pad):
+    """It scrolls in quarters of a step, of 90 counts. On the rhs all of it is turned."""
+    said = pad(READY, "pad 0 0 1 -12 7", "run 20", "pointer", "pad 1 0 0 0 0", "run 20", "pointer", "run 100", "pointer", "pad 0 1 0 0 0",
+               "run 20", "pointer", "run 100", "pointer", "pad 0 2 2 0 -100", "run 20", "pad 0 2 2 180 -80", "run 20", "pointer")
+    assert said == [[12, -7, 0, 0, 0], [12, -7, 0, 0, 1], [12, -7, 0, 0, 0], [12, -7, 0, 0, 2], [12, -7, 0, 0, 0], [12, -7, -8, -8, 0]]
+
+
+def test_a_finger_that_rests_doesnt_drag(pad, tmp_path):
+    """Only taps are on, with one finger and with two, and scrolling."""
+    assert pad(READY, "get 0x6B7", "get 0x6B8") == [[1], [3]]
+    assert bench(tmp_path, with_(settings("wired"), taps="false"))(READY, "get 0x6B7", "get 0x6B8") == [[0], [2]]
+
+
+def test_a_trackpad_that_lost_its_power_is_set_up_again(pad):
+    lost, (settled,), moved = pad(READY, "pad 1 0 1 0 0", "run 20", "power", "run 500", "pointer", "get 0x58E", "pad 0 0 1 -3 -4", "run 20",
+                                  "pointer")
+    assert lost[4] == 0 and settled & 0x40 and moved[:2] == [3, 4]
+
+
+# ---- QMK's I2C, and what the half with USB makes of it all
+
+@pytest.mark.parametrize("held_for, scl_held, wanted", [
+    (0, 0, [1, 1, 0]),                          # nothing is wrong
+    (4, 0, [1, 1, 4]),                          # a chip that was interrupted in a byte
+    (99, 0, [0, 0, 9]), (0, 1, [0, 0, 0]),      # a short: the driver, which would wait for it, isn't even asked
+])
+def test_a_bus_that_is_held_low(tmp_path, held_for, scl_held, wanted):
+    program = tmp_path / "bus"
+    subprocess.run([*STRICT, f"-I{BENCH / 'qmk'}", f"-I{pointing.CODE}", "-o", program, pointing.CODE / "qmk/port.c", BENCH / "qmk/bus.c"],
+                   check=True, timeout=60)
+    done = subprocess.run([program, str(held_for), str(scl_held)], capture_output=True, text=True, check=True, timeout=10)
+    *said, us, scl_is_the_drivers = numbers(done.stdout)
+    assert said == wanted and us <= 100 and scl_is_the_drivers
+
+
+def under_qmk(folder, says):
+    program = compiled(folder, "halves", says, ("qmk/pointing.c", "qmk/halves.c"))
+
+    def run(*commands):
+        done = subprocess.run([program], input="\n".join(commands), capture_output=True, text=True, timeout=60)
+        assert done.returncode == 0 and not done.stderr, done.stderr
+        return [numbers(line) for line in done.stdout.splitlines()]
+    return run
+
+
+@pytest.fixture(scope="module")
+def halves(tmp_path_factory):
+    return under_qmk(tmp_path_factory.mktemp("halves"), on_both(settings("wired-trackball"), 2))
+
+
+@pytest.fixture(scope="module")
+def with_pad(tmp_path_factory):
+    return under_qmk(tmp_path_factory.mktemp("with-pad"), settings("wired"))
+
+
+BEGUN = ("look 2 2", "send")                    # the first report only says where it is
+MOVED = (*BEGUN, "look 2 0", "send", "look -2 0", "send")
+
+
+def total(reports):
+    return [sum(report[i] for report in reports) for i in range(4)]
+
+
+def test_nothing_gets_lost_between_the_halves(halves):
+    """The halves look at their own pace, and the ball goes far enough for the counts to go round their 16 bits."""
+    dice, commands, moved = random.Random(1), [], [0, 0]
+    for _ in range(8000):
+        what = dice.random()
+        if what < 0.4:
+            x, y = dice.randint(-100, 200), dice.randint(-200, 100)
+            moved = [moved[0] + x, moved[1] + y]
+            commands.append(f"look {x} {y}")
+        else:
+            commands.append("look 0 0" if what < 0.6 else "send")
+    reports = halves(*BEGUN, *commands, "send")[1:]
+    assert abs(moved[0]) > 2 ** 16 and abs(moved[1]) > 2 ** 16
+    assert total(reports) == [math.trunc(way * SPEED) for way in moved] + [0, 0]
+
+
+@pytest.mark.parametrize("meanwhile", [("look 0 0", "send"), ()], ids=["still", "moving"])
+def test_a_half_that_restarts_doesnt_throw_the_pointer(halves, meanwhile):
+    """Also when the ball moves at once, so that the other half never sees it at 0, 0."""
+    reports = halves(*["look 2000 900", "send"] * 2, "restart", *meanwhile, "look 8 8", "send", "look 2 4", "send")
+    assert reports[-1][:2] == [1, 2] and {tuple(report) for report in reports[2:-1]} == {(0,) * 4}
+
+
+def test_what_moves_while_the_computer_sleeps_doesnt_count(halves):
+    """QMK asks for no reports then, and the desk may have been bumped."""
+    reports = halves(*BEGUN, "wait 100", "look 30 0", "send", "wait 60000", "look 300 40", "send", "look 2 4", "send")
+    assert [report[:2] for report in reports] == [[0, 0], [15, 0], [0, 0], [1, 2]]
+
+
+def test_a_long_silence_doesnt_scroll_the_wrong_way(halves):
+    """The link can fail while the ball rolls on. What piles up is dropped, and not sent as a jump."""
+    reports = halves(*BEGUN, f"layers {FN}", *["look 0 2000"] * 5, "send", f"look 0 {STEP}", "send")
+    assert reports[1:] == [[0] * 4, [0, 0, 0, -1]]
+
+
+def test_the_ball_scrolls_while_fn_is_held(halves):
+    """Towards you is down, and what is less than a step waits for the rest of it."""
+    reports = halves(*BEGUN, f"layers {FN}", *[f"look {STEP // 4} {STEP // 4}", "send"] * 9, "layers 1", "look 12 0", "send")
+    assert total(reports[:-1]) == [0, 0, 2, -2] and reports[-1] == [6, 0, 0, 0]
+
+
+def test_the_ball_scrolls_straight_when_it_rolls_nearly_so(halves):
+    """10 degrees off, then the other way: across, once it goes there for a few steps."""
+    down, across = ([f"look {x} {y}", "send"] * 40 for x, y in ((8, 46), (46, 8)))
+    reports = halves(*BEGUN, f"layers {FN}", *down, *across)[1:]
+    assert total(reports[:40])[2:] == [0, -14]
+    assert total(reports[40:])[2] >= 10 and total(reports[40:])[3] >= -2
+
+
+def test_it_moves_slowly_while_system_is_held(halves):
+    """To aim: a third as fast, and nothing is lost of it."""
+    reports = halves(*BEGUN, f"layers {SYSTEM}", *["look 5 0", "send"] * 12)
+    assert total(reports) == [10, 0, 0, 0]
+
+
+@pytest.mark.parametrize("press, let_go", [("button 1", "button 0"), ("hold 1", "hold 0")], ids=["a key", "a tap"])
+def test_the_ball_drags_while_a_button_is_held(halves, press, let_go):
+    """The middle button, for one, is on the same layer that scrolls."""
+    drag = [f"look {STEP} 0"] if press.startswith("button") else []
+    reports = halves(*BEGUN, f"layers {FN}", f"look {STEP} 0", "send", *drag, press, "send", let_go, f"look {STEP} 0", "send")
+    assert reports[1:] == [[0, 0, 1, 0], [STEP // 2 * len(drag), 0, 0, 0], [0, 0, 1, 0]]
+
+
+def test_a_button_is_let_go_of_when_the_link_is_lost(with_pad):
+    assert with_pad(*BEGUN, "hold 1", "buttons", "link 0", "buttons", "link 1", "buttons")[1:] == [[1], [0], [1]]
+
+
+@pytest.mark.parametrize("key, moves", [(0x04, 0), (0xE0, 5), (0xD1, 5)], ids=["a letter", "Ctrl", "a mouse button"])
+def test_a_pointer_is_left_alone_while_somebody_types(halves, key, moves):
+    """A hand on the keys brushes it. Ctrl and the buttons are pressed to go with it."""
+    during, after = halves(*BEGUN, "wait 300", f"type {key}", "wait 50", "look 10 0", "send", "wait 200", "look 10 0", "send")[1:]
+    assert (during[0], after[0]) == (moves, 5)
+
+
+def test_a_tap_while_typing_is_no_click(with_pad):
+    """Not even once the time is over, if the finger is still there. A tap that had begun goes on."""
+    tap = with_pad(*BEGUN, "type 4", "hold 1", "buttons", "wait 300", "buttons", "hold 0", "buttons", "hold 1", "buttons")
+    assert tap[1:] == [[0], [0], [0], [1]]
+    assert with_pad(*BEGUN, "hold 1", "buttons", "type 4", "buttons", "hold 0", "buttons")[1:] == [[1], [1], [0]]
+
+
+# ---- what the keys change
+
+def tuned(*names):
+    return [f"type {KEYS[name]}" for name in names]
+
+
+def test_the_keys_have_the_codes_of_what_they_do():
+    """keycodes.py and tuning.h list them in the same order."""
+    listed = re.search(r"typedef enum \{ (.*), TUNES \} tune_t;", (pointing.CODE / "core/tuning.h").read_text())[1].split(", ")
+    assert dict(zip(KEYS, listed, strict=True)) == {
+        "PtrSlower": "SLOWER", "PtrFaster": "FASTER", "PtrScrollSlower": "SCROLL_SLOWER", "PtrScrollFaster": "SCROLL_FASTER",
+        "PtrLeft": "TURN_LEFT", "PtrRight": "TURN_RIGHT", "PtrScrollFlip": "FLIP_SCROLL", "PtrReset": "RESET_TUNING"}
+
+
+@pytest.mark.parametrize("keys, percent", [(["PtrFaster"] * 3, 200), (["PtrSlower"] * 3, 50), (["PtrFaster"] * 9, 400),
+                                           (["PtrSlower"] * 9 + ["PtrFaster"], 32), (["PtrFaster", "PtrReset"], 100)])
+def test_the_speed_is_set_by_key(halves, keys, percent):
+    *_, report = halves(*MOVED, *tuned(*keys), "look 200 -200", "send")
+    assert report == [percent, -percent, 0, 0]
+
+
+@pytest.mark.parametrize("turns", [-12, -3, 1, 6, 12])
+def test_the_angle_is_set_by_key(halves, turns):
+    """A step is 5 degrees clockwise, and a slow movement comes out as the fast one does."""
+    keys = tuned(*["PtrRight" if turns > 0 else "PtrLeft"] * abs(turns))
+    fast, slow = (total(halves(*MOVED, *keys, *[f"look 0 {-2000 // parts}", "send"] * parts)) for parts in (1, 400))
+    angle = math.radians(5 * turns)
+    assert fast[:2] == pytest.approx([1000 * math.sin(angle), -1000 * math.cos(angle)], abs=2)
+    assert slow == fast
+
+
+def test_scrolling_is_set_by_key(halves, with_pad):
+    """Both what the ball turns into scrolling and what comes as such from a trackpad, in quarters of a step."""
+    keys = tuned(*["PtrScrollFaster"] * 3, "PtrScrollFlip")
+    assert total(halves(*MOVED, *keys, f"layers {FN}", *[f"look 0 {STEP // 2}", "send"] * 8)) == [0, 0, 0, 8]
+    assert total(with_pad(*MOVED, "wheel 0 4", "send", *["wheel 0 1", "send"] * 4)) == [0, 0, 0, 2]
+    assert total(with_pad(*MOVED, *keys, *["wheel 0 1", "send"] * 4)) == [0, 0, 0, -2]
+    assert total(with_pad(*MOVED, *tuned(*["PtrScrollSlower"] * 6), *["wheel 0 -4", "send"] * 8)) == [0, 0, 0, -2]
+
+
+def test_what_was_set_is_stored(halves):
+    keys = tuned("PtrFaster", "PtrFaster", "PtrFaster", "PtrScrollSlower", "PtrScrollFlip", *["PtrLeft"] * 12)
+    moves = ("look 0 1000", "send", f"layers {FN}", *[f"look {STEP} 0", "send"] * 9)
+    before, after = halves(*MOVED, *keys, *moves), halves(*MOVED, *keys, "again", *moves)
+    assert before == after and before != halves(*MOVED, *moves)
+
+
+def test_a_key_changes_the_module_that_was_moved_last(halves):
+    """With one on each half."""
+    begun = (*BEGUN, "other 2 2", "send")
+    reports = halves(*begun, "other 20 0", "send", *tuned("PtrFaster", "PtrFaster", "PtrFaster"), "other 20 0", "send", "look 20 0", "send")
+    assert [report[0] for report in reports[2:]] == [10, 20, 10]
+
+
+def test_both_halves_modules_move_the_pointer(halves):
+    assert halves(*BEGUN, "other 2 2", "send", "look 10 0", "other 0 20", "send")[-1] == [5, 10, 0, 0]

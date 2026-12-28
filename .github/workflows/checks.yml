@@ -26,11 +26,12 @@ jobs:
       matrix:
         part:
           - {name: circuits, files: tests/test_circuits.py tests/test_cli.py}
-          - {name: case, files: tests/test_case.py tests/test_parts_list.py tests/test_firmware.py tests/test_trackball.py}
+          - {name: case, files: tests/test_case.py tests/test_parts_list.py tests/test_firmware.py tests/test_pointing.py tests/test_trackball.py}
           - name: boards
             files: >-
               tests --ignore=tests/test_circuits.py --ignore=tests/test_cli.py --ignore=tests/test_case.py
-              --ignore=tests/test_parts_list.py --ignore=tests/test_firmware.py --ignore=tests/test_trackball.py
+              --ignore=tests/test_parts_list.py --ignore=tests/test_firmware.py --ignore=tests/test_pointing.py
+              --ignore=tests/test_trackball.py
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -142,13 +143,19 @@ jobs:
             for half in "$module"/boards/shields/*/*.overlay; do
               shield=$(basename "$half" .overlay)
               set --
-              case $shield in *_lhs) set -- -DSNIPPET=studio-rpc-usb-uart -DCONFIG_ZMK_STUDIO=y;; esac
+              # the half that talks to the computer, as build.yaml says
+              if grep -A1 "shield: $shield\$" "$module/build.yaml" | grep -q snippet; then
+                set -- -DSNIPPET=studio-rpc-usb-uart -DCONFIG_ZMK_STUDIO=y
+              fi
               west build -s zmk/app -d "build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$work/config" \
                 -DZMK_EXTRA_MODULES="$module" "$@"
               cp "build/$shield/zephyr/zmk.uf2" "$OLDPWD/files/${shield%_*}_${build}_${shield##*_}.uf2"
             done
             cd "$OLDPWD"
           done
+          cd "$work"
+          west build -s zmk/app -d build/settings_reset -b nice_nano//zmk -- -DSHIELD=settings_reset
+          cp build/settings_reset/zephyr/zmk.uf2 "$OLDPWD/files/settings_reset.uf2"
       - uses: actions/upload-artifact@v7
         with:
           name: firmware-wireless

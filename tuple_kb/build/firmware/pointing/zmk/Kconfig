@@ -1,0 +1,7 @@
+config TUPLE_POINTING
+    bool "The pointing module in this half"
+    default y
+    depends on DT_HAS_TUPLE_POINTING_ENABLED
+    select GPIO
+    select I2C
+    select INPUT

@@ -71,14 +71,14 @@ The [case](../../docs/case.md) tilts each half by 6°.
 
 ## The keymap
 
-[`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand.
+[`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand. The inner thumb keys are the mouse's buttons, left on the right half and right on the left one.
 
 | layer | left hand | right hand | knob |
 |---|---|---|---|
 | `base` | letters, modifiers, space on the thumb | letters, Enter and Backspace on the thumb | volume, press to mute |
-| `mouse`, with the trackball only: on while the ball moves | mouse buttons on `F`, `D`, `S` | mouse buttons on `J`, `K`, `L` | |
-| `fn` | F-keys, mouse buttons for the trackpad, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, Delete, `=` and `\` | page up and down, press to play |
-| `system` | Bluetooth, RGB, bootloader | bootloader | screen brightness |
+| `fn`: a ball scrolls | F-keys, mouse buttons on `F`, `D`, `S`, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, volume, Delete, brackets, `=` and `\` | page up and down, press to play |
+| `system`: a pointer goes slowly | Bluetooth, RGB | [how the pointer behaves](../../docs/pointing.md#making-it-yours) | screen brightness |
+| `boot`, with both `fn` and `system` held | bootloader, in the lower corner | the same, and in the upper corner: forget the computer | |
 
 ## Credits
 

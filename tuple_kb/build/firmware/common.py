@@ -1,16 +1,16 @@
 """What both firmwares need to know: every key's place and matrix position, the keymap in that order, and pins in text."""
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import groupby
 from string import Template
 
+from tuple_kb.build.firmware import keycodes
 from tuple_kb.core.firmware import Encoder, Layer
-from tuple_kb.core.plugin import Plugin
+from tuple_kb.core.plugin import Kind
 from tuple_kb.core.resolver import Design, Half
 from tuple_kb.core.schematic import MODULE_KEY
 
-SIDE = {"lhs": "LEFT", "rhs": "RIGHT"}
-MODIFIERS = frozenset(side + key for side in "LR" for key in ("Shift", "Ctrl", "Alt", "Gui"))
+SIDES = ("lhs", "rhs")
 GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
 
 
@@ -48,19 +48,13 @@ def _bays_with_button(design: Design, side: str):
             yield design.keyboard.bays[name]
 
 
-def layers(design: Design) -> list[Layer]:
-    """The keymap's, without those for a module that this build doesn't have."""
-    fitted = {module.id for half in design.halves.values() for module in half.modules.values()}
-    return [layer for layer in design.keyboard.layers if not layer.module or layer.module in fitted]
-
-
 def names(design: Design, layer: Layer) -> list[str]:
     """The layer's keys, in the order of `positions`."""
     keys, places = layer.keys.split(), positions(design)
-    buttons = [side for side in SIDE for _ in _bays_with_button(design, side)]
+    buttons = [side for side in SIDES for _ in _bays_with_button(design, side)]
     if len(keys) != len(places) - len(buttons):
         raise ValueError(f"layer '{layer.name}' has {len(keys)} keys, the keyboard {len(places) - len(buttons)}")
-    return keys + [layer.knobs[side][2] if side in layer.knobs else "___" for side in buttons]
+    return keys + [layer.knob[2]] * len(buttons)
 
 
 def lines(design: Design, codes: list[str], indent: str, separator: str) -> str:
@@ -80,8 +74,8 @@ def encoders(design: Design) -> dict[str, Encoder]:
 
 
 def turns(design: Design, layer: Layer, side: str) -> tuple[str, str]:
-    """What that half's knob does in the layer, turned left and turned right."""
-    return layer.knobs.get(side, ("___", "___", "___"))[:2]
+    """What that half's knob does in the layer, turned left and turned right. Without one it does nothing."""
+    return layer.knob[:2] if side in encoders(design) else ("___", "___")
 
 
 def filled(value, words: Mapping[str, str]):
@@ -96,18 +90,22 @@ def filled(value, words: Mapping[str, str]):
     return value
 
 
-def words(design: Design, side: str, pin) -> dict[str, str]:
+def words(half: Half, pin) -> dict[str, str]:
     """What the `$` words in a plugin's fragments stand for (`core/firmware.py`)."""
-    out = {signal.value.replace("-", "_"): pin(use.chip) for signal, use in design.halves[side].pins.items()} | {"SIDE": SIDE[side]}
-    for number, layer in enumerate(layers(design)):
-        out[f"layer_{layer.name}"] = str(number)
-        out[f"positions_{layer.name}"] = _numbers(name != "___" for name in names(design, layer))
-    out["positions_held"] = _numbers(name in MODIFIERS or name.startswith("@") for name in names(design, layers(design)[0]))
-    return out
+    return {signal.value.replace("-", "_"): pin(use.chip) for signal, use in half.pins.items()}
 
 
-def _numbers(which: Iterable[bool]) -> str:
-    return " ".join(str(i) for i, one in enumerate(which) if one)
+def lacks(design: Design) -> tuple[str, ...]:
+    """The beginnings of the names of keys that do nothing on this keyboard."""
+    fitted = [plugin for half in design.halves.values() for plugin in half.plugins]
+    has = {keycodes.LIGHT: any(plugin.kind is Kind.LIGHTING for plugin in fitted),
+           keycodes.POINTER: any(plugin.pointer for plugin in fitted)}
+    return tuple(name for name, there in has.items() if not there)
+
+
+def features(design: Design, side: str) -> frozenset[str]:
+    """What the plugins of a half provide for others, such as a battery."""
+    return frozenset().union(*(plugin.provides.features for plugin in design.halves[side].plugins))
 
 
 def pins(half: Half, kind: str, pin) -> list[str]:
@@ -115,8 +113,4 @@ def pins(half: Half, kind: str, pin) -> list[str]:
     return [pin(use.chip) for signal, use in sorted(half.pins.items()) if signal.value.startswith(kind)]
 
 
-def is_module(plugin: Plugin, half: Half) -> bool:
-    return plugin.id in {module.id for module in half.modules.values()}
-
-
-__all__ = ["GAP", "SIDE", "Position", "encoders", "filled", "is_module", "layers", "lines", "names", "pins", "positions", "turns", "words"]
+__all__ = ["GAP", "SIDES", "Position", "encoders", "features", "filled", "lacks", "lines", "names", "pins", "positions", "turns", "words"]

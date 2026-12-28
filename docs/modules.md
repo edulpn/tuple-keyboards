@@ -37,8 +37,10 @@ A module's [plugin](plugins.md) describes its board as data, with the same parts
 
 | module | signals | notes |
 |---|---|---|
-| [trackpad](../plugins/modules/trackpad_tps43/README.md) | I2C, GPIO 1 = RDY, GPIO 2 = reset | Azoteq TPS43 on an adapter board of our own. The [ZMK driver](https://github.com/AYM1607/zmk-driver-azoteq-iqs5xx) needs RDY |
+| [trackpad](../plugins/modules/trackpad_tps43/README.md) | I2C, GPIO 1 = RDY, GPIO 2 = reset | Azoteq TPS43 on an adapter board of our own |
 | [trackball](../plugins/modules/trackball_34/README.md) | SPI, GPIO 1 = moved, GPIO 2 = reset | a 34 mm ball in a printed cup, with a PMW3610 sensor on a board of our own |
 | [knob](../plugins/modules/knob_ec11/README.md) | GPIO 1 and 2 = A and B, COL1 and ROW4 = the push button | the button is a key in the [matrix](half-board.md#matrix) with its diode on the knob's board |
 
-**The TPS43 is discontinued.** Azoteq's [end-of-life notice](https://www.azoteq.com/wp-content/uploads/2026/10/EOL_Notice_October_2026.pdf) lists it as closed since April 2024, and what is left is reseller stock. The bay and the signals are therefore not tied to it. The planned second trackpad is the open-source [IQS7211E 40 mm module](https://github.com/sekigon-gonnoc/iqs7211e-trackpad-module), which uses the same kind of signals and has a [ZMK driver](https://github.com/sekigon-gonnoc/zmk-driver-iqs7211e). That driver is GPL-3.0, so firmware released with it has to follow that licence.
+How the first two move the pointer, and the keys that set their speed, are on the page for [pointing modules](pointing.md).
+
+**The TPS43 is discontinued.** Azoteq's [end-of-life notice](https://www.azoteq.com/wp-content/uploads/2026/10/EOL_Notice_October_2026.pdf) lists it as closed since April 2024, and what is left is reseller stock. The bay and the signals are therefore not tied to it. The planned second trackpad is the open-source [IQS7211E 40 mm module](https://github.com/sekigon-gonnoc/iqs7211e-trackpad-module), which uses the same kind of signals.

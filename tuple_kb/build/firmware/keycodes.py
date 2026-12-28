@@ -1,5 +1,5 @@
 """The names a keymap uses, and what QMK and ZMK call them. None: that firmware has no such thing, so the key does nothing."""
-from collections.abc import Collection, Mapping
+from collections.abc import Collection
 
 NOTHING, BELOW = "xxx", "___"
 _KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
@@ -18,7 +18,7 @@ _KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
     "Play": ("MPLY", "C_PP"), "Next": ("MNXT", "C_NEXT"), "Prev": ("MPRV", "C_PREV"),
     "ScreenUp": ("BRIU", "C_BRI_UP"), "ScreenDown": ("BRID", "C_BRI_DN"),
 }
-_OTHER: Mapping[str, tuple[str | None, str | None]] = {
+_OTHER: dict[str, tuple[str | None, str | None]] = {
     BELOW: ("_______", "&trans"), NOTHING: ("XXXXXXX", "&none"),
     "Mouse1": ("MS_BTN1", "&mkp LCLK"), "Mouse2": ("MS_BTN2", "&mkp RCLK"), "Mouse3": ("MS_BTN3", "&mkp MCLK"),
     "Boot": ("QK_BOOT", "&bootloader"),
@@ -28,21 +28,28 @@ _OTHER: Mapping[str, tuple[str | None, str | None]] = {
     "RgbOn": ("RM_TOGG", None), "RgbNext": ("RM_NEXT", None), "RgbHue": ("RM_HUEU", None), "RgbSat": ("RM_SATU", None),
     "RgbUp": ("RM_VALU", None), "RgbDown": ("RM_VALD", None), "RgbFast": ("RM_SPDU", None),
 }
+# Of the pointing module that was moved last. In the order of pointing/core/tuning.h
+_TUNE = ("PtrSlower", "PtrFaster", "PtrScrollSlower", "PtrScrollFaster", "PtrLeft", "PtrRight", "PtrScrollFlip", "PtrReset")
+_OTHER |= {name: (f"QK_KB_{n}", f"&tune {n}") for n, name in enumerate(_TUNE)}
 NAMES = frozenset({*_KEYS, *_OTHER})
+LIGHT, POINTER = "Rgb", "Ptr"           # what the names begin with that only a keyboard with that part has
 
 
-def qmk(name: str, layers: Collection[str], rgb: bool) -> str:
+def qmk(name: str, layers: Collection[str], lacks: tuple[str, ...] = ()) -> str:
+    """`lacks`: the beginnings of names that mean nothing on this keyboard."""
     if name.startswith("@"):
         return f"MO({layer(name[1:], layers)})"
     if name in _KEYS:
         return f"KC_{_KEYS[name][0]}"
-    return _OTHER[NOTHING][0] if name.startswith("Rgb") and not rgb else _known(name)[0] or _OTHER[NOTHING][0]
+    return _OTHER[NOTHING][0] if name.startswith(lacks) else _known(name)[0] or _OTHER[NOTHING][0]
 
 
-def zmk(name: str, layers: Collection[str]) -> str:
+def zmk(name: str, layers: Collection[str], lacks: tuple[str, ...] = ()) -> str:
     if name.startswith("@"):
         return f"&mo {layer(name[1:], layers)}"
-    return f"&kp {_KEYS[name][1]}" if name in _KEYS else _known(name)[1] or _OTHER[NOTHING][1]
+    if name in _KEYS:
+        return f"&kp {_KEYS[name][1]}"
+    return _OTHER[NOTHING][1] if name.startswith(lacks) else _known(name)[1] or _OTHER[NOTHING][1]
 
 
 def zmk_key(name: str) -> str:
