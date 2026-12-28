@@ -4,6 +4,7 @@ from dataclasses import replace
 import pytest
 
 from tuple_kb.build import half_board, module_board
+from tuple_kb.core.firmware import ModuleKey
 from tuple_kb.core.footprints import PORT_ORDER
 from tuple_kb.core.plugin import Kind, Needs, Plugin
 from tuple_kb.core.resolver import ResolveError, resolve
@@ -100,18 +101,18 @@ TO_COME = {
     "trackpad with three buttons": Needs(signals=(*I2C, *PAIR, S.MOSI, *ROWS[:3])),
     "trackball with four buttons and lights": Needs(signals=(*SPI, S.MISO, *PAIR, S.SDA, *ROWS[:4], S.LED_DATA), current_ma=LIGHTS),
     "pointing stick with three buttons": Needs(signals=(S.SDA, S.SCL, S.GPIO1, S.MOSI, *ROWS[:3])),
-    "macro pad, 5 x 4 keys, with lights": Needs(signals=(*ROWS, *I2C, S.SCLK, S.MOSI, S.LED_DATA), current_ma=LIGHTS),
-    "macro pad, 5 x 8 keys": Needs(signals=(*ROWS, *I2C, *SPI, S.MISO, *PAIR)),
+    "macro pad with lights": Needs(signals=(*ROWS[:2], S.SCLK, S.MOSI, S.LED_DATA), current_ma=LIGHTS),
+    "macro pad with a screen": Needs(signals=(*ROWS[:2], S.SCLK, S.MOSI, *I2C), current_ma={"3V3": 20.0}, i2c=(0x3C,)),
     "three knobs with push buttons": Needs(signals=(*PAIR, *I2C, S.SCLK, S.MOSI, S.MISO, *ROWS[:3])),
-    "touch screen with a button": Needs(signals=(*SPI, *PAIR, *I2C), button=True, current_ma={"3V3": 120.0}),
-    "joystick with a button": Needs(signals=PAIR, button=True),
+    "touch screen": Needs(signals=(*SPI, *PAIR, *I2C), current_ma={"3V3": 120.0}),
+    "joystick": Needs(signals=PAIR),
     "a module with its own chip and lights": Needs(signals=(*I2C, *PAIR, S.LED_DATA), current_ma=LIGHTS, i2c=(0x20,)),
     "a motor for feedback, from the unregulated supply": Needs(signals=I2C, current_ma={"RAW": 40.0}, i2c=(0x5A,)),
 }
 
 
-def with_module(needs: Needs, build: str):
-    extra = Plugin("extra", Kind.MODULE, "a module made for a test", frozenset({"qmk", "zmk"}), needs,
+def with_module(needs: Needs, build: str, *keys: ModuleKey):
+    extra = Plugin("extra", Kind.MODULE, "a module made for a test", frozenset({"qmk", "zmk"}), needs, keys=keys,
                    outline=((-5, -5), (5, -5), (5, 5), (-5, 5)))
     builds = {name: replace(b, modules={"rhs": {"inner": "extra"}}) for name, b in TUPLE58.builds.items()}
     return resolve(replace(TUPLE58, builds=builds), build, {**PLUGINS, "extra": extra}).halves["rhs"]
@@ -120,8 +121,9 @@ def with_module(needs: Needs, build: str):
 @pytest.mark.parametrize("build", BUILDS)
 @pytest.mark.parametrize("name", TO_COME)
 def test_it_has_what_a_module_to_come_needs(name, build):
+    """And a key on the free place, beside all of that."""
     needs = TO_COME[name]
-    pins = with_module(needs, build).pins
+    pins = with_module(needs, build, ModuleKey(S.ROW4, S.COL1)).pins
     assert {signal: pins[signal].users[-1] for signal in needs.signals} == dict.fromkeys(needs.signals, "extra")
 
 
@@ -141,6 +143,25 @@ def test_the_lights_of_a_module_get_their_data_on_every_build(build, closed):
 def test_what_it_has_not_is_refused(needs, words):
     with pytest.raises(ResolveError, match=words):
         with_module(needs, "wired")
+
+
+KEY = ModuleKey(S.ROW0, S.MOSI)
+
+
+@pytest.mark.parametrize(("signals", "keys", "words"), [
+    ((S.ROW0, S.MOSI), (KEY, KEY), "2 keys on row0 and mosi"),
+    ((S.ROW0,), (KEY,), "a key on mosi, which isn't among the signals"),
+    ((S.ROW0,), (ModuleKey(S.ROW0, S.COL1),), "only row4 with col1 is left free"),
+    ((S.ROW0, S.MOSI), (ModuleKey(S.MOSI, S.ROW0),), "isn't a column and a row"),
+    ((), (ModuleKey(S.ROW4, S.COL2),), "col2, which the module port doesn't carry"),
+])
+def test_keys_where_a_module_can_have_none_are_refused(signals, keys, words):
+    with pytest.raises(ResolveError, match=words):
+        with_module(Needs(signals=signals), "wired", *keys)
+
+
+def test_a_key_on_the_free_place_and_keys_on_lines_of_the_module_are_fine():
+    with_module(Needs(signals=(S.ROW0, S.MOSI)), "wireless", KEY, ModuleKey(S.ROW4, S.COL1))
 
 
 def test_the_unregulated_supply_is_the_battery_on_a_wireless_build_and_5_v_on_a_wired_one():

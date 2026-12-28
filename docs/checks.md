@@ -67,7 +67,7 @@ Part of `check`: the [firmware's](firmware.md) source files are read back as tex
 
 - **Keys:** every key of the layout is on the row and column that its switch and diode lead to, on both halves, and none is missing.
 - **The keymap:** every key and knob does what the keyboard's `keymap.py` says, in every layer.
-- **Knobs** are on their encoder's contacts, on the half that has one and only there, and one click counts as one.
+- **Knobs** are on their encoder's contacts, on the half that has one and only there, and one click counts as one, on the scroll wheel too.
 - **Pointers,** the trackpad and the trackball: every line they use is where the copper leads, the clock is no faster than the [simulated](#circuit-simulation) data line can take, and what they report reaches the computer.
 - **Their settings** are what the module's plugin says: its sensor, how it is turned on this half, its speeds, and the layers in which it scrolls or slows down.
 - **Settings:** what each part needs is switched on, from the encoder's driver to the speed of I2C, against a [list](../tuple_kb/verify/firmware/settings.py) written apart from what writes the files. A module that needs more than a knob does adds its own.

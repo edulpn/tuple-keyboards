@@ -17,7 +17,7 @@ LAYERS = (
         ___     ___     Mouse3  Mouse2  Mouse1  ___         Left    Down    Up      Right   =       \\
         ___     LAlt    LGui    ___     ___     ___         Prev    Play    Next    VolDown VolUp   Mute
                         ___     ___     ___     ___    ___  ___  ___    Del     @boot   ___
-    """, ("PgUp", "PgDn", "Play")),
+    """, ("WheelUp", "WheelDown", "Play")),
     # Lights and computers under the left hand, and under the right one how the pointing module behaves. That also moves slowly meanwhile
     Layer("system", """
         xxx     Bt1     Bt2     Bt3     Bt4     Bt5         xxx     xxx     xxx     xxx     xxx     xxx

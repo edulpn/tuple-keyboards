@@ -156,7 +156,7 @@ def _layout(design: Design) -> str:
 
 
 def _shared(design: Design) -> str:
-    rows, columns = design.matrix
+    rows, columns = design.matrix[0], common.columns(design)
     where = [f"RC({p.row},{p.col + (columns if p.side == 'rhs' else 0)})" for p in common.positions(design)]
     out = f'''// {NOTE}
 #include <dt-bindings/zmk/matrix_transform.h>
@@ -238,21 +238,21 @@ def _half(design: Design, side: str) -> str:
 
 &kscan {{
     row-gpios
-        = {_pins(common.pins(half, "row", pin), "(GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)")}
+        = {_pins(common.rows_of(design, side, pin), "(GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)")}
         ;
     col-gpios
-        = {_pins(common.pins(half, "col", pin), "GPIO_ACTIVE_HIGH")}
+        = {_pins(common.columns_of(design, side, pin), "GPIO_ACTIVE_HIGH")}
         ;
 }};
 '''
     if side == "rhs":
-        out += f"\n&transform {{\n    col-offset = <{design.matrix[1]}>;\n}};\n"
+        out += f"\n&transform {{\n    col-offset = <{common.columns(design)}>;\n}};\n"
     if knob := common.encoders(design).get(side):
         chip = {signal: pin(use.chip) for signal, use in half.pins.items()}
         out += f'''
 &encoder_{side} {{
-    a-gpios = <{chip[knob.a]} (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
-    b-gpios = <{chip[knob.b]} (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+    a-gpios = <{chip[knob.a]} GPIO_ACTIVE_HIGH>;          // a knob's module has its own pull-ups
+    b-gpios = <{chip[knob.b]} GPIO_ACTIVE_HIGH>;
     status = "okay";
 }};
 '''
@@ -321,32 +321,50 @@ def _pins(pins: list[str], flags: str) -> str:
     return "\n        , ".join(f"<{one} {flags}>" for one in pins)
 
 
-TUNE = '''    // what the keys for the pointing module do, by number: pointing/core/tuning.h
-    behaviors {
+TUNE = '''        // what the keys for the pointing module do, by number: pointing/core/tuning.h
         tune: tune {
             compatible = "tuple,behavior-tune";
             #binding-cells = <1>;
             display-name = "Pointer";
         };
-    };
+'''
 
+
+# ZMK's wheel moves on for as long as its key is down: by speed / 1000 every so many ms, in whole steps, from the first of those times on
+WHEEL_PERIOD, WHEEL_SPEED, WHEEL_TAP = 16, 70, 24           # so that a tap this long is one step
+WHEEL = {"WheelUp": f"&msc MOVE_Y({WHEEL_SPEED})", "WheelDown": f"&msc MOVE_Y(-{WHEEL_SPEED})"}
+
+
+def _turned(name: str, left: str, right: str, known: list[str], lacks: tuple[str, ...]) -> tuple[str, str]:
+    """What a layer says of a knob, and the behaviour that this needs, if it isn't two plain keys."""
+    if (keys := (keycodes.zmk_key(right), keycodes.zmk_key(left))) and all(keys):
+        return f"<&inc_dec_kp {keys[0]} {keys[1]}>", ""
+    to_right, to_left = (WHEEL.get(one) or keycodes.zmk(one, known, lacks) for one in (right, left))
+    return f"<&knob_{name}>", f'''        knob_{name}: knob_{name} {{
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <{to_right}>, <{to_left}>;
+            tap-ms = <{WHEEL_TAP}>;
+        }};
 '''
 
 
 def _keymap(design: Design) -> str:
     layers, knobs = design.keyboard.layers, common.encoders(design)
     known, lacks = [layer.name for layer in layers], common.lacks(design)
-    out = f"// {NOTE}\n#include <behaviors.dtsi>\n"
-    out += "".join(f"#include <dt-bindings/zmk/{name}.h>\n" for name in ("bt", "keys", "outputs", "pointing"))
-    out += "\n" + "".join(f"#define {keycodes.layer(name, known)} {i}\n" for i, name in enumerate(known))
-    out += "\n/ {\n" + ("" if keycodes.POINTER in lacks else TUNE) + '    keymap {\n        compatible = "zmk,keymap";\n'
+    own, shown = "" if keycodes.POINTER in lacks else TUNE, ""
     for layer in layers:
         codes = [keycodes.zmk(name, known, lacks) for name in common.names(design, layer)]
-        out += f'\n        {layer.name} {{\n            display-name = "{layer.name}";\n            bindings = <\n'
-        out += f"{common.lines(design, codes, ' ' * 16, '')}\n            >;\n"
+        shown += f'\n        {layer.name} {{\n            display-name = "{layer.name}";\n            bindings = <\n'
+        shown += f"{common.lines(design, codes, ' ' * 16, '')}\n            >;\n"
         if knobs and layer.knob[:2] != ("___", "___"):          # without this, ZMK goes on to the layer below
-            turns = [f"<&inc_dec_kp {keycodes.zmk_key(right)} {keycodes.zmk_key(left)}>"
-                     for left, right in (common.turns(design, layer, side) for side in knobs)]
-            out += f"            sensor-bindings = {', '.join(turns)};\n"
-        out += "        };\n"
-    return out + "    };\n};\n"
+            turn, needs = _turned(layer.name, *layer.knob[:2], known, lacks)
+            own += needs
+            shown += f"            sensor-bindings = {', '.join([turn] * len(knobs))};\n"
+        shown += "        };\n"
+    includes = "".join(f"#include <dt-bindings/zmk/{name}.h>\n" for name in ("bt", "keys", "outputs", "pointing"))
+    numbers = "".join(f"#define {keycodes.layer(name, known)} {i}\n" for i, name in enumerate(known))
+    wheel = f"\n&msc {{\n    trigger-period-ms = <{WHEEL_PERIOD}>;\n}};\n" if "&msc MOVE" in own else ""
+    return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{wheel}\n/ {{\n"
+            + (f"    behaviors {{\n{own}    }};\n\n" if own else "")
+            + f'    keymap {{\n        compatible = "zmk,keymap";\n{shown}    }};\n}};\n')

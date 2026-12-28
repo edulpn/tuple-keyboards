@@ -115,7 +115,7 @@ BROKEN = {
     "a key past the last column": (Rule.MATRIX, "wired", with_keys(Key(x=-1, y=0, row=0, col=6)), PLUGINS, ["column 6"]),
     "a key before the first row": (Rule.MATRIX, "wired", with_keys(Key(x=-1, y=0, row=-1, col=0)), PLUGINS, ["row -1"]),
     "a key on the position of a module's push button": (
-        Rule.MATRIX, "wired", with_keys(Key(x=-1, y=0, row=4, col=1)), PLUGINS, ["push button", "row 4, column 1"]),
+        Rule.MATRIX, "wired", with_keys(Key(x=-1, y=0, row=4, col=1)), PLUGINS, ["a module's key", "row 4, column 1"]),
     "a module for the other firmware": (
         Rule.FIRMWARE, "wired", *beside_the_trackpad(replace(module(), firmware=frozenset({"zmk"}))), ["extra", "qmk"]),
     "builds that need different boards": (

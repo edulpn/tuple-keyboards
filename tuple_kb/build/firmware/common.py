@@ -5,10 +5,10 @@ from itertools import groupby
 from string import Template
 
 from tuple_kb.build.firmware import keycodes
-from tuple_kb.core.firmware import Encoder, Layer
-from tuple_kb.core.plugin import Kind
+from tuple_kb.core.firmware import Encoder, Layer, ModuleKey
+from tuple_kb.core.plugin import Kind, Plugin
 from tuple_kb.core.resolver import Design, Half
-from tuple_kb.core.schematic import MODULE_KEY
+from tuple_kb.core.signals import Signal
 
 SIDES = ("lhs", "rhs")
 GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
@@ -28,33 +28,65 @@ class Position:
 
 
 def positions(design: Design) -> list[Position]:
-    """In reading order: a row of the lhs, the same row of the rhs. The modules' push buttons come last."""
+    """In reading order: a row of the lhs, the same row of the rhs. Last come the keys on modules, as `keys_on_modules` has them."""
     keyboard = design.keyboard
     rows = [list(row) for _, row in groupby(sorted(keyboard.keys, key=lambda k: (k.row, k.x)), key=lambda k: k.row)]
     wide = max(key.x for key in keyboard.keys) + GAP / 2 + 0.5
     halves = {"lhs": lambda x: x - wide, "rhs": lambda x: wide - x}
     found = [Position(side, k.row, k.col, place(k.x), -k.y, k.w, k.h, -k.rot if side == "lhs" else k.rot)
              for row in rows for side, place in halves.items() for k in (row if side == "lhs" else reversed(row))]
-    found += [Position(side, *MODULE_KEY, halves[side]((bay.box.x0 + bay.box.x1) / 2 / design.pitch[0]),
-                       -(bay.box.y0 + bay.box.y1) / 2 / design.pitch[1])
-              for side in halves for bay in _bays_with_button(design, side)]
+    for side, _, key, (x, y) in keys_on_modules(design):
+        x, y = halves[side](x / design.pitch[0]), -y / design.pitch[1]
+        found.append(Position(side, int(key.row[-1]), _column(design, side, key.col), x, y))
     left, top = min(p.x - p.w / 2 for p in found), min(p.y - p.h / 2 for p in found)
     return [Position(p.side, p.row, p.col, p.x - left, p.y - top, p.w, p.h, p.turn) for p in found]
 
 
-def _bays_with_button(design: Design, side: str):
-    for name, module in design.halves[side].modules.items():
-        if module.needs.button:
-            yield design.keyboard.bays[name]
+def keys_on_modules(design: Design) -> list[tuple[str, Plugin, ModuleKey, tuple[float, float]]]:
+    """Side, module, key, and its place on the half board in mm: each module's in reading order, a knob last. On the rhs a module goes in
+    turned by half a turn, and that half is seen from its other face."""
+    out = []
+    for side, half in design.halves.items():
+        for bay, module in half.modules.items():
+            box, turn = design.keyboard.bays[bay].box, 1 if side == "lhs" else -1
+            keys = sorted(module.keys, key=lambda k, turn=turn: (k.knob, -turn * round(k.y, 1), turn * k.x))
+            out += [(side, module, key, ((box.x0 + box.x1) / 2 + key.x, (box.y0 + box.y1) / 2 + turn * key.y)) for key in keys]
+    return out
+
+
+def added_columns(design: Design, side: str) -> list[Signal]:
+    """The lines that a half's modules use as columns, after the matrix's own."""
+    return sorted({key.col for module in design.halves[side].modules.values() for key in module.keys if not key.col.startswith("col")},
+                  key=list(Signal).index)
+
+
+def columns(design: Design) -> int:
+    """Of one half, as the firmware counts them: as many on both."""
+    return design.matrix[1] + max(len(added_columns(design, side)) for side in SIDES)
+
+
+def _column(design: Design, side: str, line: Signal) -> int:
+    return int(line[-1]) if line.startswith("col") else design.matrix[1] + added_columns(design, side).index(line)
 
 
 def names(design: Design, layer: Layer) -> list[str]:
     """The layer's keys, in the order of `positions`."""
-    keys, places = layer.keys.split(), positions(design)
-    buttons = [side for side in SIDES for _ in _bays_with_button(design, side)]
-    if len(keys) != len(places) - len(buttons):
-        raise ValueError(f"layer '{layer.name}' has {len(keys)} keys, the keyboard {len(places) - len(buttons)}")
-    return keys + [layer.knob[2]] * len(buttons)
+    keys = layer.keys.split()
+    if len(keys) != 2 * len(design.keyboard.keys):
+        raise ValueError(f"layer '{layer.name}' has {len(keys)} keys, the keyboard {2 * len(design.keyboard.keys)}")
+    for half in design.halves.values():
+        for module in half.modules.values():
+            keys += _on_module(module, layer)
+    return keys
+
+
+def _on_module(module: Plugin, layer: Layer) -> list[str]:
+    does = iter(layer.modules.get(module.id, module.keymap.get(layer.name, "")).split())
+    count = sum(not key.knob for key in module.keys)
+    names = list(does) or [keycodes.BELOW] * count
+    if len(names) != count:
+        raise ValueError(f"layer '{layer.name}' has {len(names)} keys for {module.id}, which has {count}")
+    return names + [layer.knob[2] for key in module.keys if key.knob]
 
 
 def lines(design: Design, codes: list[str], indent: str, separator: str) -> str:
@@ -108,9 +140,13 @@ def features(design: Design, side: str) -> frozenset[str]:
     return frozenset().union(*(plugin.provides.features for plugin in design.halves[side].plugins))
 
 
-def pins(half: Half, kind: str, pin) -> list[str]:
-    """The matrix's rows or columns, in order."""
-    return [pin(use.chip) for signal, use in sorted(half.pins.items()) if signal.value.startswith(kind)]
+def rows_of(design: Design, side: str, pin) -> list[str]:
+    """The matrix's rows, in order."""
+    return [pin(use.chip) for signal, use in sorted(design.halves[side].pins.items()) if signal.startswith("row")]
 
 
-__all__ = ["GAP", "SIDES", "Position", "encoders", "features", "filled", "lacks", "lines", "names", "pins", "positions", "turns", "words"]
+def columns_of(design: Design, side: str, pin) -> list[str]:
+    """And its columns, with those of the half's modules."""
+    pins = design.halves[side].pins
+    return [pin(use.chip) for signal, use in sorted(pins.items()) if signal.startswith("col")] + [
+        pin(pins[line].chip) for line in added_columns(design, side)]

@@ -10,7 +10,7 @@ from tuple_kb.core.signals import SOCKET, Jumper, Signal
 
 GND, V33, V5, RAW = "GND", "3V3", "5V", "RAW"
 MODULE_RAW = "MODULE-RAW"                # RAW behind the module port's fuse
-MODULE_KEY = (4, 1)                     # row and column: the matrix position that every keyboard leaves to a module's push button
+MODULE_KEY = (4, 1)                     # row and column: the matrix position that every keyboard leaves to a module's key, such as a knob's
 Nets = Mapping[str, str]
 
 CONTROLLER: Nets = {"GND": GND, "VCC": V33, "RAW": RAW, "RST": "RST", "D8": Signal.LED_DATA,

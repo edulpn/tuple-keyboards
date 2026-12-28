@@ -66,21 +66,22 @@ class _Parts:
 
 
 def _keyboard(design: Design, added: Mapping) -> dict:
-    lhs, places = design.halves["lhs"], common.positions(design)
+    places = common.positions(design)
     rows, _ = design.matrix
     out = {
         "manufacturer": "Tuple", "keyboard_name": f"{design.keyboard.title}", "maintainer": "edulpn",
         "url": "https://github.com/edulpn/tuple-keyboards",
         "usb": {"vid": "0x7470", "pid": f"0x{design.keyboard.id.removeprefix('tuple'):0>4}", "device_version": "1.0.0",
                 "max_power": round(design.usb.limit_ma)},
-        "matrix_pins": {kind: common.pins(lhs, start, str) for kind, start in (("cols", "col"), ("rows", "row"))},
+        "matrix_pins": _matrix_pins(design, "lhs"),
         "features": {"bootmagic": True, "extrakey": True, "mousekey": True, "nkro": True},
     }
-    knobs = common.encoders(design)
-    if knobs:
+    if _matrix_pins(design, "rhs") != out["matrix_pins"]:
+        out["split"] = {"matrix_pins": {"right": _matrix_pins(design, "rhs")}}
+    if common.encoders(design):
         out["features"]["encoder"] = True
         out["encoder"] = {"rotary": _rotary(design, "lhs")}
-        out["split"] = {"encoder": {"right": {"rotary": _rotary(design, "rhs")}}}
+        _merge(out, {"split": {"encoder": {"right": {"rotary": _rotary(design, "rhs")}}}})
     _merge(out, added)
     if "rgb_matrix" in out["features"]:
         chain = [next(p for p in places if (p.side, p.row, p.col) == (side, key.row, key.col))
@@ -92,6 +93,12 @@ def _keyboard(design: Design, added: Mapping) -> dict:
                         "flags": 4} for p in chain]}})
     out["layouts"] = {"LAYOUT": {"layout": [_key(p, rows) for p in places]}}
     return out
+
+
+def _matrix_pins(design: Design, side: str) -> dict[str, list[str]]:
+    """Both halves have as many columns: one that only the other's module has is on no pin."""
+    columns = common.columns_of(design, side, str)
+    return {"cols": columns + ["NO_PIN"] * (common.columns(design) - len(columns)), "rows": common.rows_of(design, side, str)}
 
 
 def _matrix(place: common.Position, rows: int) -> list[int]:

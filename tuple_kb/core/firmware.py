@@ -18,6 +18,16 @@ class Encoder:
 
 
 @dataclass(frozen=True)
+class ModuleKey:
+    """A key on a module's own board, with a diode from its column to its row, and its place in mm from the bay's middle."""
+    row: Signal                     # one of the port's five
+    col: Signal                     # COL1, which is free with ROW4 only, or any line of the port that the module doesn't use otherwise
+    x: float = 0.0
+    y: float = 0.0
+    knob: bool = False              # it is pressed by pushing the knob
+
+
+@dataclass(frozen=True)
 class Pointer:
     """What moves the pointer on a module. The code that runs it is in `build/firmware/pointing`, the same for both firmwares."""
     sensor: str                     # a driver in its `core`: "pmw3610", "iqs5xx"
@@ -56,3 +66,4 @@ class Layer:
     name: str
     keys: str
     knob: tuple[str, str, str] = ("___", "___", "___")          # turned left, turned right, pressed: on whichever half it is
+    modules: Mapping[str, str] = field(default_factory=dict)    # plugin: what the keys on it do, in reading order, if not its own keymap

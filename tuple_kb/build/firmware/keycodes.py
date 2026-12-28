@@ -21,6 +21,7 @@ _KEYS = {                               # name: QMK's after KC_, ZMK's after &kp
 _OTHER: dict[str, tuple[str | None, str | None]] = {
     BELOW: ("_______", "&trans"), NOTHING: ("XXXXXXX", "&none"),
     "Mouse1": ("MS_BTN1", "&mkp LCLK"), "Mouse2": ("MS_BTN2", "&mkp RCLK"), "Mouse3": ("MS_BTN3", "&mkp MCLK"),
+    "WheelUp": ("MS_WHLU", "&msc SCRL_UP"), "WheelDown": ("MS_WHLD", "&msc SCRL_DOWN"),
     "Boot": ("QK_BOOT", "&bootloader"),
     **{f"Bt{n + 1}": (None, f"&bt BT_SEL {n}") for n in range(5)}, "BtClear": (None, "&bt BT_CLR"),     # computers over Bluetooth
     "Output": (None, "&out OUT_TOG"),                       # keys go to USB or to Bluetooth
@@ -52,11 +53,9 @@ def zmk(name: str, layers: Collection[str], lacks: tuple[str, ...] = ()) -> str:
     return _OTHER[NOTHING][1] if name.startswith(lacks) else _known(name)[1] or _OTHER[NOTHING][1]
 
 
-def zmk_key(name: str) -> str:
-    """For a knob: the key alone."""
-    if name not in _KEYS:
-        raise ValueError(f"a knob can't be turned for {name}: only for keys")
-    return _KEYS[name][1]
+def zmk_key(name: str) -> str | None:
+    """The key alone, if it is one."""
+    return _KEYS[name][1] if name in _KEYS else None
 
 
 def layer(name: str, layers: Collection[str]) -> str:

@@ -69,15 +69,17 @@ def qmk(files: Mapping[str, str]) -> Said:
     code = next(text for name, text in files.items() if name.endswith(".c") and "keymap" not in name)
     defines = dict(re.findall(r"^#define (\w+) ?(.*)$", _one(files, "config.h"), re.MULTILINE))
     rules = dict(re.findall(r"^(\w+) = (.*)$", _one(files, "rules.mk", without="keymaps"), re.MULTILINE))
-    rows, columns = board["matrix_pins"]["rows"], board["matrix_pins"]["cols"]
-    if board["diode_direction"] != "COL2ROW":
-        rows, columns = columns, rows
+    lhs, split = board["matrix_pins"], board.get("split", {})
+    pins = {"lhs": lhs, "rhs": split.get("matrix_pins", {}).get("right", lhs)}         # QMK's own rule
+    row, column = ("rows", "cols") if board["diode_direction"] == "COL2ROW" else ("cols", "rows")
+    rows, columns = ({side: pins[side][kind] for side in SIDES} for kind in (row, column))
     keys = {}
     for key in board["layouts"]["LAYOUT"]["layout"]:
-        side, row = divmod(key["matrix"][0], len(board["matrix_pins"]["rows"]))
+        half, row = divmod(key["matrix"][0], len(lhs["rows"]))
+        side = SIDES[half]
         w, h = key.get("w", 1), key.get("h", 1)
-        keys[tuple(key["matrix"])] = Key(SIDES[side], _at(rows, row), _at(columns, key["matrix"][1]), key["x"] + w / 2, key["y"] + h / 2, w)
-    split = board.get("split", {})
+        pins = _at(rows[side], row), _at(columns[side], key["matrix"][1])
+        keys[tuple(key["matrix"])] = Key(side, *pins, key["x"] + w / 2, key["y"] + h / 2, w)
     lhs = board.get("encoder", {}).get("rotary", [])
     rhs = split.get("encoder", {}).get("right", {}).get("rotary", lhs)      # QMK's own rule
     knobs = {side: Knob(knob["pin_a"], knob["pin_b"], knob.get("resolution", 4)) for side, some in zip(SIDES, (lhs, rhs), strict=True)
@@ -95,7 +97,7 @@ def qmk(files: Mapping[str, str]) -> Said:
     keymap = _one(files, "keymap.c")
     numbered = _numbered(re.findall(r"L_\w+", re.search(r"enum layers \{(.*?)\}", keymap)[1]))
     return Said(tuple(keys.values()), _qmk_layers(keymap), numbered, knobs, _qmk_pointers(files, defines),
-                dict.fromkeys(SIDES, rows), dict.fromkeys(SIDES, columns), tuple(name for name, on in joined.items() if on),
+                rows, columns, tuple(name for name, on in joined.items() if on),
                 link=link, baud=int(defines.get("SERIAL_USART_SPEED", 0)), leds=leds,
                 hand=pin, hand_pulled_up=bool(side) and f"gpio_set_pin_input_high({pin});" in side[1])
 
@@ -164,15 +166,31 @@ def zmk(files: Mapping[str, str]) -> Said:
 
 
 def _zmk_layers(keymap: str) -> tuple[Layer, ...]:
+    _, _, layers = keymap.partition('compatible = "zmk,keymap";')
     return tuple((tuple("&" + " ".join(code.split()) for code in codes.split("&")[1:]),
-                  tuple((f"&kp {left}", f"&kp {right}") for right, left in re.findall(r"<&inc_dec_kp (\w+) (\w+)>", turns)))
-                 for codes, turns in re.findall(r"\n            bindings = <(.*?)>;(.*?)\n        \};", keymap, re.DOTALL))
+                  tuple(_zmk_turn(keymap, *turn) for turn in re.findall(r"<&(\w+) ?(\w*) ?(\w*)>", turns)))
+                 for codes, turns in re.findall(r"\n            bindings = <(.*?)>;(.*?)\n        \};", layers, re.DOTALL))
+
+
+def _zmk_turn(keymap: str, does: str, right: str, left: str) -> tuple[str, str]:
+    """What a knob does in a layer, turned left and turned right. A tap on the wheel has to last for one of its steps, of one line."""
+    if does == "inc_dec_kp":
+        return f"&kp {left}", f"&kp {right}"
+    node = _node(keymap, f"{does}: {does}")
+    taps, every = (re.search(rf"{name} = <(\d+)>", some) for name, some in (("tap-ms", node), ("trigger-period-ms", _node(keymap, "&msc"))))
+    out = []
+    for code in re.findall(r"<(&[^>]+)>", _property(node, "bindings")):
+        if speed := re.fullmatch(r"&msc MOVE_Y\((-?)(\d+)\)", code):
+            once = taps and every and int(every[1]) <= int(taps[1]) < 2 * int(every[1]) and 1 <= int(speed[2]) * int(every[1]) / 1000 < 2
+            code = f"&msc SCRL_{'DOWN' if speed[1] else 'UP'}" if once else f"{code}, not one step"
+        out.append(code)
+    return tuple(reversed(out)) if len(out) == 2 and "zmk,behavior-sensor-rotate" in node else ("nothing", "nothing")
 
 
 def _zmk_knobs(shared: str, halves: Mapping[str, str]) -> dict[str, Knob]:
     out = {}
     for side, text in halves.items():
-        if (on := _node(text, r"&encoder_\w+")) and 'status = "okay"' in on and on.count("GPIO_PULL_UP") == 2:
+        if (on := _node(text, r"&encoder_\w+")) and 'status = "okay"' in on and "GPIO_PULL_UP" not in on:
             steps, clicks = (int(re.search(rf"{name} = <(\d+)>", some)[1]) for name, some in (
                 ("steps", _node(shared, rf"encoder_{side}: \w+")), ("triggers-per-rotation", shared)))
             out[side] = Knob(_at(_pins(on, "a-gpios"), 0), _at(_pins(on, "b-gpios"), 0), steps / clicks)

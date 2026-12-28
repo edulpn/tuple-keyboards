@@ -48,16 +48,15 @@ def compare(design: Design, files: Mapping[str, str]) -> Iterator[Check]:
 
 def _place(said: read.Said, joins: Mapping[str, Copper]) -> Callable[[read.Key], tuple[str, tuple[float, float] | str]]:
     """Which switch a key is comes from its place alone: the lhs as it is, the rhs mirrored."""
-    places = joins["lhs"].keys
-    first = min(places, key=lambda at: (round(at[1]), at[0]))           # the upper left one, first in both firmwares too
+    first = min(joins["lhs"].keys, key=lambda at: (round(at[1]), at[0]))           # the upper left one, first in both firmwares too
     left, top = said.keys[0].x - first[0], said.keys[0].y - first[1]
     width = max(key.x + key.w / 2 for key in said.keys)
 
     def place(key: read.Key) -> tuple[str, tuple[float, float] | str]:
         side = "lhs" if key.x < width / 2 else "rhs"
         at = ((key.x if side == "lhs" else width - key.x) - left, key.y - top)
-        nearest = min(places, key=lambda one: dist(at, one))
-        return side, nearest if dist(at, nearest) < CLOSE else "button"
+        nearest = min(joins[side].keys, key=lambda one: dist(at, one))
+        return side, nearest if dist(at, nearest) < CLOSE else "no switch"
     return place
 
 
@@ -65,12 +64,12 @@ def _keys(said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
     place, met = _place(said, joins), set()
     for key in said.keys:
         side, found = place(key)
-        wanted = joins[side].button if found == "button" else joins[side].keys[found]
+        wanted = joins[side].keys.get(found)
         nets = tuple(joins[side].nets.get(pin, "nothing") for pin in (key.column, key.row))
         if key.side != side or wanted != nets:
             yield f"{side}, {found}: {' and '.join(nets)} on {key.side}, its copper is {wanted}"
         met.add((side, found))
-    missing = {(side, at) for side in joins for at in joins[side].keys} | {(s, "button") for s in joins if joins[s].button}
+    missing = {(side, at) for side in joins for at in joins[side].keys}
     if missing - met:
         yield f"not in the firmware: {sorted(missing - met, key=str)[:3]}"
     if not said.idle_low:

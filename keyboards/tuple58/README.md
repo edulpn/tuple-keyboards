@@ -76,7 +76,7 @@ The [case](../../docs/case.md) tilts each half by 6°.
 | layer | left hand | right hand | knob |
 |---|---|---|---|
 | `base` | letters, modifiers, space on the thumb | letters, Enter and Backspace on the thumb | volume, press to mute |
-| `fn`: a ball scrolls | F-keys, mouse buttons on `F`, `D`, `S`, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, volume, Delete, brackets, `=` and `\` | page up and down, press to play |
+| `fn`: a ball scrolls | F-keys, mouse buttons on `F`, `D`, `S`, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, volume, Delete, brackets, `=` and `\` | scroll, press to play |
 | `system`: a pointer goes slowly | Bluetooth, RGB | [how the pointer behaves](../../docs/pointing.md#making-it-yours) | screen brightness |
 | `boot`, with both `fn` and `system` held | bootloader, in the lower corner | the same, and in the upper corner: forget the computer | |
 

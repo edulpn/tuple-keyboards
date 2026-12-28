@@ -49,12 +49,14 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
                 f"{connector.at[1]:g} mm from it, turned by {connector.turn:g} degrees")
     has = {str(net) for name, net in connector.nets.items() if net == schematic.MODULE_PORT.get(name)}
     needs = {schematic.GND, *module.needs.current_ma, *(str(signal) for signal in module.needs.signals)}
-    if module.needs.button:
-        row, col = schematic.MODULE_KEY
-        needs |= {str(schematic.col_net(col)), str(schematic.row_net(row))}
+    needs |= {str(line) for key in module.keys for line in (key.row, key.col)}
     yield Check("its connector has the signals and the supply it needs, each on its own contact",
                 has == needs and len(connector.nets) == len(needs), ", ".join(sorted(has)) or "none")
     yield from port.module(board, connector, bool(module.needs.i2c))
+    if module.encoder:
+        high = {str(net) for part in board.parts if "pull-up" in part.ref and "3V3" in part.nets.values() for net in part.nets.values()}
+        loose = {str(module.encoder.a), str(module.encoder.b)} - high
+        yield Check("the knob's lines rest high by themselves", not loose, ", ".join(sorted(loose)) or "a pull-up on each")
     yield Check("its parts' contacts meet their nets", *_met(module, board))
     astray = [text.text for text in board.texts if not _beside_its_pad(text, board)]
     yield Check("pads' names beside their pads", not astray, ", ".join(astray) or "all of them")

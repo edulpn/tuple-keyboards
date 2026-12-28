@@ -64,9 +64,9 @@ There are three ways, from the simplest to the largest:
 | **a small matrix** | the five rows, and any free line as a column | 5 keys per line, 40 with all eight | a diode per key | the controller scans them with its own keys, so they are as fast and wake a sleeping half in the same way |
 | **a chip on I2C** | SDA, SCL, and GPIO1 to call | what the chip has | the chip, its pull-ups | for a module whose keys and other parts need more lines than there are |
 
-**For a macro pad, take the matrix.** It needs no chip and no firmware of its own. I2C is the way out when the lines run out, such as for 20 keys beside a screen with touch, or when the module has a controller of its own anyway.
+**For a macro pad, take the matrix.** It needs no chip and no code of its own. The lines would do for 40 keys, but a [bay](modules.md#bays) has room for four at the usual spacing. I2C is the way out when the lines run out, or when the module has a controller of its own anyway.
 
-**The [firmware generator](firmware.md#how-it-is-made) knows the push button only.** QMK and ZMK can both give one half more columns than the other; generating that comes with the first module that has a matrix.
+**A module's [plugin](plugins.md) lists its keys,** each with its row, its column and its place, and what they do in each layer. The [firmware generator](firmware.md#how-it-is-made) adds them to that half's matrix, on either half, and the keyboard's keymap can say otherwise. The [firmware check](checks.md#the-firmware) follows each one from its switch through the module's board and the port to the controller's pin.
 
 ## Lights on a module
 
@@ -86,7 +86,7 @@ On a battery the lights need a switch on the module: an SK6812 draws [1 mA even 
 
 - a trackpad with three buttons, and a pointing stick with three;
 - a trackball with four buttons and lights;
-- macro pads: 5 × 4 keys with lights, and 5 × 8 keys;
+- a macro pad with lights, and one with a screen;
 - three knobs with push buttons;
 - a touch screen with a button;
 - a joystick with a button;
