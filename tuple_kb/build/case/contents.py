@@ -129,7 +129,7 @@ def from_outside(design: Design) -> list[Solid]:
     ways = {
         "usb plug": Tunnel((usb, port, middle), (usb, port + 40, middle), (wide, high + top - low)),
         "link plug": Tunnel((jack[2], link, JACK_UP), (jack[2] + 40, link, JACK_UP), PLUG),
-        "switch's lever": Tunnel((lever, switch[3] + 0.05, LEVER_UP), (lever, switch[3] + 20, LEVER_UP), LEVER, corner=0.1),
+        "switch's lever": Tunnel((lever, switch[3] + 0.05, LEVER_UP), (lever, back - FINGER_IN - 1, LEVER_UP), LEVER, corner=0.1),
         "fingertip": Tunnel((lever, back - FINGER_IN, FINGER_UP), (lever, back + 20, FINGER_UP), FINGERTIP, corner=3.0),
         "paper clip": Cylinder(parts["reset-button"].at, CLIP, -s.DEEP, -s.BOARD - RESET_BUTTON.height - 0.05),
     }
