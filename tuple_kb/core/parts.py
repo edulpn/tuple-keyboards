@@ -74,8 +74,8 @@ PORT_CONNECTOR = Part("port-fpc-22", "module port: 22-pin 0.5 mm FPC connector, 
 FOR_A_MODULE = {"module-connector": PORT_CONNECTOR, "module-fuse": PORT_FUSE}     # what it needs on the half board
 RESET_BUTTON = Part("button-6mm", "6 mm push button, through-hole", "button-6mm", 4.3, "TS-1002-04326", "C455089")
 ENCODER = Part("ec11e", "rotary encoder with a push button (Alps EC11E)", "ec11-switch", 6.5, "EC11E15244G1", "C370970")
-OLED_091 = Part("oled-0.91", "0.91 inch OLED screen on its small board, 128 x 32, SSD1306, I2C, four holes", "screen-wires", 0.0,
-                "HS91L02W2C01", "C5248081")
+OLED_091 = Part("oled-0.91", "0.91 inch OLED screen on its small board, 128 x 32, SSD1306, I2C, four holes at one end, 39 × 13 mm at most",
+                "screen-wires", 0.0, "HS91L02W2C01", "C5248081")
 TPS43 = Part("tps43", "trackpad, Azoteq TPS43", "tps43-pads", 2.0, "TPS43-201A-S", "C7073363")
 PMW3610 = Part("pmw3610", "laser motion sensor, PixArt PMW3610DM-SUDU", "pmw3610-below", 1.7, "PMW3610DM-SUDU", "C42442560")
 REGULATOR_1V8 = Part("xc6206-1v8", "1.8 V regulator, SOT-23 (Torex XC6206P182MR)", "sot-23-above", 1.3, "XC6206P182MR", "C21659")

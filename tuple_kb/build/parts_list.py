@@ -9,8 +9,11 @@ from pathlib import Path
 from tuple_kb.build.case import hardware
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.core.parts import Item, Part
+from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design
 
+SOURCE = "https://github.com/edulpn/tuple-keyboards/blob/main"
+COMPUTER_CABLE = Item("USB-C cable with data lines, from a half to the computer")
 SECTIONS = ("Boards", "Half boards", "Modules", "Case", "The rest")
 Row = tuple[str, str, str, str]                 # section, what, the maker's number, LCSC's
 
@@ -25,12 +28,7 @@ def count(design: Design) -> Counter[Row]:
             if (part := part_of(half.parts, placed.ref)) and part.bought:
                 out[_row("Half boards", part)] += 1
         for module in half.modules.values():
-            if module.carrier:
-                out[_row("Boards", Item(f"{module.title}, its board, 1.6 mm: `{module.id}-gerbers.zip`"))] += 1
-                for place in module.carrier.parts.values():
-                    out[_row("Modules", place.part)] += place.part.bought
-            for item in module.items:
-                out[_row("Modules", item)] += item.count
+            out += _of_module(module)
         for plugin in half.plugins:
             if plugin.id not in {module.id for module in half.modules.values()}:
                 for item in plugin.items:
@@ -40,7 +38,19 @@ def count(design: Design) -> Counter[Row]:
             out[_row("The rest", Item(f"{size:g}u keycap for MX"))] += 1
         for item in hardware(design):
             out[_row("Case", item)] += item.count
+    out[_row("The rest", COMPUTER_CABLE)] = 1
     return Counter({row: int(n) for row, n in out.items() if n})
+
+
+def _of_module(module: Plugin) -> Counter[Row]:
+    out: Counter[Row] = Counter()
+    if module.carrier:
+        out[_row("Boards", Item(f"{module.title}, its board, 1.6 mm: `{module.id}-gerbers.zip`"))] = 1
+        for place in module.carrier.parts.values():
+            out[_row("Modules", place.part)] += place.part.bought
+    for item in module.items:
+        out[_row("Modules", item)] += item.count
+    return out
 
 
 def part_of(parts: Mapping[str, Part], ref: str) -> Part | None:
@@ -63,11 +73,15 @@ def _instead(designs: Sequence[Design], same: Sequence[Design]) -> list[str]:
     if any(change != changes[0] for change in changes):
         raise ValueError(f"the builds {', '.join(design.build for design in designs)} don't all change the same parts")
     builds = [f"`{design.build}`" for design in designs]
-    out = [f"## {', '.join(builds[:-1])} and {builds[-1]}" if len(builds) > 1 else f"## {builds[0]}", "",
-           "As above, with these more or fewer:", "", "| | | maker's number | LCSC |", "|---|---|---|---|"]
-    for (_, what, maker, lcsc), n in sorted(changes[0].items(), key=lambda change: change[1] < 0):
-        out.append(f"| {what} | {n:+d} | {maker} | {_link(lcsc)} |".replace("| -", "| −"))
-    return [*out, ""]
+    return [f"## {', '.join(builds[:-1])} and {builds[-1]}" if len(builds) > 1 else f"## {builds[0]}", "",
+            "As above, with these more or fewer:", "", *_table(changes[0], "{:+d}"), ""]
+
+
+def _table(rows: Mapping[Row, int], shown: str) -> list[str]:
+    out = ["| | | maker's number | LCSC |", "|---|---|---|---|"]
+    for (_, what, maker, lcsc), n in sorted(rows.items(), key=lambda row: row[1] < 0):
+        out += [f"| {what} | {shown.format(n)} | {maker} | {_link(lcsc)} |".replace("| -", "| −")] if n else []
+    return out
 
 
 def _link(lcsc: str) -> str:
@@ -78,11 +92,12 @@ def _row(section: str, thing: Part | Item) -> Row:
     return section, thing.title if isinstance(thing, Part) else thing.what, thing.maker, thing.lcsc
 
 
-def files(designs: Sequence[Design], folder: Path) -> list[Path]:
-    """A page for all the builds together, and for each a table to upload to a shop's cart."""
+def files(designs: Sequence[Design], more: Sequence[Design], folder: Path) -> list[Path]:
+    """A page for all the builds together, and for each a table to upload to a shop's cart. `more`: with the modules that no build has."""
     folder.mkdir(parents=True, exist_ok=True)
     out = [folder / "parts.md"]
-    out[0].write_text(page(designs))
+    here = f"{SOURCE}/keyboards/{designs[0].keyboard.id}"               # the page is made to lie there, and links from there
+    out[0].write_text(page(designs, more).replace("](../..", f"]({SOURCE}").replace("](README.md)", f"]({here}/README.md)"))
     for design in designs:
         out.append(folder / f"{design.build}-parts.csv")
         out[-1].write_text(cart(design))
@@ -95,14 +110,14 @@ def cart(design: Design) -> str:
     table.writerow(("Quantity", "LCSC Part Number", "Manufacturer Part Number", "Description"))
     bought: dict[tuple[str, str], list] = {}        # one line for each part, also if it is in more than one section
     for (_, what, maker, lcsc), n in count(design).items():
-        if maker or lcsc:
+        if lcsc:
             bought.setdefault((lcsc, maker), [0, lcsc, maker, what])[0] += n
     table.writerows(bought.values())
     return text.getvalue()
 
 
-def page(designs: Sequence[Design]) -> str:
-    """The builds with the first one's modules side by side, and after that what is different with other modules."""
+def page(designs: Sequence[Design], more: Sequence[Design] = ()) -> str:
+    """The builds with the first one's modules side by side, then what is different with other modules, and those that no build has."""
     keyboard = designs[0].keyboard
     same = [design for design in designs if _modules(design) == _modules(designs[0])]
     counts = {design.build: count(design) for design in same}
@@ -125,4 +140,12 @@ def page(designs: Sequence[Design]) -> str:
             others.setdefault(_modules(design), []).append(design)
     for some in others.values():
         out += _instead(some, same)
+    fitted = {module.id for design in designs for half in design.halves.values() for module in half.modules.values()}
+    free = {module.id: module for design in more for half in design.halves.values() for module in half.modules.values()
+            if module.id not in fitted}
+    if free:
+        out += ["## The other modules", "", "What each one needs, instead of the parts of that half's own module. "
+                f"`parts {keyboard.id} --build wired --lhs {next(iter(free))}` adds up a whole keyboard with it.", ""]
+    for module in free.values():
+        out += [f"### `{module.id}`", "", *_table(_of_module(module), "{}"), ""]
     return "\n".join(out[:-1]) + "\n"

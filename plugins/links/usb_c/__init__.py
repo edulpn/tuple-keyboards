@@ -24,5 +24,5 @@ bool is_keyboard_left_impl(void) {
     parts={"link-jack": parts.USB_C_JACK, "link-resistor-tx": parts.LINK_RESISTOR, "link-resistor-rx": parts.LINK_RESISTOR,
            "link-capacitor-tx": parts.LINK_CAPACITOR, "link-capacitor-rx": parts.LINK_CAPACITOR, "link-fuse": parts.FUSE,
            "link-surge-tx": parts.LINK_SURGE, "link-surge-rx": parts.LINK_SURGE},
-    items=(parts.Item("USB-C cable with data lines, 2 m at most", per="keyboard"),),
+    items=(parts.Item("USB-C cable with data lines, 2 m at most, to join the halves", per="keyboard"),),
 )

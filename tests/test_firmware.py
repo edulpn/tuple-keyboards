@@ -66,6 +66,8 @@ FAULTS = [                                      # build, file, what is there, wh
     (f"wired {SCREEN_LEFT}", "config.h", "SPLIT_ACTIVITY_ENABLE\n", "SPLIT_ACTIVITY_ENABLE\n#define SPLIT_OLED_ENABLE\n", SETTINGS),
     ("wired", "keyboard.json", '"bootmagic": false', '"bootmagic": true', SETTINGS),
     ("wireless", ".keymap", "<&mo>, <&mkp>", "<&mkp>, <&mo>", SETTINGS),
+    ("wireless", ".keymap", r"&lt \{\s+quick-tap-ms = <200>;\s+\};", "", SETTINGS),
+    ("wireless", "build.yaml", "artifact-name: tuple58_wireless_rhs", "artifact-name: tuple58_wireless_lhs", SETTINGS),
     (f"wired {SCREEN_LEFT}", "screen.c", "OLED_ROTATION_0 : OLED_ROTATION_180", "OLED_ROTATION_180 : OLED_ROTATION_0", SETTINGS),
     (f"wireless {SCREEN_LEFT}", "_lhs.conf", "CONFIG_ZMK_DISPLAY=y\n", "", SETTINGS),
     (f"wireless {SCREEN_LEFT}", "_lhs.overlay", r"segment-remap;\s+com-invdir;", "", SETTINGS),

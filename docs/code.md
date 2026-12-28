@@ -129,7 +129,7 @@ It stops the build, naming the plugins involved, when:
 | `print` | writes the [case's parts](case.md#printing) as STL and STEP, each lying as it is printed |
 | `firmware` | writes each build's [QMK or ZMK sources](firmware.md) |
 | `parts` | writes the [parts page](ordering.md) and a table for a shop's cart |
-| `render` | draws those boards from both sides, and the case |
+| `render` | draws those boards from both sides, the case, and the keymap |
 
 Outputs go to `out/<keyboard>/<build>/`; what the builds share, the boards and the case, goes to `out/<keyboard>/shared/`.
 

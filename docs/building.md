@@ -6,9 +6,9 @@ From loose parts to a keyboard. [Ordering](ordering.md) has what to get first.
 
 **Nobody has built one yet.** The steps follow from the design and its [checks](checks.md), and will change with the first build.
 
-**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw, a magnifier, tips for the iron that fit M2 and M3 inserts (the M2 one no wider than 3.8 mm over its last 4 mm: the lid's inserts sit down a narrow hole), a paper clip for the reset button. Tape to cover the encoder's pins, for a knob. For the trackball also a caliper and gel superglue.
+**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw, a magnifier, tips for the iron that fit M2 and M3 inserts (the M2 one no wider than 3.8 mm over its last 4 mm: the lid's inserts sit down a narrow hole), a paper clip for the reset button. Tape to cover the encoder's pins, for a knob. For the trackball also a caliper, fine sandpaper, a needle and gel superglue.
 
-**On this page:** [1 Sort the boards](#1-sort-the-boards) · [2 Small parts](#2-small-parts) · [3 Jumpers](#3-solder-jumpers) · [4 Large parts](#4-large-parts) · [5 Battery](#5-battery-wireless-only) · [6 Measure](#6-measure-before-the-controller) · [7 Controller](#7-controller) · [8 Try it](#8-try-it) · [9 Modules](#9-modules) · [10 Case](#10-case) · [Taking it apart](#taking-it-apart) · [If something doesn't work](#if-something-doesnt-work)
+**On this page:** [1 Sort the boards](#1-sort-the-boards) · [2 Small parts](#2-small-parts) · [3 Jumpers](#3-solder-jumpers) · [4 Large parts](#4-large-parts) · [5 Battery](#5-battery-wireless-only) · [6 Measure](#6-measure-before-the-controller) · [7 Controller](#7-controller) · [8 Try it](#8-try-it) · [9 Modules](#9-modules) · [10 Case](#10-case) · [Taking it apart](#taking-it-apart) · [Wireless later](#from-wired-to-wireless-later) · [If something doesn't work](#if-something-doesnt-work)
 
 ## 1. Sort the boards
 
@@ -44,7 +44,7 @@ BYPASS and LINK stay open: they are for a [module with lights](port.md#lights-on
 
 | part | side | note |
 |---|---|---|
-| module connector | upper | pads 0.5 mm apart: flux, little solder, and check for bridges with a magnifier. Do it before the parts around it |
+| module connector | upper | pads 0.5 mm apart: flux, little solder, and check for bridges with a magnifier. Do it before the parts around it. Mind its bar: it only folds up, and holds the cable when it is folded down again |
 | USB-C jack (wired) | upper | its mouth at the board's edge. It has to lie flat. Its pins are 0.85 mm apart: flux, little solder, and a look with the magnifier |
 | slide switch (wireless) | upper | the lever points out at the back |
 | battery socket (wireless) | underside | see the next step |
@@ -67,8 +67,9 @@ With the multimeter, at the holes where the controller will be. The names are pr
 | RAW and GND | no connection |
 | VCC and GND | no connection |
 | RAW and VCC | no connection |
+| each pin of the module connector and the next one | no connection, except between 11 and 12, the two in the middle |
 
-A capacitor can make the meter beep for a moment.
+A capacitor can make the meter beep for a moment. For the connector, touch its solder joints with the points of the probes, or with a needle held against each. A bridge there gives no other sign than a dead row, or a module that does nothing.
 
 **Wireless:** plug the battery in and slide the switch on. Between RAW and GND there have to be **3.0 to 4.2 V, plus on RAW**. With minus in front of the figure, stop and go back to step 5. Then unplug it again.
 
@@ -89,7 +90,7 @@ Before the case, touch the two pads of each hotswap socket with tweezers. Each h
 
 - **Wired:** connect the link cable first and USB second, and **only one half to USB**.
 - **Wireless:** connect the half with the pointing module by USB, the **right one** in our builds. Only that one talks to the computer. The other one has no power of its own yet, so plug its battery in and slide the switch on. When everything works, switch it off and unplug the battery again.
-- **Wireless, with a knob:** connect its module first, or the volume may jump about by itself. Nothing holds the knob's lines until then.
+- **Wireless, with a knob:** the volume may jump about by itself until the knob's module is there, as nothing else holds its lines. That does no harm.
 
 A key that is dead: look at its diode and its socket. A whole row or column: look at the controller's pin.
 
@@ -97,14 +98,14 @@ A key that is dead: look at its diode and its socket. A whole row or column: loo
 
 ## 9. Modules
 
-Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md), [knob and screen](../plugins/modules/knob_oled/README.md#the-screen), [four keys](../plugins/modules/keys_choc4/README.md), [trackball](../plugins/modules/trackball_34/README.md#putting-it-together). The trackball's page has all its steps, so skip the rest of this one for it.
+Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md), [knob and screen](../plugins/modules/knob_oled/README.md#the-screen), [four keys](../plugins/modules/keys_choc4/README.md), [trackball](../plugins/modules/trackball_34/README.md#putting-it-together). The trackball's page has its own steps up to the lid, so skip these for it and go on with the case.
 
-1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top.
+1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top. Then measure between the connector's pins as [on the half board](#6-measure-before-the-controller).
 2. **Trackpad:** each wire joins two pads of the same name. **On an older trackpad two of them cross,** so [read its names first](../plugins/modules/trackpad_tps43/README.md#the-wires). Don't stick it to the lid yet.
 3. **Knob:** the diode's stripe goes on the side with the printed one. Cut the encoder's pins short and tape them over.
 4. **Four keys:** the sockets and the diodes go underneath, the stripes towards the cable's connector.
 5. **Measure** with the cable in and no power anywhere: VCC and GND at the controller must not be connected. A cable that sits one contact off joins them.
-6. **Try it.** The cable's contacts face the board at both ends: down on the half board, up on the knob, the trackpad and the four keys.
+6. **Try it.** The cable's contacts face the board at both ends: down on the half board, up on the knob, the trackpad and the four keys. At each end fold the connector's bar up with a fingernail, push the cable in straight until it stops, and fold the bar down. It breaks if the cable is pulled or pushed with the bar down.
 
 ## 10. Case
 
@@ -128,9 +129,9 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 3. **Wireless:** stick the battery into its place on the tub's floor with two strips of double-sided foam tape, 1 mm thick and 2 mm at most. It must not rattle, and nothing sharp may touch it. With the switch off, lead its wires to the socket and plug it in; they have to reach while you hold the plate over the tub.
 4. Lower the plate with the board into the tub.
 5. Put the frame on, hold both together and turn them over. Put in the seven M3 screws, first loosely, then crosswise until they are snug.
-6. Screw the knob's or the trackball's board to its lid, or stick the trackpad into its pocket. The four keys' switches click into the lid and hold their board. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
+6. Screw the knob's board to its lid, or stick the trackpad into its pocket. The trackball's board is under its cup already. The four keys' switches click into the lid and hold their board. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
 7. Stick the five feet into the rings under the tub, while there is no ball that could fall out.
-8. Plug the flat cable in (the trackball's goes down through the board's opening), lay the lid in place without pinching it, and put in the five M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
+8. Plug the flat cable in, lay the lid in place without pinching it ([the trackball's](../plugins/modules/trackball_34/README.md#into-the-case) takes a small detour), and put in the five M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
 9. Put the keycaps and the knob on, and lay the ball in. [Daily use](daily-use.md) says how it is used.
 
 Press the plate hard at each corner: it gives about 0.2 mm, which is easier to feel than to see, and has to come back. If a corner doesn't move at all, something touches there.
@@ -140,6 +141,15 @@ Press the plate hard at each corner: it gives about 0.2 mm, which is easier to f
 1. Take the ball out, or put its carrying ring on: it falls out when the half is turned over. USB, the link cable and the battery's switch off. Take the lid off and unplug the module's flat cable.
 2. Turn the half over, take the seven M3 screws out, turn it back with both hands round it, and take the frame off.
 3. **Wireless:** lift the plate by a few centimetres only and unplug the battery. Then take it away.
+
+## From wired to wireless, later
+
+Build two new half boards, and leave the wired ones as they are. The board maker sent at least five, and a wired half has 29 pins to unsolder and its 5 V jumper closed, which on a battery [must never be](#3-solder-jumpers).
+
+- **What moves over:** the switches, the keycaps, the case, and the modules with their lids and cables.
+- **What is new:** everything under *Half boards* in the `wireless` column of the [parts](../keyboards/tuple58/parts.md), pin headers, and two batteries with their tape.
+
+Then put the wireless [firmware](firmware.md#putting-it-on) on.
 
 ## If something doesn't work
 

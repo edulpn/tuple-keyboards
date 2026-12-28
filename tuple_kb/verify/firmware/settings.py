@@ -33,7 +33,10 @@ ALWAYS = {
         Setting("a build for each half", "build.yaml", r"shield: \w+_lhs\n(?:.*\n)*.*shield: \w+_rhs\n"),
         Setting("a mouse button that is a layer while it is held", ".keymap",
                 r'mouse_lt: mouse_lt \{\s+compatible = "zmk,behavior-hold-tap";\s+#binding-cells = <2>;[^}]*'
-                r'flavor = "tap-preferred";[^}]*bindings = <&mo>, <&mkp>;'),
+                r'flavor = "tap-preferred";[^}]*quick-tap-ms = <200>;[^}]*bindings = <&mo>, <&mkp>;'),
+        Setting("a key that repeats when it is tapped and then held", ".keymap", r"\n&lt \{\s+quick-tap-ms = <200>;\s+\};"),
+        Setting("the names of the files to put on it", "build.yaml",
+                r"_lhs\n    artifact-name: \w+_lhs\n(?:.*\n)*.*_rhs\n    artifact-name: \w+_rhs\n"),
         Setting("two free layers for Studio", ".keymap", r'(?:extra\d \{\s+status = "reserved";\s+\};\s+){2}\};\s+\};\s*$'),
         *(Setting(f"the key for computer {n}, which also leaves USB", ".keymap",
                   rf"bt{n}: bt{n} \{{\s+compatible = \"zmk,behavior-macro\";[^}}]*bindings = <&out OUT_BLE>, <&bt BT_SEL {n - 1}>;")

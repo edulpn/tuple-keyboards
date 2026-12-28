@@ -12,13 +12,14 @@ from tuple_kb.core.keyboard import SIDES, Keyboard
 from tuple_kb.core.plugin import Kind, Plugin
 from tuple_kb.core.resolver import Design, ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
-from tuple_kb.render import boards, case
+from tuple_kb.render import boards, case, keymap
 
 # One set of files for all builds. `more`: designs with the modules that go in the bays, but in none of the builds
 SHARED = {"order": lambda designs, more, folder: order.files([*designs, *more], folder),
           "print": lambda designs, more, folder: printed.files([*designs, *more], folder),
-          "parts": lambda designs, more, folder: parts_list.files(designs, folder),
-          "render": lambda designs, more, folder: [*boards.pictures([*designs, *more], folder), *case.pictures(designs, folder)]}
+          "parts": lambda designs, more, folder: parts_list.files(designs, more, folder),
+          "render": lambda designs, more, folder: [*keymap.picture(designs[0], folder), *boards.pictures([*designs, *more], folder),
+                                                   *case.pictures(designs, folder)]}
 
 
 def on_either_half(keyboard: Keyboard, plugins: Mapping[str, Plugin]) -> list[Design]:

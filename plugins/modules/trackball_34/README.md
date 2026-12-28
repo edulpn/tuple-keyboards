@@ -47,7 +47,7 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 
 **Measure the gauge's peg** with a caliper: it is the thin end, and has to stand 2.4 mm above the round step below it, 0.1 mm more or less. The sensor sees the ball well only at that distance, and this is the one print that sets it.
 
-**Print `cup-to-try` with three bearings and the gauge first,** and lay the ball in it. It is a small print, and shows whether your printer's holes fit before you order boards or print a lid.
+**Print `cup-to-try` with three bearings and the gauge first,** and lay the ball in it. It is a small print, and shows whether your printer's holes fit before you order boards or print a lid. Hold the gauge under it by hand for that: it needs no inserts yet.
 
 ## Putting it together
 
@@ -64,11 +64,15 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
    - Put a small drop of **gel** superglue into each of these holes; thin glue would run along the bar to the ball. Turn the ball a little every minute until it is dry. Then take the ball out and the gauge off.
 6. **Lens:** take **both tapes** off the sensor, one over the laser and one over its window, and don't touch what is under them. Put the lens on, then the board under the cup, with four M2 × 5 screws, crosswise.
 7. **Measure** with the cable not plugged in: the sensor's third pin, SCLK, against the connector's two middle contacts, 11 and 12. There must be no connection. Those contacts carry 5 V or the battery once the cable is in, and are close to the pins you soldered by hand. Then the second pin against the ninth and fourteenth contacts, which carry 3.3 V: none there either.
-8. **Cable:** the first few millimetres of its ends are stiff. Bend the half board's end down by hand first, round something 2 mm thick, as the opening begins 2 mm from the connector. Plug it into the half board, bring its other end up through the opening, and plug it into the sensor's board. Its contacts face down at both ends.
-9. **Lid:** the cable's stiff end sticks out of the sensor's board, so the lid doesn't go straight down. Hold it about 1.5 mm away from the cable's side, with that side a little lower. Once the end is under the half board, move the lid back and lay it down. The rest of the cable folds away under the board.
-10. Lay the ball in.
+8. **Try it,** before there is a case round it. Lay the half on two books with the opening between them, plug the cable in as below, set the lid down into the opening and lay the ball in. The pointer has to follow it, both ways. If it doesn't, look at the ball's distance first: the lens has to touch the cup. Then take the lid off and unplug it again.
 
-If it doesn't move the pointer, look at the ball's distance first: the lens has to touch the cup.
+### Into the case
+
+Once the [frame is on](../../../docs/building.md#10-case):
+
+1. **Cable:** the first few millimetres of its ends are stiff. Bend the half board's end down by hand first, round something 2 mm thick, as the opening begins 2 mm from the connector. Plug it into the half board, bring its other end up through the opening, and plug it into the sensor's board. Its contacts face down at both ends.
+2. **Lid:** the cable's stiff end sticks out of the sensor's board, so the lid doesn't go straight down. Hold it about 1.5 mm away from the cable's side, with that side a little lower. Once the end is under the half board, move the lid back and lay it down. The rest of the cable folds away under the board.
+3. Five M2 × 6 screws, and lay the ball in.
 
 ## What it does
 

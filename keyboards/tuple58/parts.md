@@ -69,9 +69,10 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 |---|---|---|---|---|---|
 | pin header, 1 × 40, 2.54 mm, its plastic 2.5 mm high | 2 | 2 | 2 | 2.54-1*40P | [C2337](https://www.lcsc.com/product-detail/C2337.html) |
 | MX switch | 58 | 58 | 58 |  |  |
-| USB-C cable with data lines, 2 m at most | 1 | 1 |  |  |  |
+| USB-C cable with data lines, 2 m at most, to join the halves | 1 | 1 |  |  |  |
 | 1u keycap for MX | 56 | 56 | 56 |  |  |
 | 1.5u keycap for MX | 2 | 2 | 2 |  |  |
+| USB-C cable with data lines, from a half to the computer | 1 | 1 | 1 |  |  |
 | lithium cell, 3.7 V, 500 mAh, with protection and a JST PH plug, 5.5 × 30 × 35 mm at most (503035) |  |  | 2 |  |  |
 | double-sided foam tape, 1 mm thick, 10 × 30 mm |  |  | 4 |  |  |
 
@@ -98,3 +99,37 @@ As above, with these more or fewer:
 | Azoteq TPS43 trackpad, its board, 1.6 mm: `trackpad-tps43-gerbers.zip` | −1 |  |  |
 | trackpad, Azoteq TPS43 | −1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |
 | stiff bare wire, 0.5 to 0.8 mm thick, 15 mm | −6 |  |  |
+
+## The other modules
+
+What each one needs, instead of the parts of that half's own module. `parts tuple58 --build wired --lhs keys-choc4` adds up a whole keyboard with it.
+
+### `keys-choc4`
+
+| | | maker's number | LCSC |
+|---|---|---|---|
+| Four low-profile keys (Choc), its board, 1.6 mm: `keys-choc4-gerbers.zip` | 1 |  |  |
+| Kailh Choc hotswap socket | 4 | CPG135001S30 | [C5333465](https://www.lcsc.com/product-detail/C5333465.html) |
+| 1N4148W diode, SOD-123 | 4 | 1N4148W | [C81598](https://www.lcsc.com/product-detail/C81598.html) |
+| module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 1 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
+| flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 1 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
+| low-profile switch, Kailh Choc V1 (PG1350) | 4 |  |  |
+| keycap for Choc V1, 1u | 4 |  |  |
+
+### `knob-oled`
+
+| | | maker's number | LCSC |
+|---|---|---|---|
+| Rotary knob with a small screen (EC11, 0.91 inch OLED), its board, 1.6 mm: `knob-oled-gerbers.zip` | 1 |  |  |
+| rotary encoder with a push button (Alps EC11E) | 1 | EC11E15244G1 | [C370970](https://www.lcsc.com/product-detail/C370970.html) |
+| 0.91 inch OLED screen on its small board, 128 x 32, SSD1306, I2C, four holes at one end, 39 × 13 mm at most | 1 | HS91L02W2C01 | [C5248081](https://www.lcsc.com/product-detail/C5248081.html) |
+| module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 1 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
+| 220 kΩ resistor, 0805 | 2 | 0805W8F2203T5E | [C17556](https://www.lcsc.com/product-detail/C17556.html) |
+| 4.7 kΩ resistor, 0805 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | 1 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
+| 1N4148W diode, SOD-123 | 1 | 1N4148W | [C81598](https://www.lcsc.com/product-detail/C81598.html) |
+| flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 1 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
+| thin insulated wire, 30 mm | 4 |  |  |
+| double-sided foam tape, 1 mm thick, 10 × 30 mm | 2 |  |  |
+| M2 × 5 pan head screw | 4 |  |  |
+| M2 heat-set insert, 3.6 mm wide, 3 mm long | 4 |  |  |

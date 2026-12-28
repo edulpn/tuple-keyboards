@@ -18,7 +18,7 @@ docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58
 
 The boards, the shopping lists and the case are then in `out/tuple58/shared/`, and what differs between the builds in a folder for each.
 
-**For other modules than a ready-made build has,** such as a knob with a screen on the left, add them to the last two. The parts list and the firmware are then in `out/tuple58/wired-lhs-knob-oled-rhs-trackball-34/`; the boards and lids of all modules are in `shared` already:
+**For other modules than a ready-made build has,** such as a knob with a screen on the left, add them to the last two, as below. What those write is then in `out/tuple58/wired-lhs-knob-oled-rhs-trackball-34/`; the boards and lids of all modules are in `shared` already. What one module needs is also on the [parts page](../keyboards/tuple58/parts.md#the-other-modules).
 
 ```
 docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb parts tuple58 --build wired --lhs knob-oled --rhs trackball-34
@@ -69,6 +69,7 @@ For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m, to li
 
 `print` writes the [case's](case.md) eight parts, lying the way they are printed. There is a lid for each module: take those for your build. A module's own parts have its name.
 
+- **A bed of at least 190 × 155 mm:** the tub and the frame are 183 × 148 mm.
 - **No supports.** Four walls, or enough that the screw posts are solid.
 - **ASA, ABS or PETG.** PLA softens in a hot car, and heat-set inserts hold less well in it.
 - **Layers of 0.2 mm,** but [the trackball's bearings](../plugins/modules/trackball_34/README.md#printed-parts) in 0.1 mm.

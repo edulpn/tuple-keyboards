@@ -11,7 +11,7 @@ The wired builds run [QMK](https://qmk.fm), the wireless ones [ZMK](https://zmk.
 | `wired…` | a keyboard for QMK's `keyboards` folder | QMK 0.35.2 |
 | `wireless…` | a ZMK module that is also a `zmk-config` folder, with a file for each half | ZMK's main at a fixed commit, as its last release is older than the way it now names the nice!nano |
 
-[CI](../.github/workflows/checks.yml) compiles all of them on every pull request and keeps the files to put on a controller: `firmware-wired` and `firmware-wireless`, under the run's artifacts.
+[CI](../.github/workflows/checks.yml) compiles these six, and some more with [other modules](ordering.md) that between them have every module on it, on every pull request. It keeps the files to put on a controller: `firmware-wired` and `firmware-wireless`, under the run's artifacts.
 
 To compile one yourself:
 
@@ -34,7 +34,7 @@ To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Stud
    - **the first time, wired:** hold the controller's `BOOT` button while you connect it by USB. Pressing reset twice only works once QMK is on it ([QMK](https://docs.qmk.fm/platformdev_rp2040#double-tap)).
    - **the first time, wireless:** connect it by USB, then join its `RST` and `GND` pins twice, quickly, with a wire ([nice!nano](https://nicekeyboards.com/docs/nice-nano/getting-started)).
    - **later,** on a finished half: take the ball out or put its ring on, turn the half over and press its reset button twice, through the hole in the bottom, or hold both `fn` and `system` and press its lower outer corner key. On a wired keyboard that key always restarts the half that has the USB cable, so use the button for the other one.
-2. Copy your build's file onto it. **Wired:** take the link cable out before you go from one half to the other: with it in, only one of them may have USB ([why](power-and-link.md#link-between-the-halves)). The same file goes on both halves, such as `tuple58_wired_default.uf2`. **Wireless:** one for each half, such as `tuple58_wireless_lhs.uf2` on the left one and `tuple58_wireless_rhs.uf2` on the right one.
+2. Copy your build's file onto it. **Wired:** take the link cable out before you go from one half to the other: with it in, only one of them may have USB ([why](power-and-link.md#link-between-the-halves)). The same file goes on both halves, such as `tuple58_wired_default.uf2`. **Wireless:** one for each half, such as `tuple58_wireless_lhs.uf2` on the left one and `tuple58_wireless_rhs.uf2` on the right one. The last word is the half, also where the name has the modules in it.
 
 If the halves of a wireless keyboard don't find each other, or a computer doesn't, put `settings_reset.uf2` on both halves first and then their own files again. It makes them forget everything they have stored.
 

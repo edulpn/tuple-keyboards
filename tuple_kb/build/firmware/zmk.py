@@ -95,10 +95,15 @@ def pin(chip: str) -> str:
 def _build(design: Design) -> str:
     out = f"# {NOTE}\ninclude:\n"
     for side in design.halves:
-        out += f"  - board: {BOARD}\n    shield: {design.keyboard.id}_{side}\n"
+        out += f"  - board: {BOARD}\n    shield: {design.keyboard.id}_{side}\n    artifact-name: {file_name(design, side)}\n"
         if side == central(design):
             out += f"    snippet: {STUDIO}\n    cmake-args: -DCONFIG_ZMK_STUDIO=y\n"
-    return out + f"  - board: {BOARD}\n    shield: {RESET}\n"
+    return out + f"  - board: {BOARD}\n    shield: {RESET}\n    artifact-name: {RESET}\n"
+
+
+def file_name(design: Design, side: str) -> str:
+    """Of what goes on that half's controller, without its `.uf2`: the half comes last."""
+    return f"{design.keyboard.id}_{design.build}_{side}".replace("-", "_")
 
 
 def _west() -> str:
@@ -367,10 +372,13 @@ MOUSE_LT = '''        mouse_lt: mouse_lt {
             display-name = "Layer or mouse button";
             flavor = "tap-preferred";
             tapping-term-ms = <200>;
+            quick-tap-ms = <200>;
             bindings = <&mo>, <&mkp>;
         };
 
 '''
+# Tapped and at once held, the key repeats, as in QMK. ZMK only does so when it is told the time
+REPEATS = "\n&lt {\n    quick-tap-ms = <200>;\n};\n"
 TUNE = '''        // what the keys for the pointing module do, by number: pointing/core/tuning.h
         tune: tune {
             compatible = "tuple,behavior-tune";
@@ -427,7 +435,7 @@ def _keymap(design: Design) -> str:
     includes = "".join(f"#include <dt-bindings/zmk/{name}.h>\n" for name in ("bt", "keys", "outputs", "pointing"))
     numbers = "".join(f"#define {keycodes.layer(name, known)} {i}\n" for i, name in enumerate(known))
     wheel = f"\n&msc {{\n    trigger-period-ms = <{WHEEL_PERIOD}>;\n}};\n" if "&msc MOVE" in own else ""
-    return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{wheel}\n/ {{\n"
+    return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{REPEATS}{wheel}\n/ {{\n"
             + f"    behaviors {{\n{own}    }};\n\n"
             + f"    macros {{\n{COMPUTERS}    }};\n\n"
             + f'    keymap {{\n        compatible = "zmk,keymap";\n{shown}{FREE}    }};\n}};\n')
