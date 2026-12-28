@@ -13,7 +13,7 @@ from tuple_kb.core.board import Board, Placed
 from tuple_kb.core.check import Check
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import SOCKET, Signal
-from tuple_kb.verify.board.contacts import FITTED, Fitted
+from tuple_kb.verify.board.contacts import BATTERY_HOLE, FITTED, Fitted
 from tuple_kb.verify.board.prints import battery_marks
 
 UP = {"lhs": "F", "rhs": "B"}           # the face that is up
@@ -37,7 +37,7 @@ def touches(part: Placed, fitted: Fitted, side: str) -> Touches:
     for contact, (x, y) in fitted.contacts:
         at = Point(-x if turned else x, y)
         nets = {str(part.nets.get(pad.name, "nothing")) for pad in part.footprint.pads
-                if (pad.drill if fitted.through else pad.faces == face) and pad.shape().buffer(0.01).contains(at)}
+                if (pad.takes(at, fitted.hole) if fitted.through else pad.faces == face and pad.shape().buffer(0.01).contains(at))}
         out.setdefault(contact, set()).update(nets or {"no pad"})
     return {contact: frozenset(nets) for contact, nets in out.items()}
 
@@ -92,6 +92,8 @@ def half(design: Design, board: Board, side: str) -> Iterator[Check]:
             expect("link's surge protection", place, fitted[place].id, {"1": line, "2": "GND"})
     if "battery-socket" in fitted:
         wrong["battery socket"] = list(battery_marks(board, parts["battery-socket"], DOWN[side]))     # it goes where the prints say
+        wrong["battery socket"] += [f"{pad.name} has a hole too narrow for its pin" for pad in parts["battery-socket"].footprint.pads
+                                    if not pad.takes(Point(pad.at), BATTERY_HOLE)]
         wrong["battery switch"] = _switch(parts["battery-switch"], side)
         wrong["battery's reach"] = _battery_reaches(design, parts, side)
     yield _which_side(board, side)

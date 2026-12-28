@@ -10,15 +10,20 @@ from tuple_kb.build import half_board
 from tuple_kb.build.case import outlines, sizes
 from tuple_kb.build.module_board import lay_out, on_boards
 from tuple_kb.core import schematic
+from tuple_kb.core import values as v
 from tuple_kb.core.board import Board, Placed, Text
 from tuple_kb.core.check import Check
 from tuple_kb.core.footprints import PORT_MODULE, PORT_MODULE_ABOVE
 from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.resolver import Design
+from tuple_kb.core.signals import Signal as S
 from tuple_kb.verify.board import contacts, fit, port
+from tuple_kb.verify.board.numbers import part_numbers
 from tuple_kb.verify.board.prints import BESIDE
 from tuple_kb.verify.board.rules import by_kicad
 
+# for 400 kHz: strong enough for an edge of 300 ns with 60 pF on the line, and weak enough for a chip that sinks 3 mA to 0.4 V
+I2C_OHMS = (3.4 - 0.4) / 3e-3, 300e-9 / (0.8473 * v.MODULE_LINE_FARADS)
 CLOSE = 1.0                             # mm between a part's own pads: with more, it shows which are a pair
 NEARER = 0.2                            # mm: how much further from a value the next part has to be
 MOUTH = {PORT_MODULE: (90, "right"), PORT_MODULE_ABOVE: (-90, "left")}       # how each is turned, and where its cable comes from
@@ -64,6 +69,13 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
     yield Check("pads' names beside their pads", not astray, ", ".join(astray) or "all of them")
     lying = [f"{one.ref} and {other.ref}" for one, other in combinations(board.parts, 2) if not _seen_apart(one, other)]
     yield Check("small parts side by side show which way they lie", not lying, "; ".join(lying) or "a line between those that are close")
+    misfed = _fed(module, board)
+    yield Check("each regulator gives what its line is called", not misfed, "; ".join(misfed) or "those that it has")
+    yield part_numbers({place.part for place in module.carrier.parts.values()})
+    slow = [f"{ref}: {place.part.title}" for ref, place in module.carrier.parts.items()
+            if set(place.nets.values()) & {S.SDA, S.SCL} and place.part.id.startswith("resistor")
+            and not I2C_OHMS[0] <= place.part.value <= I2C_OHMS[1]]
+    yield Check("I2C's pull-ups are right for its speed", not slow, "; ".join(slow) or f"{I2C_OHMS[0]:.0f} to {I2C_OHMS[1]:.0f} ohm")
     values = {ref: value for ref, place in module.carrier.parts.items() if (value := _value(place.part.title))}
     unnamed = [f"{ref}, {value}" for ref, value in values.items() if not _has_its_value(ref, values, board)]
     yield Check("resistors', capacitors' and regulators' values beside them", not unnamed, "; ".join(unnamed) or f"{len(values)} parts")
@@ -73,10 +85,18 @@ def _met(module: Plugin, board: Board) -> tuple[bool, str]:
     wanted = contacts.MODULES.get(module.id)
     if wanted is None:
         return False, "not written down in contacts.MODULES"
-    pads = [(part.move(pad.shape()), str(net)) for part, pad, net in board.pads()]
+    hole = contacts.MODULE_HOLES.get(module.id, 0.0)
     wrong = [f"{net} at {at[0]:g}, {at[1]:g}" for net, at in wanted
-             if not any(net == here and shape.contains(Point(at)) for shape, here in pads)]
+             if not any(net == str(here) and part.move(pad.shape()).contains(Point(at))
+                        and (not pad.drill or pad.takes(part.back(at), hole)) for part, pad, here in board.pads())]
     return not wrong, "; ".join(wrong) or f"{len(wanted)} contacts"
+
+
+def _fed(module: Plugin, board: Board) -> list[str]:
+    """Regulators whose line isn't called by the voltage that they give."""
+    gives = {ref: place.part for ref, place in module.carrier.parts.items() if "regulator" in place.part.title}
+    nets = {part.ref: str(part.nets["2"]) for part in board.parts if part.ref in gives}
+    return [f"{gives[ref].title} on {net}" for ref, net in nets.items() if net != f"{gives[ref].value:.1f}".replace(".", "V")]
 
 
 def _value(title: str) -> str:

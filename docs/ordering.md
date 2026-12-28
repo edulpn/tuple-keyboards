@@ -34,7 +34,9 @@ docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --bui
 | half board | 2: it is the same for both halves and all builds |
 | one for each module | 1 per module |
 
-Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has it. The case is made for that thickness. Board makers usually sell five at least, enough for two keyboards. If one asks about the thin copper rings at the USB-C jack, 0.15 mm at their narrowest: they are meant to be so, as the jack's pins are only 0.85 mm apart.
+Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has it. The case is made for that thickness. Board makers usually sell five at least, enough for two keyboards. 
+
+**The USB-C jack's copper rings are thinner than some shops promise to make:** 0.15 mm, where JLCPCB's [limit for a part's hole](https://jlcpcb.com/capabilities/pcb-capabilities) is 0.18 mm. The jack's pins are only 0.85 mm apart, which leaves no room for more, and KiCad's own footprint for it is the same. So **ask to confirm the production files** when you order, and look that these 16 pads still have their holes, 0.4 mm wide, and don't touch each other. If the shop asks, they are meant to be so.
 
 **Check two things on paper first,** as makers change them without telling: print the board's picture at its true size (`tuple58-half-board.kicad_pcb`, in [KiCad](https://www.kicad.org) 10: File, Print, scale 1:1), then lay on it
 
@@ -44,9 +46,12 @@ Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has i
 
 ## Electronic parts
 
-- **From one shop:** LCSC has nearly all of it, and each part has its number there. `parts` also writes a table for each build to upload to LCSC's cart. **DigiKey and Mouser** don't carry the makers of some resistors, capacitors and connectors (UNI-ROYAL, XUNPU, JUSHUO): search there by value and size.
+- **From one shop:** LCSC has nearly all of it, except those below, and each part has its number there. `parts` also writes a table for each build to upload to LCSC's cart. **DigiKey and Mouser** don't carry the makers of some resistors, capacitors and connectors (UNI-ROYAL, XUNPU, JUSHUO): search there by value and size.
 - **Other makes are fine** where the size and the value are the same, and shops do run out: any 100 nF capacitor in 0805, X7R, for 16 V or more will do, and any resistor in 0805 with 1 or 5 %. The exceptions have to be the part that is named, or one with the same drawing: the USB-C jack, the slide switch, the battery socket and the encoder.
-- **Rare parts first,** before any board: the trackpad, the trackball's sensor, lens and ball, and the knob's encoder. Their stock comes and goes, and without them a board is of no use.
+- **Rare parts first,** before any board: the trackpad, the trackball's sensor, lens and ball, and the knob's encoder. Their stock comes and goes, and without them a board is of no use. In December 2026 LCSC had none of these three:
+  - **the trackpad** (`TPS43-201A-S`): DigiKey and Mouser list it too, and still had some that autumn;
+  - **the trackball's sensor** (`PMW3610DM-SUDU`): from [resellers](../plugins/modules/trackball_34/README.md#the-sensors-board), with its lens;
+  - **the hotswap socket for Choc switches** (`CPG135001S30`), for the four-key module: keyboard shops have it.
 - **Buy a few more** of the smallest parts. They jump.
 
 ### Controllers

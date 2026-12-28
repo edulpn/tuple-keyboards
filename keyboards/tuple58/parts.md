@@ -28,7 +28,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | resettable fuse, 0.4 A, 6 V, 1206 (Ruilon SMD1206P050TF) | 2 | 2 | 2 | SMD1206P050TF | [C20799](https://www.lcsc.com/product-detail/C20799.html) |
 | module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 2 | 2 | 2 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
 | SK6812 MINI-E LED |  | 58 |  | SK6812MINI-E | [C5149201](https://www.lcsc.com/product-detail/C5149201.html) |
-| 100 nF ceramic capacitor, X7R, 0805 |  | 60 |  | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
+| 100 nF ceramic capacitor, X7R, 0805 |  | 60 |  | CL21B104KBCNNNC | [C1711](https://www.lcsc.com/product-detail/C1711.html) |
 | SN74LV1T34 buffer, SOT-23-5 |  | 2 |  | SN74LV1T34DBVR | [C100024](https://www.lcsc.com/product-detail/C100024.html) |
 | 330 Ω resistor, 0805 |  | 2 |  | 0805W8F3300T5E | [C17630](https://www.lcsc.com/product-detail/C17630.html) |
 | nice!nano v2 or SuperMini nRF52840 |  |  | 2 |  |  |
@@ -48,7 +48,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | M2 heat-set insert, 3.6 mm wide, 3 mm long | 4 | 4 | 4 |  |  |
 | trackpad, Azoteq TPS43 | 1 | 1 | 1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |
 | 4.7 kΩ resistor, 0805 | 2 | 2 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
-| 100 nF ceramic capacitor, X7R, 0805 | 1 | 1 | 1 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | 1 | 1 | 1 | CL21B104KBCNNNC | [C1711](https://www.lcsc.com/product-detail/C1711.html) |
 | stiff bare wire, 0.5 to 0.8 mm thick, 15 mm | 6 | 6 | 6 |  |  |
 
 ## Case
@@ -86,7 +86,7 @@ As above, with these more or fewer:
 | M2 heat-set insert, 3.6 mm wide, 3 mm long | +4 |  |  |
 | 34 mm trackball, its board, 1.6 mm: `trackball-34-gerbers.zip` | +1 |  |  |
 | laser motion sensor, PixArt PMW3610DM-SUDU | +1 | PMW3610DM-SUDU | [C42442560](https://www.lcsc.com/product-detail/C42442560.html) |
-| 100 nF ceramic capacitor, X7R, 0805 | +2 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | +2 | CL21B104KBCNNNC | [C1711](https://www.lcsc.com/product-detail/C1711.html) |
 | 10 nF ceramic capacitor, X7R, 0805 | +2 | CL21B103KBANNNC | [C1710](https://www.lcsc.com/product-detail/C1710.html) |
 | 10 µF ceramic capacitor, X7R, 0805 | +1 | CL21B106KOQNNNE | [C95841](https://www.lcsc.com/product-detail/C95841.html) |
 | 4.7 µF ceramic capacitor, X5R, 0805 | +3 | CL21A475KAQNNNE | [C1779](https://www.lcsc.com/product-detail/C1779.html) |
@@ -126,7 +126,7 @@ What each one needs, instead of the parts of that half's own module. `parts tupl
 | module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 1 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
 | 220 kΩ resistor, 0805 | 2 | 0805W8F2203T5E | [C17556](https://www.lcsc.com/product-detail/C17556.html) |
 | 4.7 kΩ resistor, 0805 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
-| 100 nF ceramic capacitor, X7R, 0805 | 1 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | 1 | CL21B104KBCNNNC | [C1711](https://www.lcsc.com/product-detail/C1711.html) |
 | 1N4148W diode, SOD-123 | 1 | 1N4148W | [C81598](https://www.lcsc.com/product-detail/C81598.html) |
 | flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 1 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
 | thin insulated wire, 30 mm | 4 |  |  |

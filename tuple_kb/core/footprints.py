@@ -12,7 +12,7 @@ from dataclasses import replace
 
 from tuple_kb.core.board import XY, Footprint, Hole, Pad
 
-VIA = ((0.6, 0.6), (0.3, 0.3))                      # copper, drill
+VIA = ((0.66, 0.66), (0.3, 0.3))                    # copper, drill: a ring of 0.18 mm, the least that JLCPCB wants of a part's hole
 
 
 def _mirrored(face_b: tuple[Pad, ...]) -> tuple[Pad, ...]:

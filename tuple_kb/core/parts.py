@@ -18,6 +18,7 @@ class Part:
     maker: str = ""     # the maker's part number, which DigiKey and others go by
     lcsc: str = ""
     bought: bool = True
+    value: float = 0.0  # ohm, farad, or the volts that a regulator gives
 
 
 @dataclass(frozen=True)
@@ -32,13 +33,13 @@ class Item:
 
 def _resistor(ohms: float, maker: str, lcsc: str) -> Part:
     amount = f"{ohms / 1e3:g} kΩ" if ohms >= 1e3 else f"{ohms:.0f} Ω"
-    return Part(f"resistor-{ohms:.0f}", f"{amount} resistor, 0805", "0805-both-faces", 0.7, maker, lcsc)
+    return Part(f"resistor-{ohms:.0f}", f"{amount} resistor, 0805", "0805-both-faces", 0.7, maker, lcsc, value=ohms)
 
 
 def _capacitor(farads: float, kind: str, maker: str, lcsc: str) -> Part:
     amount, unit = next((farads * by, unit) for by, unit in ((1e6, "µ"), (1e9, "n"), (1e12, "p")) if round(farads * by, 6) >= 1)
     return Part(f"capacitor-{amount:.3g}{unit}",
-                f"{amount:.3g} {unit}F ceramic capacitor, {kind}, 0805", "0805-both-faces", 1.4, maker, lcsc)
+                f"{amount:.3g} {unit}F ceramic capacitor, {kind}, 0805", "0805-both-faces", 1.4, maker, lcsc, value=farads)
 
 
 # the Pro Micro's 24 holes, five on the bottom edge, and three in the middle twice: for the nice!nano and its clone
@@ -53,7 +54,7 @@ CHOC_SOCKET = Part("choc-hotswap-socket", "Kailh Choc hotswap socket", "choc-hot
 LED = Part("sk6812-mini-e", "SK6812 MINI-E LED", "sk6812-mini-e-both-faces", 1.9, "SK6812MINI-E", "C5149201")
 LED_BUFFER = Part("sn74lv1t34", "SN74LV1T34 buffer, SOT-23-5", "sot-23-5-both-faces", 1.5, "SN74LV1T34DBVR", "C100024")
 LED_RESISTOR = _resistor(values.LED_DATA_OHMS, "0805W8F3300T5E", "C17630")
-LED_CAPACITOR = _capacitor(values.LED_CAPACITOR, "X7R", "CC0805KRX7R9BB104", "C49678")
+LED_CAPACITOR = _capacitor(values.LED_CAPACITOR, "X7R", "CL21B104KBCNNNC", "C1711")
 USB_C_JACK = Part("usb-c-jack", "USB-C jack, through-hole (GCT USB4085)", "usb-c-gct-usb4085", 3.46, "USB4085-GF-A", "C7095263")
 LINK_RESISTOR = _resistor(values.LINK_OHMS, "0805W8F6800T5E", "C17798")
 LINK_CAPACITOR = _capacitor(values.LINK_CAPACITOR, "C0G", "CC0805JRNPO9BN561", "C107119")
@@ -78,8 +79,9 @@ OLED_091 = Part("oled-0.91", "0.91 inch OLED screen on its small board, 128 x 32
                 "screen-wires", 0.0, "HS91L02W2C01", "C5248081")
 TPS43 = Part("tps43", "trackpad, Azoteq TPS43", "tps43-pads", 2.0, "TPS43-201A-S", "C7073363")
 PMW3610 = Part("pmw3610", "laser motion sensor, PixArt PMW3610DM-SUDU", "pmw3610-below", 1.7, "PMW3610DM-SUDU", "C42442560")
-REGULATOR_1V8 = Part("xc6206-1v8", "1.8 V regulator, SOT-23 (Torex XC6206P182MR)", "sot-23-above", 1.3, "XC6206P182MR", "C21659")
-REGULATOR_3V0 = Part("xc6206-3v0", "3.0 V regulator, SOT-23 (Torex XC6206P302MR)", "sot-23-above", 1.3, "XC6206P302MR-G", "C9972")
+REGULATOR_1V8 = Part("xc6206-1v8", "1.8 V regulator, SOT-23 (Torex XC6206P182MR)", "sot-23-above", 1.3, "XC6206P182MR", "C21659", value=1.8)
+REGULATOR_3V0 = Part("xc6206-3v0", "3.0 V regulator, SOT-23 (Torex XC6206P302MR)", "sot-23-above", 1.3, "XC6206P302MR-G", "C9972",
+                     value=values.SENSOR_IO_VOLTS)
 CAPACITOR_10N = _capacitor(10e-9, "X7R", "CL21B103KBANNNC", "C1710")
 CAPACITOR_4U7 = _capacitor(4.7e-6, "X5R", "CL21A475KAQNNNE", "C1779")
 CAPACITOR_10U = _capacitor(10e-6, "X7R", "CL21B106KOQNNNE", "C95841")

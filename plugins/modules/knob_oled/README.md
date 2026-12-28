@@ -27,7 +27,7 @@ The [knob](../knob_ec11/README.md) and a 128 × 32 screen in one [bay](../../../
 
 ## The screen
 
-Any 0.91 inch SSD1306 board with four holes at one end, up to 39 × 13 mm. **Measure it before you print the lid:** they are sold from 36 to 41 mm long, and LCSC doesn't say how long the one in the parts list is. **Sellers have the holes in different orders,** the supply and ground too, so join them by name and not by place.
+Any 0.91 inch SSD1306 board with four holes at one end, up to 39 × 13 mm. **Measure it before you print the lid:** they are sold from 36 to 41 mm long. The one in the parts list is 38 × 12 mm, by its [data sheet](https://www.lcsc.com/product-detail/C5248081.html). **Sellers have the holes in different orders,** the supply and ground too, so join them by name and not by place.
 
 1. Solder everything underneath, then the encoder from above. Cut its pins short and tape them over: the flat cable lies right under them.
 2. Solder four thin insulated wires, 30 mm long, to the pads `GND`, `VCC`, `SCL` and `SDA`, and to the holes of the same names on the screen's board. Read the names on the screen itself. Cut these wires short under our board too.

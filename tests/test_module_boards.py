@@ -5,6 +5,7 @@ from itertools import combinations
 import pytest
 
 from tuple_kb.build.module_board import lay_out
+from tuple_kb.core import parts
 from tuple_kb.core.board import Placed
 from tuple_kb.core.footprints import FOOTPRINTS, PORT, PORT_MODULE, PORT_MODULE_ABOVE, TPS43_PADS
 from tuple_kb.core.resolver import ResolveError, resolve
@@ -59,6 +60,32 @@ def test_small_parts_that_look_as_if_they_lay_across_are_found():
         return replace(board, parts=tuple(replace(p, footprint=replace(p.footprint, marks=())) for p in board.parts))
     apart = "small parts side by side show which way they lie"
     assert {name for name in MODULES if apart in faults(name, without_lines)} == {"trackball-34", "trackpad-tps43"}
+
+
+def with_parts(name, **others):
+    """The faults of a module whose carrier has other parts at some places. Its copper stays."""
+    module = MODULES[name]
+    places = {ref: replace(place, part=others.get(ref.replace("-", "_"), place.part)) for ref, place in module.carrier.parts.items()}
+    changed = replace(module, carrier=replace(module.carrier, parts=places))
+    return {found.what for found in modules.of(changed, lay_out(module)) if not found.ok}
+
+
+def test_a_wrong_part_is_found():
+    fed, numbers = "each regulator gives what its line is called", "the makers' numbers are those of the values wanted"
+    assert fed in with_parts("trackball-34", regulator=parts.REGULATOR_3V0, regulator_io=parts.REGULATOR_1V8)
+    assert numbers in with_parts("trackball-34", regulator_io=replace(parts.REGULATOR_3V0, maker="XC6206P332MR-G"))
+    assert numbers in with_parts("trackball-34", resistor_mosi=replace(parts.SHARED_LINE, maker=parts.LED_RESISTOR.maker))
+    assert numbers in with_parts("trackpad-tps43", pull_up_scl=replace(parts.PULL_UP, lcsc=parts.PORT_CONNECTOR.lcsc))
+    for wrong in (parts.KNOB_PULL_UP, parts.LED_RESISTOR):
+        assert "I2C's pull-ups are right for its speed" in with_parts("trackpad-tps43", pull_up_sda=wrong)
+
+
+@pytest.mark.parametrize("name", contacts.MODULE_HOLES)
+def test_a_hole_too_narrow_for_its_pin_is_found(name):
+    def narrower(board):
+        return replace(board, parts=tuple(replace(p, footprint=replace(p.footprint, pads=tuple(
+            replace(pad, drill=pad.drill and tuple(0.8 * way for way in pad.drill)) for pad in p.footprint.pads))) for p in board.parts))
+    assert MET in faults(name, narrower)
 
 
 @pytest.mark.parametrize("name", MODULES)

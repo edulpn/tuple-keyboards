@@ -27,6 +27,10 @@ class Pad:
     def shape(self) -> Polygon:
         return _oblong(self.at, self.size) if self.round else _box(self.at, self.size)
 
+    def takes(self, at: Point, hole: float, spare: float = 0.05) -> bool:
+        """Whether a pin that is made for a hole so wide goes in here. Its hole is wider than the pin by more than twice `spare`."""
+        return bool(self.drill) and _oblong(self.at, self.drill).buffer(0.01).contains(at.buffer(hole / 2 - spare))
+
 
 @dataclass(frozen=True)
 class Hole:
@@ -66,6 +70,10 @@ class Placed:
     def move(self, shape):
         """From the footprint's frame to the board's."""
         return affinity.translate(affinity.rotate(shape, self.turn, origin=(0, 0)), *self.at)
+
+    def back(self, at: XY) -> Point:
+        """From the board's frame to the footprint's."""
+        return affinity.rotate(Point(at[0] - self.at[0], at[1] - self.at[1]), -self.turn, origin=(0, 0))
 
     def bodies(self, side: str) -> list[Polygon]:
         """What it covers on this side, "up" or "down"."""

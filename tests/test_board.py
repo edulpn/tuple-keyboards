@@ -1,4 +1,5 @@
 """The half board passes its checks, and each of them fails on a board broken for it."""
+import json
 from dataclasses import replace
 from functools import cache
 from hashlib import sha256
@@ -10,6 +11,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from tuple_kb.backends import kicad
 from tuple_kb.build import order
 from tuple_kb.build.half_board import antenna, lay_out
+from tuple_kb.core import parts
 from tuple_kb.core.board import Area, Track, Via, Wire
 from tuple_kb.core.footprints import PORT
 from tuple_kb.core.keyboard import Place
@@ -17,6 +19,7 @@ from tuple_kb.core.resolver import resolve
 from tuple_kb.core.signals import Jumper
 from tuple_kb.registry import load_keyboards, load_plugins
 from tuple_kb.verify.board import as_built, contacts, copper, fit, prints
+from tuple_kb.verify.board.numbers import part_numbers
 from tuple_kb.verify.board.resistance import SHEET_OHMS, Sheet, ohms
 
 pcbnew = pytest.importorskip("pcbnew")
@@ -169,6 +172,8 @@ def test_the_order_files_repeat(tmp_path):
     names = ZipFile(archives[0]).namelist()
     for wanted in ("F_Cu", "B_Cu", "F_Mask", "B_Mask", "F_Paste", "B_Paste", "F_Silkscreen", "B_Silkscreen", "Edge_Cuts", "-PTH", "-NPTH"):
         assert sum(wanted in name for name in names) == 1, wanted
+    job, = (name for name in names if name.endswith(".gbrjob"))
+    assert "2000-01-01" in json.loads(ZipFile(archives[0]).read(job))["Header"]["CreationDate"]
 
 
 def test_a_link_that_does_not_cross_is_found():
@@ -270,6 +275,31 @@ def test_a_thinner_supply_is_found():
     thin = replace(board(), tracks=tuple(replace(t, width=0.2) if t.net == "5V" else t for t in board().tracks))
     ground = [Area("GND", face, board().outline) for face in "FB"]
     assert copper.to_the_leds(thin, ground, "lhs") > copper.v.BOARD_OHMS[1] > copper.to_the_leds(board(), ground, "lhs")
+
+
+def test_a_battery_track_that_is_too_thin_is_found():
+    whole = board("wireless")
+    thin = replace(whole, tracks=tuple(replace(t, width=0.15) if t.net in ("RAW", "BATTERY") else t for t in whole.tracks))
+    ground = [Area("GND", face, thin.outline) for face in "FB"]
+    assert copper.to_the_battery(thin, ground, "lhs") > copper.v.BATTERY_OHMS > copper.to_the_battery(whole, ground, "lhs")
+
+
+@pytest.mark.parametrize(("ref", "build", "what"), [
+    ("controller", "wireless", "controller"), ("battery-switch", "wireless", "battery switch"),
+    ("battery-socket", "wireless", "battery socket"),
+    ("reset-button", "wired", "reset button"), ("link-jack", "wired", "link jack's supply"),
+])
+def test_a_hole_too_narrow_for_its_pin_is_found(ref, build, what):
+    def narrower(part):
+        pads = tuple(replace(pad, drill=pad.drill and tuple(0.7 * way for way in pad.drill)) for pad in part.footprint.pads)
+        return replace(part, footprint=replace(part.footprint, pads=pads)) if part.ref == ref else part
+    assert {f"lhs: {what}", f"rhs: {what}"} <= failed(build, replace(board(build), parts=tuple(map(narrower, board(build).parts))))
+
+
+def test_a_number_for_another_value_is_found():
+    assert part_numbers({parts.LINK_RESISTOR, parts.LED_RESISTOR}).ok
+    assert not part_numbers({replace(parts.LINK_RESISTOR, maker=parts.LED_RESISTOR.maker, lcsc=parts.LED_RESISTOR.lcsc)}).ok
+    assert not part_numbers({parts.LINK_RESISTOR, replace(parts.LED_RESISTOR, lcsc=parts.LINK_RESISTOR.lcsc)}).ok
 
 
 def test_a_wire_changes_face_through_a_via():

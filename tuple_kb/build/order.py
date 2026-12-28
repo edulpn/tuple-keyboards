@@ -10,7 +10,8 @@ from tuple_kb.build import half_board, module_board
 from tuple_kb.core.board import Board
 from tuple_kb.core.resolver import Design
 
-DATED = re.compile(r"^(%TF\.CreationDate|; #@! TF\.CreationDate|; DRILL file|G04 Created by|\s*\"CreationDate\").*\n", re.MULTILINE)
+DATED = re.compile(r"^(%TF\.CreationDate|; #@! TF\.CreationDate|; DRILL file|G04 Created by).*\n", re.MULTILINE)
+JOB_DATED = re.compile(r'("CreationDate":\s*)"[^"]*"')          # the job file is JSON, and stays so
 LONG_AGO = (2000, 1, 1, 0, 0, 0)
 
 
@@ -22,11 +23,15 @@ def files(designs: Sequence[Design], folder: Path) -> list[Path]:
     return [file for name, laid_out in boards.items() for file in _for_one(name, laid_out, folder)]
 
 
+def _undated(text: str) -> str:
+    return JOB_DATED.sub(r'\1"2000-01-01T00:00:00+00:00"', DATED.sub("", text))
+
+
 def _for_one(name: str, laid_out: Board, folder: Path) -> tuple[Path, Path]:
     board, archive = folder / f"{name}.kicad_pcb", folder / f"{name}-gerbers.zip"
     kicad.write(laid_out, board)
     with TemporaryDirectory() as plots, ZipFile(archive, "w", ZIP_DEFLATED) as out:
         kicad.plot(board, Path(plots))
         for file in sorted(Path(plots).iterdir()):
-            out.writestr(ZipInfo(file.name, LONG_AGO), DATED.sub("", file.read_text()), ZIP_DEFLATED)
+            out.writestr(ZipInfo(file.name, LONG_AGO), _undated(file.read_text()), ZIP_DEFLATED)
     return board, archive
