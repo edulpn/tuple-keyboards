@@ -6,11 +6,21 @@ What to buy and print for a keyboard. Each keyboard has a page with everything i
 
 **Nothing has been built yet.** Until someone has, order one set, and expect to find mistakes.
 
-Once a keyboard has a [release](https://github.com/edulpn/tuple-keyboards/releases), all the files are there: the boards' zips, the case, the tables of parts and the firmware. The commands below write the same ones, in the [container](../CONTRIBUTING.md#before-you-open-a-pull-request).
+Once a keyboard has a [release](https://github.com/edulpn/tuple-keyboards/releases), all the files are there: the boards' zips, the case, the tables of parts and the firmware. Until then write them yourself, in a container that brings KiCad and everything else. In this repository's folder, with [Docker](https://docs.docker.com/get-started/get-docker/) running:
+
+```
+docker build -t tuple .
+docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb order tuple58
+docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb parts tuple58
+docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb print tuple58
+docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58
+```
+
+The boards, the shopping lists and the case are then in `out/tuple58/shared/`, and what differs between the builds in a folder for each.
 
 ## Boards
 
-`python3 -m tuple_kb order tuple58` writes one zip per board, ready to upload to a board maker:
+`order` writes one zip per board, ready to upload to a board maker:
 
 | board | how many |
 |---|---|
@@ -19,7 +29,7 @@ Once a keyboard has a [release](https://github.com/edulpn/tuple-keyboards/releas
 
 Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has it. The case is made for that thickness. Board makers usually sell five at least, enough for two keyboards.
 
-**Check two things on paper first,** as makers change them without telling: print the board's picture at its true size (`tuple58-half-board.kicad_pcb`, in KiCad: File, Print, scale 1:1), then lay on it
+**Check two things on paper first,** as makers change them without telling: print the board's picture at its true size (`tuple58-half-board.kicad_pcb`, in [KiCad](https://www.kicad.org) 10: File, Print, scale 1:1), then lay on it
 
 - **your controllers,** face up on the left half: every pin has to meet its hole, the extra ones at the end and in the middle too;
 - **the trackpad,** on a print of its adapter board: its six pads have to meet the six holes;
@@ -27,13 +37,14 @@ Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has i
 
 ## Electronic parts
 
-- **From one shop:** each part has the maker's number, which DigiKey and Mouser go by, and LCSC's. The step that writes the parts page also writes a table for each build that can be uploaded to a cart.
+- **From one shop:** LCSC has nearly all of it, and each part has its number there. `parts` also writes a table for each build to upload to LCSC's cart. **DigiKey and Mouser** don't carry the makers of some resistors, capacitors and connectors (UNI-ROYAL, XUNPU, JUSHUO): search there by value and size.
 - **Other makes are fine** where the size and the value are the same. The exceptions have to be the part that is named, or one with the same drawing: the USB-C jack, the slide switch, the battery socket and the encoder.
+- **Rare parts first,** before any board: the trackpad, the trackball's sensor, lens and ball, and the knob's encoder. Their stock comes and goes, and without them a board is of no use.
 - **Buy a few more** of the smallest parts. They jump.
 
 ### Controllers
 
-Two of the same kind, from the [list of those that fit](controllers.md). Test each one [as described there](controllers.md) before soldering it in.
+Two of the same kind, from the [list of those that fit](controllers.md). **For a wired keyboard rather take one with a diode before RAW,** such as the Frood, or the Helios as it is delivered: it protects a computer if both halves are ever [on USB at once](power-and-link.md#link-between-the-halves). Test each one [as described there](controllers.md) before soldering it in.
 
 ### Trackball
 
@@ -45,14 +56,16 @@ For wireless builds: two single cells of 500 mAh with a protection circuit, at m
 
 ### Link cable
 
-For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m. Cables sold only for charging often have none.
+For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m, to link the halves. Cables sold only for charging often have none. Every build also needs one with data lines from a half to the computer, to put the firmware on.
 
 ## Printed parts
 
-`python3 -m tuple_kb print tuple58` writes the [case's](case.md) eight parts, lying the way they are printed. There is a lid for each module: take those for your build. A module's own parts have its name.
+`print` writes the [case's](case.md) eight parts, lying the way they are printed. There is a lid for each module: take those for your build. A module's own parts have its name.
 
 - **No supports.** Four walls, or enough that the screw posts are solid.
 - **ASA, ABS or PETG.** PLA softens in a hot car, and heat-set inserts hold less well in it.
+- **Layers of 0.2 mm,** but [the trackball's bearings](../plugins/modules/trackball_34/README.md#printed-parts) in 0.1 mm.
+- **Shrinkage:** ASA and ABS shrink by about 0.5 % as they cool, nearly 1 mm over the length of the tub, and the board inside doesn't. Print a bar of 100 mm first, measure it, and set the slicer's shrinkage compensation by it.
 - **Not tried yet:** no part has been printed. Start with the left half's lid and frame: between them they have every kind of insert and screw, and the one has to lie in the other.
 
 ## Hardware

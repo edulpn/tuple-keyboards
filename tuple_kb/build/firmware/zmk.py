@@ -388,6 +388,16 @@ def _turned(name: str, left: str, right: str, known: list[str], lacks: tuple[str
 '''
 
 
+# One of the computers over Bluetooth, also while there is a cable to another one
+COMPUTERS = "".join(f'''        bt{n}: bt{n} {{
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            display-name = "Bluetooth {n}";
+            bindings = <&out OUT_BLE>, <&bt BT_SEL {n - 1}>;
+        }};
+''' for n in keycodes.COMPUTERS)
+
+
 def _keymap(design: Design) -> str:
     layers, knobs = design.keyboard.layers, common.encoders(design)
     known, lacks = [layer.name for layer in layers], common.lacks(design)
@@ -406,4 +416,5 @@ def _keymap(design: Design) -> str:
     wheel = f"\n&msc {{\n    trigger-period-ms = <{WHEEL_PERIOD}>;\n}};\n" if "&msc MOVE" in own else ""
     return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{wheel}\n/ {{\n"
             + (f"    behaviors {{\n{own}    }};\n\n" if own else "")
+            + f"    macros {{\n{COMPUTERS}    }};\n\n"
             + f'    keymap {{\n        compatible = "zmk,keymap";\n{shown}    }};\n}};\n')

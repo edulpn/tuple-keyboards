@@ -15,6 +15,7 @@ What Tuple has to do, and where each part of the design is described. **Status: 
 | [Firmware](firmware.md) | QMK and ZMK, the keymap, putting it on |
 | [Ordering](ordering.md) | boards, parts, prints and hardware |
 | [Build guide](building.md) | from loose parts to a keyboard |
+| [Daily use](daily-use.md) | pointers, Bluetooth, the battery, changing a module |
 | [Code](code.md) | layers, the design model, plugins, the resolver |
 | [Checks](checks.md) | what has to pass, and how each check is itself checked |
 | [Roadmap](roadmap.md) | the risks to settle first, and the phases |

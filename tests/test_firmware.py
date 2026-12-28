@@ -68,6 +68,8 @@ FAULTS = [                                      # build, file, what is there, wh
     (f"wireless {SCREEN_LEFT}", "_lhs.overlay", r"segment-remap;\s+com-invdir;", "", SETTINGS),
     (f"wireless {SCREEN_RIGHT}", "_rhs.overlay", "com-sequential;", "segment-remap; com-invdir; com-sequential;", SETTINGS),
     (f"wireless {SCREEN_RIGHT}", "_rhs.overlay", "zephyr,display = &screen;", "", SETTINGS),
+    ("wired", "config.h", "PICO_XOSC_STARTUP_DELAY_MULTIPLIER 64\n", "", SETTINGS),
+    ("wireless", ".keymap", "OUT_BLE>, <&bt BT_SEL 3", "OUT_BLE>, <&bt BT_SEL 2", SETTINGS),
     ("wired", "config.h", "TX_PIN GP0", "TX_PIN GP1", LINK),
     ("wired", "config.h", "115200", "230400", LINK),
     ("wired", "config.h", "#define SERIAL_USART_FULL_DUPLEX\n", "", LINK),

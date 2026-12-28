@@ -6,9 +6,9 @@ From loose parts to a keyboard. [Ordering](ordering.md) has what to get first.
 
 **Nobody has built one yet.** The steps follow from the design and its [checks](checks.md), and will change with the first build.
 
-**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw.
+**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw, a magnifier, tips for the iron that fit M2 and M3 inserts, a paper clip for the reset button. For the trackball also a caliper and superglue.
 
-**On this page:** [1 Sort the boards](#1-sort-the-boards) · [2 Small parts](#2-small-parts) · [3 Jumpers](#3-solder-jumpers) · [4 Large parts](#4-large-parts) · [5 Battery](#5-battery-wireless-only) · [6 Measure](#6-measure-before-the-controller) · [7 Controller](#7-controller) · [8 Try it](#8-try-it) · [9 Modules](#9-modules) · [10 Case](#10-case) · [If something doesn't work](#if-something-doesnt-work)
+**On this page:** [1 Sort the boards](#1-sort-the-boards) · [2 Small parts](#2-small-parts) · [3 Jumpers](#3-solder-jumpers) · [4 Large parts](#4-large-parts) · [5 Battery](#5-battery-wireless-only) · [6 Measure](#6-measure-before-the-controller) · [7 Controller](#7-controller) · [8 Try it](#8-try-it) · [9 Modules](#9-modules) · [10 Case](#10-case) · [Taking it apart](#taking-it-apart) · [If something doesn't work](#if-something-doesnt-work)
 
 ## 1. Sort the boards
 
@@ -79,7 +79,7 @@ A capacitor can make the meter beep for a moment.
 1. [Test it](controllers.md), and [put the firmware on it](firmware.md#putting-it-on), while it is still loose. The first time works differently from later ones.
 2. Break the header into two rows of 12, and a short one for the extra pins: five at the end of an RP2040 board, three in the middle of a nice!nano or its clone.
 3. **Left half:** the controller's components face up. **Right half:** they face down. On both, its USB port is at the back.
-4. Put the headers in the board, their plastic on the upper side, and the controller on top. Solder one pin at each end, check that it lies level, then the rest.
+4. Put the headers in the board from above, **their long ends down**, so that the plastic lies on the board, and the controller on top. Solder one pin at each end, check that it lies level, then the rest. Cut off what sticks out by more than 1.5 mm, above and below: there is a lid over it, and the case's floor is under it.
 
 The clone's three middle pins are 2 mm away from the nice!nano's. The board has holes for both; use those that line up.
 
@@ -91,6 +91,8 @@ Before the case, touch the two pads of each hotswap socket with tweezers. Each h
 - **Wireless:** connect the left half by USB. The right one has no power of its own yet, so plug its battery in and slide the switch on. When everything works, switch it off and unplug the battery again.
 
 A key that is dead: look at its diode and its socket. A whole row or column: look at the controller's pin.
+
+**With RGB,** all 29 LEDs of a half have to light as soon as it has power. They pass the data on from one to the next, so look at the first dark one and the one before it. Do this before the case: later they are hard to reach.
 
 ## 9. Modules
 
@@ -104,7 +106,7 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 
 ## 10. Case
 
-**Inserts,** with a soldering iron, straight and flush:
+**Inserts,** with a soldering iron, in line with their hole and flush. Try one in a spare print first: the posts are thin, and a hot or crooked insert splits them.
 
 | where | insert |
 |---|---|
@@ -113,25 +115,36 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 | the frame's five holes round the lid, from above | M2, pushed on down to where the hole narrows, its top 3.6 mm below the frame's |
 | the four posts under the knob's lid, with or without a screen, and under the trackball's | M2 |
 
-**Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, and on the three pillars.
+**Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, and on the three pillars. The ledge is narrower than the tape in a few places: trim it there.
+
+**Quieter and heavier, if you like:** the tub is hollow. A sheet of soft open-cell foam on its floor, thin enough not to press on the sockets (10 mm at the high side, 3 mm at the low one), takes the echo out. Flat steel weights under it, stuck down and covered with tape, keep the half from sliding. Leave the battery's place, the screw posts and the reset tube free.
 
 **Together,** each half:
 
 1. Screw the board under the plate with the four M2 × 5 screws.
 2. Push the switches in from above, straight. Each one clicks into the plate and into its socket. Support the socket with a finger from below.
-3. **Wireless:** lay the battery into its place on the tub's floor, lead its wires to the socket and plug it in, with the switch off.
+3. **Wireless:** stick the battery into its place on the tub's floor with two strips of double-sided foam tape. It must not rattle, and nothing sharp may touch it. With the switch off, lead its wires to the socket and plug it in; they have to reach while you hold the plate over the tub.
 4. Lower the plate with the board into the tub.
 5. Put the frame on, hold both together and turn them over. Put in the seven M3 screws, first loosely, then crosswise until they are snug.
 6. Screw the knob's or the trackball's board to its lid, or stick the trackpad into its pocket. The four keys' switches click into the lid and hold their board. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
 7. Plug the flat cable in (the trackball's goes down through the board's opening), lay the lid in place without pinching it, and put in the five M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
-8. Stick the five feet into the rings under the tub, and put the keycaps and the knob on.
+8. Stick the five feet into the rings under the tub, and put the keycaps and the knob on. [Daily use](daily-use.md) says how it is used.
 
 Press the plate hard at each corner: it gives about 0.2 mm, which is easier to feel than to see, and has to come back. If a corner doesn't move at all, something touches there.
+
+## Taking it apart
+
+1. USB, the link cable and the battery's switch off. Take the lid off and unplug the module's flat cable.
+2. Turn the half over, take the seven M3 screws out, turn it back with both hands round it, and take the frame off.
+3. **Wireless:** lift the plate by a few centimetres only and unplug the battery. Then take it away.
 
 ## If something doesn't work
 
 | what | look at |
 |---|---|
+| the LEDs are dark from one on | its joints and those of the one before it: ground at the printed corner, and no bridge |
+| the pointer moves in jumps, or hardly | [the ball's height](../plugins/modules/trackball_34/README.md#putting-it-together), and whether both tapes are off the sensor |
+| a module does nothing | its flat cable: contacts to the board at both ends, straight, the bars closed. Then the fuse beside the battery switch |
 | no drive after pressing reset twice | the cable, the reset button's joints, and whether the controller [has its firmware yet](firmware.md#putting-it-on) |
 | the right half types the left half's keys | the RHS jumper is open |
 | the other half is dead, wired | the 5 V jumpers, the fuse, and whether the link cable has data lines |

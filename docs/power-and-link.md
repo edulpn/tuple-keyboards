@@ -35,10 +35,12 @@ For wireless builds only.
 - The switch disconnects the battery from the controller, charger included: the battery charges only with the switch on.
 - **Expected runtime**, from [ZMK's published power figures](https://zmk.dev/power-profiler), never asleep, 2 % of the time typing:
 
-| battery | main half | half with a trackpad, used 2 h a day |
-|---|---|---|
-| 110 mAh | 7 days | 15 days |
-| 500 mAh | 31 days | 62 days |
-| 1000 mAh | 58 days | 110 days |
+| battery | main half, no pointer | main half with a trackpad, used 2 h a day | other half |
+|---|---|---|---|
+| 110 mAh | 7 days | 5 days | 6 weeks |
+| 500 mAh | 31 days | 24 days | 5 months |
+| 1000 mAh | 58 days | 45 days | 8 months |
 
-The trackpad column takes 2.23 mA while tracking and 23 µA in low power, from [Azoteq's datasheet](https://www.azoteq.com/images/stories/pdf/proxsense_i2c_trackpad_datasheet.pdf), which measured them on the larger TPS65. If the trackpad never entered low power, 500 mAh would last about 8 days, so that is measured on a real one ([risk 3](roadmap.md#risks-to-settle-first)). The [trackball's](../plugins/modules/trackball_34/README.md) sensor draws 0.6 mA while the ball moves, about a quarter as much. A [screen](../plugins/modules/knob_oled/README.md) draws far more than either: at 10 mA for four hours a day, 500 mAh last about 9 days.
+The half with the pointer [is the main one](pointing.md#which-half-talks-to-the-computer).
+
+The trackpad column takes 2.23 mA while tracking and 23 µA in low power, from [Azoteq's datasheet](https://www.azoteq.com/images/stories/pdf/proxsense_i2c_trackpad_datasheet.pdf), which measured them on the larger TPS65. If the trackpad never entered low power, 500 mAh would last about 8 days, so that is measured on a real one ([risk 3](roadmap.md#risks-to-settle-first)). A knob that rests with both contacts closed takes 30 µA: the other half then lasts 4 months. The [trackball's](../plugins/modules/trackball_34/README.md) sensor draws 0.6 mA while the ball moves, about a quarter as much. A [screen](../plugins/modules/knob_oled/README.md) draws far more than either: at 10 mA for four hours a day, 500 mAh last about 9 days.

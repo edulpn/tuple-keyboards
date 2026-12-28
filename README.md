@@ -22,6 +22,7 @@ Split keyboards generated entirely from Python, wired or wireless from the same 
   - **[Case](docs/case.md):** the four printed parts, the tent, the openings, printing, screws.
   - **[Firmware](docs/firmware.md):** QMK and ZMK, the keymap, putting it on.
   - **[Ordering](docs/ordering.md)** and the **[build guide](docs/building.md):** from an empty desk to a keyboard.
+  - **[Daily use](docs/daily-use.md):** pointers, Bluetooth, the battery, changing a module.
   - **[Code](docs/code.md):** layers, the design model, plugins, the resolver.
   - **[Checks](docs/checks.md):** what has to pass.
 - **[Plugins](docs/plugins.md):** the ones there are, and how to write one.

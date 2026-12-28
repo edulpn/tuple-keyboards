@@ -27,6 +27,7 @@ PLUGIN = Plugin(
     title="RP2040 Community Edition board with the bottom row",
     firmware={"qmk": Qmk(
         {"development_board": "promicro_rp2040"},       # I2C, and two presses of the reset button start the bootloader
+        defines={"PICO_XOSC_STARTUP_DELAY_MULTIPLIER": "64"},       # the crystals of some cheap boards start slowly when cold
         rules={"SERIAL_DRIVER": "vendor"},
     )},
     needs=Needs(current_ma={"3V3": 30.0}),          # an allowance, both cores busy
