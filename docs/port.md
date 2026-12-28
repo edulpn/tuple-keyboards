@@ -51,7 +51,7 @@ The [resolver](code.md#the-resolver) refuses a module that asks for something th
 ## If the cable is wrong
 
 - **The wrong way round,** it joins contact 1 to 22, 2 to 21 and so on. The supplies are in the middle and mirror each other: RAW meets RAW, 3V3 meets 3V3 and ground meets ground. Every other contact meets a signal. So the module doesn't work, and nothing gets a supply that it isn't made for. A [check](checks.md#the-board) compares all 22.
-- **One contact off,** RAW meets ground and never a signal. That is a short, so look at the cable before switching on: it has to sit straight, and as deep on both sides.
+- **One contact off,** RAW and 3V3 both meet ground. That is a short, and only RAW has a fuse. So before any power, look whether the cable sits straight and as deep on both sides, and [measure](building.md#9-modules) that VCC and GND aren't connected.
 - **The other kind of cable,** with its contacts on opposite sides (type B), touches nothing at one end.
 
 ## Keys on a module

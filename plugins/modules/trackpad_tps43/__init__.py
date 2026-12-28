@@ -10,11 +10,12 @@ TRACK = 0.25                        # mm
 W, H = 43.5, 40.5                   # mm, Azoteq's TPS43 at its largest: 43.30 x 40.30, +/- 0.2
 
 # An adapter under the trackpad, which is stuck to the lid. The notch is at the back, before the module is turned for the rhs. Six
-# bent wires join it to the trackpad's labelled pads, so its small cable connector stays unused. RDY is GPIO 1 and NRST is GPIO 2
+# bent wires join it to the trackpad's labelled pads, so its small cable connector stays unused. RDY is GPIO 1 and RST is GPIO 2. On
+# older trackpads SDA and RST have each other's place, so every hole has its name
 CARRIER = Carrier(
-    outline=(2.0, -16.6, 21.2, 9.0),
+    outline=(2.0, -17.2, 21.2, 9.0),
     parts={
-        "trackpad": OnBoard("tps43-pads", 11.7, -14.4, {"RDY": S.GPIO1, "NRST": S.GPIO2, "GND": "GND", "VDDHI": "3V3",
+        "trackpad": OnBoard("tps43-pads", 11.7, -14.4, {"RDY": S.GPIO1, "RST": S.GPIO2, "GND": "GND", "3V3": "3V3",
                                                          "SCL": S.SCL, "SDA": S.SDA}, parts.TPS43),
         "connector": OnBoard("port-module-below", 8.7, 0.0, {"GND": "GND", "3V3": "3V3", "SDA": S.SDA, "SCL": S.SCL,
                                                               "GPIO1": S.GPIO1, "GPIO2": S.GPIO2}, parts.PORT_CONNECTOR, turn=90),
@@ -33,10 +34,11 @@ CARRIER = Carrier(
         Wire("3V3", TRACK, ("B", (6.66, -1.25), (7.9, -1.25))),
         Wire("3V3", TRACK, ("B", (7.9, -9.1), (16.7, -9.1))),
         *(Wire("GND", TRACK, ("B", (6.66, y), (5.55, y), "F")) for y in (-0.75, 0.75)),
-        Wire("GND", TRACK, ("B", (12.5, -11.1), (11.3, -11.1), "F")),
+        Wire("GND", TRACK, ("B", (12.5, -11.1), (10.9, -11.1), "F")),
     ),
-    texts=(*(Text(name, at, face) for name, at in (("RDY", (6.9, -12.4)), ("SDA", (19.3, -14.4))) for face in "FB"),
-           Text("4k7", (16.0, -12.7), "B"), Text("100n", (12.05, -12.7), "B")),
+    texts=(*(Text(name, (6.7 + 2 * i, -16.0 if i % 2 else -12.9), face)
+             for i, name in enumerate(("RDY", "RST", "GND", "3V3", "SCL", "SDA")) for face in "FB"),
+           Text("4k7", (16.7, -7.7), "B"), Text("100n", (13.0, -7.7), "B")),
 )
 
 # The trackpad is stuck into a pocket that leaves 1 mm of lid over it, and the adapter hangs 1 mm under its highest part

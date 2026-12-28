@@ -93,7 +93,11 @@ def cart(design: Design) -> str:
     text = io.StringIO()
     table = csv.writer(text, lineterminator="\n")
     table.writerow(("Quantity", "LCSC Part Number", "Manufacturer Part Number", "Description"))
-    table.writerows((n, lcsc, maker, what) for (_, what, maker, lcsc), n in count(design).items() if maker or lcsc)
+    bought: dict[tuple[str, str], list] = {}        # one line for each part, also if it is in more than one section
+    for (_, what, maker, lcsc), n in count(design).items():
+        if maker or lcsc:
+            bought.setdefault((lcsc, maker), [0, lcsc, maker, what])[0] += n
+    table.writerows(bought.values())
     return text.getvalue()
 
 

@@ -73,6 +73,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | 1u keycap for MX | 56 | 56 | 56 |  |  |
 | 1.5u keycap for MX | 2 | 2 | 2 |  |  |
 | lithium cell, 3.7 V, 500 mAh, with protection and a JST PH plug, 5.5 × 30 × 35 mm at most (503035) |  |  | 2 |  |  |
+| double-sided foam tape, 1 mm thick, 10 × 30 mm |  |  | 4 |  |  |
 
 ## `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball`
 

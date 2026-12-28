@@ -26,6 +26,7 @@ LID, LID_SLOPE, RIB = 2.0, 1.0, 1.9     # its thickness, how much narrower it is
 LID_FRONT = 0.3                         # how much further than the bay it goes to the front, for a rim round a module's pocket
 LID_TAB, LID_HEAD, LID_SCREW = 3.2, 2.0, 1.15       # radii: the lid round a screw, the head, the hole
 LID_NOTCH, LID_NECK = 5.0, 7.0          # the frame round a tab, up to where the lid itself begins, and the tab's length
+SMALL_HEAD = 1.9, 1.6                   # an M2 pan head: its radius and height
 SMALL_INSERT, SMALL_INSERT_DEEP, SMALL_BOSS = 1.6, 4.2, 2.75          # deep enough for an M2 x 5 through a thin board
 EDGE = 0.4                              # the first layers on the printer's bed come out wider: holes open up that far from it
 LID_INSERT_TOP, LID_INSERT_WAY = 7.4, 1.95           # its insert is set below where the tab's groove ends, down a wider hole

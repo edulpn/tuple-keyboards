@@ -28,9 +28,9 @@ The [knob](../knob_ec11/README.md) and a 128 × 32 screen in one [bay](../../../
 
 Any 0.91 inch SSD1306 board with four holes at one end, up to 39 × 13 mm. **Sellers have the holes in different orders,** the supply and ground too, so join them by name and not by place.
 
-1. Solder everything underneath, then the encoder from above.
-2. Solder four thin insulated wires, 30 mm long, to the pads `GND`, `VCC`, `SCL` and `SDA`, and to the holes of the same names on the screen's board. Read the names on the screen itself.
-3. Stick the foam tape on our board behind the pads. It presses the screen up into its pocket in the lid.
+1. Solder everything underneath, then the encoder from above. Cut its pins short and tape them over: the flat cable lies right under them.
+2. Solder four thin insulated wires, 30 mm long, to the pads `GND`, `VCC`, `SCL` and `SDA`, and to the holes of the same names on the screen's board. Read the names on the screen itself. Cut these wires short under our board too.
+3. Stick foam tape on our board behind the pads, as thick as it takes to press the screen up into its pocket in the lid: there are 4.3 mm from our board to the lid, so 4.3 mm less the screen's thickness and a little more. With most screens that is one or two layers of the 1 mm tape.
 4. Plug it in and try it before you close the lid.
 5. Lay the screen into the pocket with its holes to the left, the board over it, and put in the four M2 × 5 screws.
 

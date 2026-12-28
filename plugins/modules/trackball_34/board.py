@@ -16,8 +16,9 @@ def _on_board(footprint: str, x: float, y: float, nets: dict[str, str], part: pa
     return OnBoard(footprint, BALL_X + x, y, nets, part, turn)
 
 
-def _chip(x: float, y: float, one: str, two: str, part: parts.Part, turn: float = 0.0) -> OnBoard:
-    return _on_board("0805-above", x, y, {"1": one, "2": two}, part, turn)
+def _chip(x: float, y: float, one: str, two: str, part: parts.Part, turn: float = 0.0, lined: bool = False) -> OnBoard:
+    """`lined`: with a line towards the next one, which is so near that their pads look as if the parts lay across."""
+    return _on_board("0805-above-lined" if lined else "0805-above", x, y, {"1": one, "2": two}, part, turn)
 
 
 def _wire(net: str, width: float, *path: str | XY) -> Wire:
@@ -40,9 +41,9 @@ CARRIER = Carrier(
         "capacitor-io": _chip(-2.6, 12.3, "3V0", "GND", parts.LED_CAPACITOR),
         "capacitor-laser": _chip(-3.6, -7.0, "+VCSEL", "GND", parts.CAPACITOR_10N),
         "capacitor-pump": _chip(6.8, 4.17, "CN", "CP", parts.LED_CAPACITOR, turn=90),
-        "capacitor-pumped-small": _chip(7.0, 9.2, "GND", "VCP", parts.CAPACITOR_10N, turn=90),
+        "capacitor-pumped-small": _chip(7.0, 9.2, "GND", "VCP", parts.CAPACITOR_10N, turn=90, lined=True),
         "capacitor-pumped": _chip(8.9, 9.2, "GND", "VCP", parts.CAPACITOR_10U, turn=90),
-        "capacitor-1v8-small": _chip(8.0, 1.0, "1V8", "GND", parts.LED_CAPACITOR),
+        "capacitor-1v8-small": _chip(8.0, 1.0, "1V8", "GND", parts.LED_CAPACITOR, lined=True),
         "capacitor-1v8": _chip(8.0, -0.9, "1V8", "GND", parts.CAPACITOR_4U7),
         "regulator": _on_board("sot-23-above", 7.95, -4.2, {"1": "GND", "2": "1V8", "3": "3V3"}, parts.REGULATOR_1V8, turn=-90),
         "capacitor-3v3": _chip(3.6, -7.6, "GND", "3V3", parts.CAPACITOR_4U7),

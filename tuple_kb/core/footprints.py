@@ -107,12 +107,16 @@ USB4085 = Footprint(                                # USB_C_Receptacle_GCT_USB40
     bodies=(((-4.475, -8.61, 4.475, 0.56), "up"),),
     clearance=0.15,
 )
+ALONG = tuple(((-1.3, y), (1.3, y)) for y in (-0.95, 0.95))       # along both sides of an 0805, which shows which way it lies
 CHIP_0805_BELOW = Footprint(                        # for boards that aren't turned over
     "0805-below", tuple(Pad(end, (x, 0), (1.2, 1.4), "B") for end, x in (("1", -1.0), ("2", 1.0))),
     bodies=(((-1.7, -0.8, 1.7, 0.8), "down"),),
+    marks=tuple(("B", line) for line in ALONG),
 )
 CHIP_0805_ABOVE = replace(CHIP_0805_BELOW, id="0805-above", bodies=((CHIP_0805_BELOW.bodies[0][0], "up"),),
+                          marks=(),
                           pads=tuple(replace(pad, faces="F") for pad in CHIP_0805_BELOW.pads))
+CHIP_0805_ABOVE_LINED = replace(CHIP_0805_ABOVE, id="0805-above-lined", marks=(("F", ALONG[0]),))        # one side, where it is tight
 CHIP_0805 = _two_ends("0805-both-faces", (2.0, 0.15), (1.2, 1.4), (3.4, 1.6))        # R_0805_2012Metric_HandSolder
 CHIP_1206 = _two_ends("1206-both-faces", (3.12, 0.15), (1.33, 1.8), (4.6, 2.0))      # C_1206_3216Metric_Pad1.33x1.80mm_HandSolder
 SURGE = _two_ends("sod-323-both-faces", (2.5, 0.15), (1.0, 1.0), (3.1, 1.6))         # D_SOD-323_HandSoldering
@@ -171,10 +175,10 @@ PMW3610 = Footprint(                                # PMW3610DM-SUDU with its le
     holes=(Hole((0.0, 2.52), (8.6, 16.96), corner=0.5),),
     bodies=(((-5.45, -5.96, 5.45, 11.0), "down"), ((-4.3, -5.65, 4.3, 8.0), "up")),                 # the sensor, the lens
 )
-TPS43_PADS = Footprint(                             # under the six pads on the trackpad's underside, seen from above
+TPS43_PADS = Footprint(                             # under the six pads on the trackpad's underside, by their printed names
     "tps43-pads",
     tuple(Pad(name, (x, 0), (1.5, 1.5), drill=(0.9, 0.9), round=True)
-          for name, x in zip(("RDY", "NRST", "GND", "VDDHI", "SCL", "SDA"), (-5.0, -3.0, -1.0, 1.0, 3.0, 5.0), strict=True)),
+          for name, x in zip(("RDY", "RST", "GND", "3V3", "SCL", "SDA"), (-5.0, -3.0, -1.0, 1.0, 3.0, 5.0), strict=True)),
 )
 EC11 = Footprint(                                   # RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm, about its shaft
     "ec11-switch",
@@ -208,5 +212,5 @@ JUMPER = Footprint(                                 # two pads a blob of solder 
 FOOTPRINTS: Mapping[str, Footprint] = {f.id: f for f in (
     MX_HOTSWAP, SK6812_MINI_E, DIODE, DIODE_BELOW, PRO_MICRO, USB4085, CHIP_0805, CHIP_1206, SURGE, FUSE_1812, JST_PH, SLIDE_SWITCH,
     BUTTON_6MM,
-    PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, CHOC_HOTSWAP_BELOW,
+    PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, CHIP_0805_ABOVE_LINED, CHOC_HOTSWAP_BELOW,
     SCREEN_WIRES, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}

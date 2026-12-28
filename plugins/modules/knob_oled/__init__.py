@@ -39,7 +39,8 @@ CARRIER = Carrier(
         Wire(S.SDA, TRACK, ("B", (9.56, -2.75), (8.5, -2.75), (7.05, -1.3), (-3.73, -1.3), (-4.38, -1.95), (-4.38, -9.0))),
         Wire("3V3", TRACK, ("B", (9.56, 1.25), (8.45, 1.25), (8.45, -1.25), (9.56, -1.25))),
         Wire("3V3", TRACK, ("B", (8.45, 0.0), (-12.0, 0.0), (-12.0, 10.0))),
-        Wire("3V3", TRACK, ("B", (-9.46, 0.0), (-9.46, -11.0), (-4.38, -11.0))),
+        Wire("3V3", TRACK, ("B", (-12.0, 0.0), (-12.4, -0.4), (-12.4, -4.2), (-11.6, -5.0), (-10.0, -5.0), (-9.46, -5.54), (-9.46, -11.0),
+                            (-4.38, -11.0))),                                                   # round the screw
         Wire(S.COL1, TRACK, ("B", (9.56, -4.75), (11.0, -4.75), "F", (12.0, -3.75), (12.0, 3.0), (10.0, 5.0), (7.0, 5.0))),
         Wire(S.ROW4, TRACK, ("B", (9.56, -3.25), (14.2, -3.25), (14.2, 8.0), (12.35, 9.85), (11.5, 9.85))),
         Wire("BUTTON", TRACK, ("F", (7.0, 10.0), (10.1, 13.1), "B", (11.5, 13.15))),
@@ -48,7 +49,8 @@ CARRIER = Carrier(
     ),
     texts=(*(Text("220k", (-11.0, y), "B") for y in (11.9, 6.9)), Text("4k7", (-5.65, -12.9), "B"), Text("100n", (-11.6, -11.5), "B"),
            *(Text(name, (-8.19 + (i - 1.5) * 2.54, -4.9 - 3.4 * (i % 2)), "F") for i, name in enumerate(("GND", "VCC", "SCL", "SDA")))),
-    screws=((-15.0, 13.5), (15.0, 13.5), (-16.0, -4.3), (2.0, -4.3)),
+    # none may be over the half board's own connector, which is 7 mm under this board's left end
+    screws=((-15.0, 13.5), (15.0, 13.5), (-9.5, -2.6), (2.0, -4.3)),
 )
 
 # The screen's board lies in a pocket that leaves 1.2 mm of lid, open over its glass
@@ -79,7 +81,7 @@ PLUGIN = Plugin(
     carrier=CARRIER,
     body=BODY,
     outline=((-19.5, -20.5), (18.5, -20.5), (18.5, 16.5), (-19.5, 16.5)),
-    items=(parts.MODULE_CABLE, parts.Item("thin insulated wire, 30 mm", 4), parts.Item("foam tape, 1 mm thick, 10 × 30 mm"),
+    items=(parts.MODULE_CABLE, parts.Item("thin insulated wire, 30 mm", 4), parts.Item("double-sided foam tape, 1 mm thick, 10 × 30 mm", 2),
            parts.Item("M2 × 5 pan head screw", len(CARRIER.screws)),
            replace(parts.M2_INSERT, count=len(CARRIER.screws))),
 )

@@ -18,6 +18,13 @@ docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58
 
 The boards, the shopping lists and the case are then in `out/tuple58/shared/`, and what differs between the builds in a folder for each.
 
+**For other modules than a ready-made build has,** such as a knob with a screen on the left, add them to the last two. The parts list and the firmware are then in `out/tuple58/wired-lhs-knob-oled-rhs-trackball-34/`; the boards and lids of all modules are in `shared` already:
+
+```
+docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb parts tuple58 --build wired --lhs knob-oled --rhs trackball-34
+docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --build wired --lhs knob-oled --rhs trackball-34
+```
+
 ## Boards
 
 `order` writes one zip per board, ready to upload to a board maker:
@@ -27,7 +34,7 @@ The boards, the shopping lists and the case are then in `out/tuple58/shared/`, a
 | half board | 2: it is the same for both halves and all builds |
 | one for each module | 1 per module |
 
-Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has it. The case is made for that thickness. Board makers usually sell five at least, enough for two keyboards.
+Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has it. The case is made for that thickness. Board makers usually sell five at least, enough for two keyboards. If one asks about the thin copper rings at the USB-C jack, 0.15 mm wide: they are meant to be so, as the jack's pins are only 0.85 mm apart.
 
 **Check two things on paper first,** as makers change them without telling: print the board's picture at its true size (`tuple58-half-board.kicad_pcb`, in [KiCad](https://www.kicad.org) 10: File, Print, scale 1:1), then lay on it
 
@@ -38,7 +45,7 @@ Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has i
 ## Electronic parts
 
 - **From one shop:** LCSC has nearly all of it, and each part has its number there. `parts` also writes a table for each build to upload to LCSC's cart. **DigiKey and Mouser** don't carry the makers of some resistors, capacitors and connectors (UNI-ROYAL, XUNPU, JUSHUO): search there by value and size.
-- **Other makes are fine** where the size and the value are the same. The exceptions have to be the part that is named, or one with the same drawing: the USB-C jack, the slide switch, the battery socket and the encoder.
+- **Other makes are fine** where the size and the value are the same, and shops do run out: any 100 nF capacitor in 0805, X7R, for 16 V or more will do, and any resistor in 0805 with 1 or 5 %. The exceptions have to be the part that is named, or one with the same drawing: the USB-C jack, the slide switch, the battery socket and the encoder.
 - **Rare parts first,** before any board: the trackpad, the trackball's sensor, lens and ball, and the knob's encoder. Their stock comes and goes, and without them a board is of no use.
 - **Buy a few more** of the smallest parts. They jump.
 
@@ -56,7 +63,7 @@ For wireless builds: two single cells of 500 mAh with a protection circuit, at m
 
 ### Link cable
 
-For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m, to link the halves. Cables sold only for charging often have none. Every build also needs one with data lines from a half to the computer, to put the firmware on.
+For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m, to link the halves. Cables sold only for charging often have none. Every build also needs one with data lines from a half to the computer, wireless ones to put the firmware on and to charge.
 
 ## Printed parts
 
@@ -70,4 +77,4 @@ For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m, to li
 
 ## Hardware
 
-Metric screws and heat-set inserts, foam tape and rubber feet. The parts page has the sizes. For the inserts, the holes are 4.6 mm wide for M3 and 3.2 mm for M2, and the insert has to be about 0.4 mm wider than its hole to grip.
+Metric screws and heat-set inserts, foam tape and rubber feet. The parts page has the sizes, and the [build guide](building.md) the tools. For the inserts, the holes are 4.6 mm wide for M3 and 3.2 mm for M2, and the insert has to be about 0.4 mm wider than its hole to grip.

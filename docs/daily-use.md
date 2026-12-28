@@ -9,7 +9,11 @@ What to know once the keyboard is built. Which key does what is on the keyboard'
 ## Pointers
 
 - **Speed, direction and scrolling** are set [with keys](pointing.md#making-it-yours), and the keyboard keeps them.
-- **The trackball's ball** comes out by hand. Wipe it and its three bearings when it starts to stick. Put the carrying ring on before you carry the half.
+- **The trackball's ball** comes out by hand. Wipe it and its three bearings when it starts to stick. When the pointer jumps, clean the lens at the bottom of the cup with a dry cotton bud. Put the carrying ring on before you carry the half or turn it over.
+
+## Your hands
+
+The keys are 27 mm above the desk at the little finger and 35 mm at the index finger, and the ball's top is 54 mm up. **A palm rest helps,** about 20 mm high, and so does a chair that is a little higher than usual.
 
 ## Wired
 

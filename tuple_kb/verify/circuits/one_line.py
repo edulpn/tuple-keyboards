@@ -29,6 +29,7 @@ def line() -> Iterator[Check]:
     half_clock = 0.5 / v.ONE_LINE_HZ
     yield at_least("the sensor's lowest supply for its pins", v.SENSOR_SUPPLY[0], v.SENSOR_VOLTS[0], "V")
     yield at_most("the sensor's highest supply for its pins", v.SENSOR_SUPPLY[1], v.SENSOR_VOLTS[1], "V")
+    yield at_most("the controller's signals over the sensor's supply", v.LOGIC_VOLTS[1] - v.SENSOR_SUPPLY[0], v.SENSOR_INPUT_ABOVE, "V")
     corners = [(volts, supply) for volts in v.LOGIC_VOLTS for supply in v.SENSOR_SUPPLY]
     jobs = {(*at, one): (_line(*at, one, answers=False), ("v(line)",), 4 * half_clock, 2e-9) for at in corners for one in (0, 1)}
     late = []

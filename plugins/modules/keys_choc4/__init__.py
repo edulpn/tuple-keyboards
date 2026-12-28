@@ -44,13 +44,17 @@ CARRIER = Carrier(
     ),
 )
 
-# Choc switches click into 1.2 to 1.3 mm of lid, with room below it for their clips, and stand 2.2 mm deep on the board
+# Choc switches click into 1.3 mm of lid at most (Kailh's drawing CPG135001D01), with room below it for their clips.
+# From there to the board they are 2.2 mm deep
 PLACES = tuple((x, y) for y in (BACK, FRONT) for x in (LEFT, RIGHT))
-HOLE, CLIPS, THIN = 13.9, 15.4, 1.3
+HOLE, CLIPS, THIN = 13.9, 15.4, 1.2
+EDGE, WIDER = 0.4, HOLE + 0.8
 BOARD = -2.2
 BODY = Body(
     lid_cut=(*(Prism(rectangle((HOLE, HOLE), at=at), -3.0, 1.0) for at in PLACES),
-             *(Prism(rectangle((CLIPS, CLIPS), at=at), -3.0, -THIN) for at in PLACES)),
+             *(Prism(rectangle((CLIPS, CLIPS), at=at), -3.0, -THIN) for at in PLACES),
+             # the lid is printed on its top, whose first layers come out a little wider than the rest
+             *(Prism(rectangle((HOLE, HOLE), at=at), -EDGE, 0.0, top=rectangle((WIDER, WIDER), at=at)) for at in PLACES)),
     board=BOARD,
     fills=tuple(Prism(rectangle((13.6, 13.6), at=at), BOARD, 0.0) for at in PLACES),
     seen=tuple(shape for at in PLACES for shape in (

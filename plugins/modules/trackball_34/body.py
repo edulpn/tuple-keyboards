@@ -133,8 +133,7 @@ BODY = Body(
     inserts=tuple(Cylinder(at, _INSERT, _POST_END, _POST_END + 3.0) for at in CARRIER.screws),
     board=_BOARD,
     fills=(Turned(_SPHERE, AT), *(_bar(BEARING, BALL, FOOT, turn) for turn in THIRDS),
-           Prism(rectangle((8.6, 13.65), at=(BALL_X, 1.175)), _BOARD, MIDDLE + SEAT),                  # the lens
-           *(Cylinder(at, 1.9, _BOARD - 3.2, _BOARD - 1.6) for at in CARRIER.screws)),                  # the screws' heads
+           Prism(rectangle((8.6, 13.65), at=(BALL_X, 1.175)), _BOARD, MIDDLE + SEAT)),                 # the lens
     # out of the half board's connector to the right, down through the opening, and under the board to the left and back again
     cable=(Prism(box(-12.9, -5.75, -10.8, 5.75), -11.0, -10.0), Prism(box(-11.2, -5.75, -10.0, 5.75), -15.2, -11.0),
            Prism(box(-31.0, -5.75, -10.3, 5.75), -19.0, -15.2)),

@@ -41,12 +41,12 @@ Also part of `check`, for each module the keyboard uses:
 - **The connector** is on the middle line with its mouth to the right, and carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
 - **Contacts:** every contact of the encoder, of the trackpad and of the trackball's sensor has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
 - **The port's rules:** the contacts are in [its order](port.md#the-contacts) for a module, and I2C has its pull-ups.
-- **Prints:** a pad's name is beside that pad, and each resistor's, capacitor's and regulator's value beside that part, and clearly nearer to it than to one with another value.
+- **Prints:** a pad's name is beside that pad, and each resistor's, capacitor's and regulator's value beside that part, and clearly nearer to it than to one with another value. Where two small parts stand so close that their pads look as if the parts lay the other way, a line runs between them.
 - **The cable** is long enough to turn back after its stiff ends, with 1 mm to spare. The trackball's goes the other way round, and a [test](../tests/test_trackball.py) shows that it reaches and folds away in the room it has. Another test follows all 22 lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
 
 ## The case
 
-Also part of `check`. The CAD model of the [case](case.md) is compared with everything that goes in it: the half board with every part at its full height, the module, the battery, the keycaps up and pressed, and the largest USB-C plugs in both ports.
+Also part of `check`. The CAD model of the [case](case.md) is compared with everything that goes in it: the half board with every part at its full height, the module with its screws, the battery, the keycaps up and pressed, and the largest USB-C plugs in both ports.
 
 - **Nothing overlaps**, on either half.
 - **The plate moves:** pushed up, down and to all four sides as far as it can go, with the board, the keycaps, the module's cable and both plugs, it touches nothing.

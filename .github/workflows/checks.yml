@@ -53,7 +53,7 @@ jobs:
       matrix:
         build: [wired, wired-rgb, wireless, wired-trackball, wired-rgb-trackball, wireless-trackball,
                 wired --lhs keys-choc4 --rhs trackball-34, wireless --lhs trackball-34 --rhs keys-choc4,
-                wired --lhs knob-oled --rhs trackpad-tps43, wireless --lhs knob-oled --rhs keys-choc4]
+                wired --lhs knob-oled --rhs trackpad-tps43, wireless --lhs knob-oled --rhs trackball-34]
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -88,7 +88,8 @@ jobs:
           done
           # and the firmware of some builds with other modules
           for build in "wired --lhs keys-choc4 --rhs trackball-34" "wireless --lhs trackball-34 --rhs keys-choc4" \
-                       "wired --lhs knob-oled --rhs trackpad-tps43" "wireless --lhs knob-oled --rhs keys-choc4"; do
+                       "wired --lhs knob-oled --rhs trackpad-tps43" "wired --lhs knob-oled --rhs trackball-34" \
+                       "wireless --lhs knob-oled --rhs trackball-34" "wireless --lhs knob-oled --rhs keys-choc4"; do
             # shellcheck disable=SC2086
             docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --build $build
           done
@@ -141,13 +142,17 @@ jobs:
           path: sources/
       - run: |
           mkdir -p files
-          for module in "$PWD"/sources/*/*/firmware; do
+          files=$PWD/files sources=$PWD/sources
+          # one copy of ZMK for all of them: they ask for the same one
+          first=$(dirname "$(find "$sources" -path '*/firmware/config/west.yml' | sort | head -1)")
+          for other in "$sources"/*/*/firmware/config/west.yml; do cmp "$first/west.yml" "$other"; done
+          work=$(mktemp -d); cp -r "$first" "$work/config"; cd "$work"
+          west init -l config
+          west update --fetch-opt=--filter=tree:0
+          west zephyr-export
+          for module in "$sources"/*/*/firmware; do
             [ -d "$module/zephyr" ] || continue
             build=$(basename "$(dirname "$module")" | tr - _)
-            work=$(mktemp -d); cp -r "$module/config" "$work/config"; cd "$work"
-            west init -l config
-            west update --fetch-opt=--filter=tree:0
-            west zephyr-export
             for half in "$module"/boards/shields/*/*.overlay; do
               shield=$(basename "$half" .overlay)
               set --
@@ -155,15 +160,13 @@ jobs:
               if grep -A1 "shield: $shield\$" "$module/build.yaml" | grep -q snippet; then
                 set -- -DSNIPPET=studio-rpc-usb-uart -DCONFIG_ZMK_STUDIO=y
               fi
-              west build -s zmk/app -d "build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$work/config" \
+              west build -s zmk/app -d "build/$build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$module/config" \
                 -DZMK_EXTRA_MODULES="$module" "$@"
-              cp "build/$shield/zephyr/zmk.uf2" "$OLDPWD/files/${shield%_*}_${build}_${shield##*_}.uf2"
+              cp "build/$build/$shield/zephyr/zmk.uf2" "$files/${shield%_*}_${build}_${shield##*_}.uf2"
             done
-            cd "$OLDPWD"
           done
-          cd "$work"
           west build -s zmk/app -d build/settings_reset -b nice_nano//zmk -- -DSHIELD=settings_reset
-          cp build/settings_reset/zephyr/zmk.uf2 "$OLDPWD/files/settings_reset.uf2"
+          cp build/settings_reset/zephyr/zmk.uf2 "$files/settings_reset.uf2"
       - uses: actions/upload-artifact@v7
         with:
           name: firmware-wireless

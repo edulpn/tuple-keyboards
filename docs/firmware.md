@@ -33,12 +33,10 @@ To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Stud
 1. Get a drive to appear:
    - **the first time, wired:** hold the controller's `BOOT` button while you connect it by USB. Pressing reset twice only works once QMK is on it ([QMK](https://docs.qmk.fm/platformdev_rp2040#double-tap)).
    - **the first time, wireless:** connect it by USB, then join its `RST` and `GND` pins twice, quickly, with a wire ([nice!nano](https://nicekeyboards.com/docs/nice-nano/getting-started)).
-   - **later,** on a finished half: press its reset button twice, through the hole in the bottom, or hold both `fn` and `system` and press its lower outer corner key. On a wired keyboard that key always restarts the half that has the USB cable, so use the button for the other one.
-2. Copy your build's file onto it. **Wired:** the same file on both halves, such as `tuple58_wired_default.uf2`. **Wireless:** one for each half, such as `tuple58_wireless_lhs.uf2` on the left one and `tuple58_wireless_rhs.uf2` on the right one.
+   - **later,** on a finished half: take the ball out or put its ring on, turn the half over and press its reset button twice, through the hole in the bottom, or hold both `fn` and `system` and press its lower outer corner key. On a wired keyboard that key always restarts the half that has the USB cable, so use the button for the other one.
+2. Copy your build's file onto it. **Wired:** take the link cable out before you go from one half to the other: with it in, only one of them may have USB ([why](power-and-link.md#link-between-the-halves)). The same file goes on both halves, such as `tuple58_wired_default.uf2`. **Wireless:** one for each half, such as `tuple58_wireless_lhs.uf2` on the left one and `tuple58_wireless_rhs.uf2` on the right one.
 
 If the halves of a wireless keyboard don't find each other, or a computer doesn't, put `settings_reset.uf2` on both halves first and then their own files again. It makes them forget everything they have stored.
-
-Never connect both halves of a wired keyboard to USB while the link cable is in ([why](power-and-link.md#link-between-the-halves)).
 
 ## What it takes care of
 

@@ -74,7 +74,7 @@ TEXTS = (
     Text("(tuple)", (150.1, -34.0), "F", 2.6, 90, bare=True),
     Text("(tuple)", (150.1, -34.0), "B", 2.6, 90, bare=True),
     # each beside its part, and clearly nearer to it than to any other: a check compares them
-    *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.87), *_both("LINK", 105.7, 18.0),
+    *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.87), *_both("LINK", 103.2, 15.4),
     *_both("COL5", 116.6, 11.4),
     *_both("560p", 142.0, 19.92), *_both("680", 139.8, 14.9), *_both("680", 139.8, 11.0), *_both("560p", 143.1, 8.45),
     *_both("FUSE", 148.6, 25.7), *_both("FUSE", 105.1, 19.6), *_both("TVS", 148.7, 1.9), *_both("TVS", 148.7, 5.4),

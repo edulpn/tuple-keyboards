@@ -48,6 +48,7 @@ NRF_READS = 0.3, 0.7                        # the nRF52840's, of its supply (pro
 # ---------------------------------------------------------------- PMW3610, the trackball's sensor (PixArt, r2.4), of its supply
 SENSOR_VOLTS = (1.7, 3.3)                   # for its inputs and outputs, ripple included
 SENSOR_SUPPLY = (2.94, 3.06)                # what it gets: the XC6206P302MR's 3.0 V
+SENSOR_INPUT_ABOVE = 0.5                    # V over its supply: no input may be higher
 SENSOR_READS_LOW, SENSOR_READS_HIGH = 0.2, 0.8
 SENSOR_DRIVES = 0.2                         # how far it stays off its supply or ground with 1 mA through its data pin
 SENSOR_SETUP = 120e-9                       # s: its data has to be there this long before the clock rises
@@ -65,4 +66,4 @@ LED_READS_LOW, LED_READS_HIGH = 0.3, 0.7    # of its supply
 LED_FARADS = 15e-12
 LED_BIT = 1.25e-6                           # s, and for how long it is high: what QMK sends and what the LED accepts
 LED_HIGH = {0: 0.35e-6, 1: 0.90e-6}
-LED_ACCEPTS = {0: (0.2e-6, 0.4e-6), 1: (0.58e-6, 1.0e-6)}
+LED_ACCEPTS = {0: (0.25e-6, 0.4e-6), 1: (0.7e-6, 1.0e-6)}      # older sheets allow more

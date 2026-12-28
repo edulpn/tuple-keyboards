@@ -53,6 +53,14 @@ def test_a_value_between_two_parts_is_found():
     assert faults("trackball-34", halfway) == {"resistors', capacitors' and regulators' values beside them"}
 
 
+def test_small_parts_that_look_as_if_they_lay_across_are_found():
+    """Four pads in a square, 0.5 mm apart one way and 0.8 mm the other."""
+    def without_lines(board):
+        return replace(board, parts=tuple(replace(p, footprint=replace(p.footprint, marks=())) for p in board.parts))
+    apart = "small parts side by side show which way they lie"
+    assert {name for name in MODULES if apart in faults(name, without_lines)} == {"trackball-34", "trackpad-tps43"}
+
+
 @pytest.mark.parametrize("name", MODULES)
 def test_a_wrong_net_is_found(name):
     connector = connector_of(name)
@@ -149,5 +157,5 @@ def test_the_cable_joins_equal_signals(name, side, face):
 def test_the_trackpads_pads_are_as_its_underside_shows():
     """Azoteq's datasheet v1.06, figures 2.1 and 2.2: from below, notch at the back, they read SDA to RDY from left to right."""
     from_below = sorted(TPS43_PADS.pads, key=lambda pad: -pad.at[0])
-    assert [pad.name for pad in from_below] == ["SDA", "SCL", "VDDHI", "GND", "NRST", "RDY"]
+    assert [pad.name for pad in from_below] == ["SDA", "SCL", "3V3", "GND", "RST", "RDY"]
     assert {round(b.at[0] - a.at[0], 3) for a, b in zip(from_below, from_below[1:], strict=False)} == {-2.0}

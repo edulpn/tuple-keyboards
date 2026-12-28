@@ -10,7 +10,7 @@ from tuple_kb.build.half_board import lay_out
 from tuple_kb.build.module_board import lay_out as lay_out_module
 from tuple_kb.core.geometry import key_centre
 from tuple_kb.core.resolver import Design
-from tuple_kb.core.solids import Prism, Shape, Solid, Step, Tunnel, rectangle
+from tuple_kb.core.solids import Cylinder, Prism, Shape, Solid, Step, Tunnel, rectangle
 
 KEYCAP, CAP_PRESSED, CAP_TOP = 18.2, 2.5, 13.0      # its width, and its lowest edge and its top above the plate
 
@@ -60,7 +60,8 @@ def modules(design: Design, side: str) -> list[Solid]:
         if module.body.cable:
             out.append(_solid(design, "cable", [in_bay(design, side, shape) for shape in module.body.cable]))
         board, top = lay_out_module(module), module.body.board
-        shapes = [*module.body.fills, Prism(board.outline, top - s.BOARD, top)]
+        shapes = [*module.body.fills, Prism(board.outline, top - s.BOARD, top),
+                  *(Cylinder(at, s.SMALL_HEAD[0], top - s.BOARD - s.SMALL_HEAD[1], top - s.BOARD) for at in module.carrier.screws)]
         for part in board.parts:
             tall = module.carrier.parts[part.ref].part.height
             shapes += [Prism(body, top - s.BOARD - tall, top - s.BOARD) for body in part.bodies("down")]

@@ -17,7 +17,9 @@ SHAFT_WIDE, FLAT = 3.0, 1.5             # radius, and from its middle to its fla
 FLAT_FROM = SHAFT - 6.0                 # the knob asks for a flat side this far down only: some shafts have a longer one
 
 LOW, HIGH, WIDE, EDGE = 1.0, SHAFT + 1.2, 9.0, 1.0      # the knob: over the lid, its top, its radius, and the slope round its top
-ROOM = 0.1                              # between shaft and bore, all round: it holds by its flat side, and comes off by hand
+ROOM = 0.1                              # between shaft and bore, all round: its flat side turns it
+RIBS, RIB, GRIP = 3, 0.5, 0.1           # and thin ribs along the round part of the shaft give a little and hold it: their radius, how far
+                                        # they reach into the shaft. It comes off by hand
 GROOVES, GROOVE, GROOVE_DEEP = 20, 1.2, 0.5             # for the fingers: how many, their radius, how deep
 RIM = 3.0                               # round without grooves, at the top
 
@@ -36,15 +38,21 @@ def printed(at: XY) -> Print:
     """It covers the whole shaft, so nothing has to be cut. The bore opens downwards, so it is printed on its top."""
     return Print((Step("add", seen(at)),
                   Step("cut", (Cylinder(at, 3.9, LOW - 1, BUSHING + 0.5), Cylinder(at, SHAFT_WIDE + ROOM, LOW, FLAT_FROM),
-                               Prism(_shaft(at, ROOM), LOW, SHAFT + 0.2)))), (0.0, 0.0, -1.0))
+                               Prism(_shaft(at, ROOM), LOW, SHAFT + 0.2))),
+                  Step("add", tuple(Cylinder(_round(at, SHAFT_WIDE - GRIP + RIB, pi / 3 + 2 * pi * i / RIBS), RIB, BUSHING + 0.5, FLAT_FROM)
+                                    for i in range(RIBS)))), (0.0, 0.0, -1.0))
 
 
 def seen(at: XY) -> tuple[Shape, ...]:
     out = WIDE + GROOVE - GROOVE_DEEP
     grip = Point(at).buffer(WIDE, quad_segs=32)
     for turn in (2 * pi * i / GROOVES for i in range(GROOVES)):
-        grip = grip.difference(Point(at[0] + out * cos(turn), at[1] + out * sin(turn)).buffer(GROOVE))
+        grip = grip.difference(Point(_round(at, out, turn)).buffer(GROOVE))
     return Prism(grip, LOW, HIGH - RIM), Cylinder(at, WIDE, HIGH - RIM, HIGH - EDGE), cone(at, WIDE, HIGH - EDGE, WIDE - EDGE, HIGH)
+
+
+def _round(at: XY, out: float, turn: float) -> XY:
+    return at[0] + out * cos(turn), at[1] + out * sin(turn)
 
 
 def _shaft(at: XY, room: float = 0.0) -> Polygon:

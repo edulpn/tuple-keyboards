@@ -1,15 +1,16 @@
 """The modules' own boards: KiCad's rules, what fits, and a connector the cable reaches with the signals the module needs."""
 import re
 from collections.abc import Iterator
+from itertools import combinations
 
-from shapely.geometry import Point
+from shapely.geometry import LineString, Point
 from shapely.ops import unary_union
 
 from tuple_kb.build import half_board
 from tuple_kb.build.case import outlines, sizes
 from tuple_kb.build.module_board import lay_out, on_boards
 from tuple_kb.core import schematic
-from tuple_kb.core.board import Board, Text
+from tuple_kb.core.board import Board, Placed, Text
 from tuple_kb.core.check import Check
 from tuple_kb.core.footprints import PORT_MODULE, PORT_MODULE_ABOVE
 from tuple_kb.core.plugin import Plugin
@@ -18,6 +19,7 @@ from tuple_kb.verify.board import contacts, fit, port
 from tuple_kb.verify.board.prints import BESIDE
 from tuple_kb.verify.board.rules import by_kicad
 
+CLOSE = 1.0                             # mm between a part's own pads: with more, it shows which are a pair
 NEARER = 0.2                            # mm: how much further from a value the next part has to be
 MOUTH = {PORT_MODULE: (90, "right"), PORT_MODULE_ABOVE: (-90, "left")}       # how each is turned, and where its cable comes from
 
@@ -60,6 +62,8 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
     yield Check("its parts' contacts meet their nets", *_met(module, board))
     astray = [text.text for text in board.texts if not _beside_its_pad(text, board)]
     yield Check("pads' names beside their pads", not astray, ", ".join(astray) or "all of them")
+    lying = [f"{one.ref} and {other.ref}" for one, other in combinations(board.parts, 2) if not _seen_apart(one, other)]
+    yield Check("small parts side by side show which way they lie", not lying, "; ".join(lying) or "a line between those that are close")
     values = {ref: value for ref, place in module.carrier.parts.items() if (value := _value(place.part.title))}
     unnamed = [f"{ref}, {value}" for ref, value in values.items() if not _has_its_value(ref, values, board)]
     yield Check("resistors', capacitors' and regulators' values beside them", not unnamed, "; ".join(unnamed) or f"{len(values)} parts")
@@ -95,6 +99,19 @@ def _has_its_value(ref: str, values: dict[str, str], board: Board) -> bool:
     return any(text.text == values[ref] and text.face == face and text.shape().distance(shapes[ref]) <= BESIDE
                and all(Point(text.at).distance(shapes[ref]) + NEARER < Point(text.at).distance(other) for other in others)
                for text in board.texts)
+
+
+def _seen_apart(one: Placed, other: Placed) -> bool:
+    """Two parts with two pads each, so near that a pad could be taken for the other part's: a printed line has to run between them."""
+    if any(len(part.footprint.pads) != 2 for part in (one, other)) or one.footprint.pads[0].faces != other.footprint.pads[0].faces:
+        return True
+    pads = [[part.move(pad.shape()) for pad in part.footprint.pads] for part in (one, other)]
+    own = min(a.distance(b) for a, b in pads)
+    if own > CLOSE:
+        return True
+    lines = [LineString([part.point(at) for at in line]) for part in (one, other) for _, line in part.footprint.marks]
+    return all(a.distance(b) >= own or any(line.intersects(LineString([a.centroid, b.centroid])) for line in lines)
+               for a in pads[0] for b in pads[1])
 
 
 def _beside_its_pad(text: Text, board: Board) -> bool:
