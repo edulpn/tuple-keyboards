@@ -47,7 +47,7 @@ Also part of `check`, for each module the keyboard uses:
 
 ## The case
 
-Also part of `check`. The CAD model of the [case](case.md) is compared with everything that goes in it: the half board with every part at its full height, the switches where they go through the plate, the module, every screw, the battery on its tape and a little swollen, the keycaps up and pressed, and what comes in from outside: the largest USB-C plugs in both ports, whatever slides the battery's switch, and a paper clip at the reset button. Those are placed by the parts on the board, so an opening in the wrong place is in their way.
+Also part of `check`. The CAD model of the [case](case.md) is compared with everything that goes in it: the half board with every part at its full height, the switches where they go through the plate, the module, every screw, the battery on its tape and a little swollen, the keycaps up and pressed, and what comes in from outside: the largest USB-C plugs in both ports, the lever of the battery's switch and a fingertip that slides it, and a paper clip at the reset button. Those are placed by the parts on the board, so an opening in the wrong place is in their way.
 
 - **Nothing overlaps**, on either half.
 - **The plate moves:** pushed up, down and to all four sides as far as it can go, with the board, the keycaps, the module's cable, both plugs, the switch's lever and the paper clip, it touches nothing.

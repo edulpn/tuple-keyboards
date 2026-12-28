@@ -57,6 +57,6 @@ What matters for how it feels:
 - **Nothing is lost between the halves.** The wired link only carries the latest report, so a half sends how far its module has gone in all, and the other one takes the difference.
 - **Slow movements are smooth.** The ball is read at 1600 counts per inch, twice as finely as the pointer moves, and what is left over from one report counts in the next.
 - **A held key works at once.** Both firmwares take 0.2 s to tell a held `Enter` from a tapped one. The pointer doesn't wait for that, or a quick scroll would first push it out of the window. Nor does a click with another key: once `N` has been tapped while `Enter` is down, `Enter` counts as held.
-- **A sensor that fails for a moment** is found and set up again, within 2 s, or 5 s on battery. After half a minute without a key a wireless half only looks again when something moves or a key is pressed.
+- **A sensor that fails for a moment** is found and set up again: the trackball's within 2 s, or 5 s on battery. The trackpad watches itself, and says so when it has started anew. After half a minute without a key a wireless half only looks at either when something moves or a key is pressed.
 
 A [test](../tests/test_pointing.py) runs all of `core` on a computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, a simulated [trackpad](../tests/pointing/pad.c), two halves under QMK, and each half under ZMK. What only a real module can show is under [not proven yet](firmware.md#not-proven-yet).

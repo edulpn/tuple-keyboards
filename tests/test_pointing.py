@@ -523,6 +523,10 @@ def test_nothing_runs_on_a_half_that_nobody_uses(ball_half):
     assert 10 <= used <= 13 and idle == 0
 
 
+def test_a_trackpad_that_watches_itself_costs_nothing_while_it_rests(pad_half):
+    assert pad_half(AWAKE, "awake", "run 100", "runs", "run 60000", "runs")[1] == [0]
+
+
 def test_a_tap_ends_when_the_other_half_goes_missing(ball_half):
     before, after = (moved(ball_half(AWAKE, "theirs 1 256 1 1", f"run {ms}")) for ms in (400, 600))
     assert before[-1] == [(0, 1)] and after[-1] == [(0, 1), (0, 0)]

@@ -7,7 +7,7 @@ from shapely.geometry import box
 
 from tuple_kb.build.case import sizes as s
 from tuple_kb.build.case.lid import in_bay
-from tuple_kb.build.case.outlines import tent
+from tuple_kb.build.case.outlines import outer, tent
 from tuple_kb.build.case.screws import screws as frame_screws
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.build.module_board import lay_out as lay_out_module
@@ -25,6 +25,7 @@ PLUG = 12.35, 6.5                                   # the largest USB-C plug's b
 USB_UP = 2.5, 4.1                                   # the middle of a controller's port, with its components down and up: the port is 3.2 mm
                                                     # high and sunk into a board of 1.6 mm, which is 2.5 mm up on its headers
 JACK_UP, LEVER_UP, LEVER = 1.88, 2.5, (3.5, 1.5)    # by GCT's and C&K's drawings; the lever's width with its way, and its height
+FINGERTIP, FINGER_IN, FINGER_UP = (11.0, 7.0), 1.5, 1.0     # with its nail towards the lever: how far it comes in, and its middle
 CLIP = 0.5                                          # a paper clip's radius
 BATTERY = 1.0 + 5.5 + 0.5                           # foam tape, the cell, and what it may swell by
 
@@ -116,17 +117,20 @@ def battery(design: Design) -> Solid:
 
 
 def from_outside(design: Design) -> list[Solid]:
-    """What has to get at the parts on the board: the largest plugs, as far in as they go, what slides the switch, and a paper clip."""
+    """What has to get at the parts on the board: the largest plugs, as far in as they go, the switch's lever and the finger that slides it,
+    and a paper clip."""
     parts = {part.ref: part for part in lay_out(design).parts}
     controller, jack, switch = (parts[ref].bodies("up")[0].bounds for ref in ("controller", "link-jack", "battery-switch"))
     usb, link, lever = (controller[0] + controller[2]) / 2, parts["link-jack"].at[1], (switch[0] + switch[2]) / 2
     wide, high = PLUG
+    back = outer(design).bounds[3]
     low, top = USB_UP
     middle, port = (low + top) / 2, controller[3] + 0.5
     ways = {
         "usb plug": Tunnel((usb, port, middle), (usb, port + 40, middle), (wide, high + top - low)),
         "link plug": Tunnel((jack[2], link, JACK_UP), (jack[2] + 40, link, JACK_UP), PLUG),
         "switch's lever": Tunnel((lever, switch[3] + 0.05, LEVER_UP), (lever, switch[3] + 20, LEVER_UP), LEVER, corner=0.1),
+        "fingertip": Tunnel((lever, back - FINGER_IN, FINGER_UP), (lever, back + 20, FINGER_UP), FINGERTIP, corner=3.0),
         "paper clip": Cylinder(parts["reset-button"].at, CLIP, -s.DEEP, -s.BOARD - RESET_BUTTON.height - 0.05),
     }
     return [_solid(design, name, [replace(way, corner=2.0) if name in ("usb plug", "link plug") else way]) for name, way in ways.items()]

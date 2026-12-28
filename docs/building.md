@@ -6,7 +6,7 @@ From loose parts to a keyboard. [Ordering](ordering.md) has what to get first.
 
 **Nobody has built one yet.** The steps follow from the design and its [checks](checks.md), and will change with the first build.
 
-**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw (for the M3 ones, one whose shaft is at least 25 mm long and thinner than 6 mm: their heads lie deep in the case, where a common bit doesn't fit), a magnifier, tips for the iron that fit M2 and M3 inserts (the M2 one no wider than 3.8 mm over its last 4 mm: the lid's inserts sit down a narrow hole), a paper clip for the reset button. Tape to cover the encoder's pins, for a knob. For the trackball also a caliper, fine sandpaper, a needle and gel superglue.
+**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw (for the M3 ones, one whose shaft is at least 25 mm long and thinner than 6 mm: their heads lie deep in the case, where a common bit doesn't fit), a magnifier, tips for the iron that fit M2 and M3 inserts (the M2 one no wider than 3.8 mm over its last 4 mm: the lid's inserts sit down a narrow hole), a paper clip for the reset button. Tape to cover the encoder's pins, for a knob. For the trackball also a caliper, fine sandpaper, a needle, a 2 mm drill and gel superglue.
 
 **On this page:** [1 Sort the boards](#1-sort-the-boards) · [2 Small parts](#2-small-parts) · [3 Jumpers](#3-solder-jumpers) · [4 Large parts](#4-large-parts) · [5 Battery](#5-battery-wireless-only) · [6 Measure](#6-measure-before-the-controller) · [7 Controller](#7-controller) · [8 Try it](#8-try-it) · [9 Modules](#9-modules) · [10 Case](#10-case) · [Taking it apart](#taking-it-apart) · [Wireless later](#from-wired-to-wireless-later) · [If something doesn't work](#if-something-doesnt-work)
 
@@ -138,7 +138,7 @@ Press the plate hard at each corner: it gives about 0.2 mm, which is easier to f
 
 ## Taking it apart
 
-1. Take the ball out, or put its carrying ring on: it falls out when the half is turned over. USB, the link cable and the battery's switch off. Take the lid off and unplug the module's flat cable.
+1. Take the ball out, or put its carrying ring on: it falls out when the half is turned over. USB, the link cable and the battery's switch off. Take the lid off and unplug the module's flat cable; the trackball's lid comes out [the way it went in](../plugins/modules/trackball_34/README.md#into-the-case), a little to the side.
 2. Turn the half over, take the seven M3 screws out, turn it back with both hands round it, and take the frame off.
 3. **Wireless:** lift the plate by a few centimetres only and unplug the battery. Then take it away.
 

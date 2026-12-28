@@ -91,8 +91,12 @@ static void take(motion_t motion) {
     }
 }
 
+bool pointer_has_checks(void) {
+    return driver && driver->works;
+}
+
 static bool still_works(void) {
-    if (port_now() - checked_at < CHECK_MS) return true;
+    if (!pointer_has_checks() || port_now() - checked_at < CHECK_MS) return true;
     checked_at = port_now();
     return driver->works(settings);
 }

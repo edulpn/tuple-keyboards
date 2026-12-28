@@ -48,7 +48,7 @@ static void run(struct k_work *unused) {
     uint16_t rest = pointer_rest();
     if (rest != UINT16_MAX) k_work_reschedule(&work, K_MSEC(MAX(rest, 1)));
     else watch(line, high);
-    if (rest == UINT16_MAX && !rests) k_work_reschedule(&work, CHECK);
+    if (rest == UINT16_MAX && !rests && pointer_has_checks()) k_work_reschedule(&work, CHECK);
     if (!told) k_work_reschedule(&work, AGAIN);
 }
 

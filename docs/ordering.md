@@ -38,7 +38,7 @@ Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has i
 
 **The USB-C jack's copper rings are thinner than some shops promise to make:** 0.15 mm, where JLCPCB's [limit for a part's hole](https://jlcpcb.com/capabilities/pcb-capabilities) is 0.18 mm. The jack's pins are only 0.85 mm apart, which leaves no room for more, and KiCad's own footprint for it is the same. So **ask to confirm the production files** when you order, and look that these 16 pads still have their holes, 0.4 mm wide, and don't touch each other. If the shop asks, they are meant to be so.
 
-**Check two things on paper first,** as makers change them without telling: print the board's picture at its true size (`tuple58-half-board.kicad_pcb`, in [KiCad](https://www.kicad.org) 10: File, Print, scale 1:1), then lay on it
+**Check three things on paper first,** as makers change them without telling: print the board's picture at its true size (`tuple58-half-board.kicad_pcb`, in [KiCad](https://www.kicad.org) 10: File, Print, scale 1:1), then lay on it
 
 - **your controllers,** face up on the left half: every pin has to meet its hole, the extra ones at the end and in the middle too;
 - **the trackpad,** on a print of its adapter board: its six pads have to meet the six holes;

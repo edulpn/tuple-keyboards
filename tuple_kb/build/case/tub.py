@@ -23,6 +23,7 @@ def tub(design: Design, screws: list[XY], ports: list[Tunnel]) -> Solid:
     under = -s.BOARD - s.PAD
     board = shape.buffer(s.PART_GAP)
     cell = [rectangle((s.BATTERY[0] + 2 * w, s.BATTERY[1] + 2 * w), 1.0, keyboard.case.battery) for w in (0, s.CRADLE_WALL)]
+    thread = rectangle((s.BATTERY[0] + 2 * s.CRADLE_WALL + 1, s.THREAD), at=keyboard.case.battery)
     reset = keyboard.places["reset-button"]
     feet = [Point(o.tent(design).floor(*at)) for at in keyboard.case.feet]
     rings = [at.buffer(s.FOOT + s.FOOT_RING[0]).difference(at.buffer(s.FOOT)) for at in feet]
@@ -36,7 +37,7 @@ def tub(design: Design, screws: list[XY], ports: list[Tunnel]) -> Solid:
                  *(Cylinder(at, s.HEAD_POST, -s.DEEP, -s.BOARD - s.MOVES) for at in screws),
                  *(Cylinder(at, s.PILLAR, -s.DEEP, under) for at in keyboard.case.pillars),
                  Cylinder((reset.x, reset.y), s.RESET_TUBE, -s.DEEP, -s.BOARD - parts.RESET_BUTTON.height - s.MOVES),
-                 Prism(cell[1].difference(cell[0]), -s.DEEP, 0, floor=s.FLOOR + s.CRADLE))
+                 *(Prism(end, -s.DEEP, 0, floor=s.FLOOR + s.CRADLE) for end in cell[1].difference(cell[0]).difference(thread).geoms))
             .cut(*(Cylinder(at, s.SCREW, -s.DEEP, s.SEAM + 1) for at in screws),
                  *(Cylinder(at, s.HEAD, -s.DEEP, s.HEAD_TOP - s.HEAD + s.SCREW) for at in screws),
                  *(cone(at, s.HEAD, s.HEAD_TOP - s.HEAD + s.SCREW, s.SCREW, s.HEAD_TOP) for at in screws),

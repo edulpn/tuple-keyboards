@@ -113,6 +113,7 @@ def beside(design, name, x, y):
 
 @pytest.mark.parametrize(("wrong", "reaches"), [
     ({"JACK_UP": s.JACK_UP + 3}, "link plug"), ({"HEADER": s.HEADER + 3}, "usb plug"), ({"HEADER": s.HEADER - 3}, "usb plug"),
+    ({"FINGER": (6.0, 8.0)}, "fingertip"),
     (("link-jack", 0, 5), "link plug"), (("battery-switch", -8, 0), "switch's lever"), (("reset-button", 0, -6), "paper clip"),
 ])
 def test_an_opening_in_the_wrong_place_is_found(design, monkeypatch, wrong, reaches):
@@ -129,11 +130,22 @@ def test_an_opening_in_the_wrong_place_is_found(design, monkeypatch, wrong, reac
 def test_what_has_to_touch_does(design, monkeypatch):
     tent, bodies = case.tent(design), built(design)
     assert not failed(rests.foam(bodies, tent, rests.places(design), "lhs"))
+    gone = Prism(box(-200, -200, outlines.inside(design).bounds[0] + 6, 200), -20, 5)
+    cut = bodies | {"tub": cad.build(case.parts(design, "lhs")["tub"].cut(gone))}
+    assert failed(rests.foam(cut, tent, rests.places(design), "lhs")) == {"foam between plate and tub is squeezed"}
     monkeypatch.setattr(s, "PAD", 3.0)                              # as thick as the tape: nothing presses it
     assert len(failed(rests.foam(built(design), tent, rests.places(design), "lhs"))) == 4
     monkeypatch.undo()
     monkeypatch.setattr(s, "LIP_GAP", 0.0)
     assert "the frame lies in the tub with 0.15 mm to spare" in failed(verify._together(built(design), {}, tent, "lhs"))
+
+
+def test_a_thread_goes_under_the_battery(design):
+    """Through its tape, from one side of its frame to the other."""
+    x, y = design.keyboard.case.battery
+    thread = Solid("thread", (Step("add", (Prism(box(x - 20, y - 8, x + 20, y + 8), -s.DEEP, 0, floor=s.FLOOR + 1.0),)),
+                              Step("cut", (Prism(box(-200, -200, 200, 200), -s.DEEP, 0, floor=s.FLOOR + 0.01),))), case.tent(design))
+    assert cad.overlap(cad.build(thread), built(design)["tub"]) < 0.01
 
 
 def test_posts_that_end_too_high_are_found(monkeypatch):

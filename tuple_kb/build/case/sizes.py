@@ -43,6 +43,7 @@ FINGER, FINGER_LOW = (15.0, 10.0), 2.0  # the switch's opening on the outside, a
 RESET, RESET_TUBE = 1.2, 2.6            # radii: for a paper clip, and the tube that guides it
 
 BATTERY, CRADLE, CRADLE_WALL = (32.0, 37.0), 4.0, 1.6           # a 30 x 35 cell with room round it, on the floor
+THREAD = 20.0                           # how much of its frame is open on two sides, so that a thread can cut the tape under it
 PILLAR = 3.0                            # radius
 FOOT, FOOT_RING = 5.0, (0.6, 0.4)        # radius of a stick-on foot; the groove round it, how wide and how deep
 CABLE = (11.5, 1.0)                      # a module's flat cable: its width, and the room it needs over the board

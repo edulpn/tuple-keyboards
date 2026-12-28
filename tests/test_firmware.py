@@ -77,6 +77,8 @@ FAULTS = [                                      # build, file, what is there, wh
     (f"wired {SCREEN_LEFT}", "config.h", '"base", "fn"', '"fn", "base"', SETTINGS),
     ("wireless", "build.yaml", "    snippet: [^\n]*\n", "", SETTINGS),
     ("wireless", "build.yaml", "nice_nano//zmk", "nice_nano", SETTINGS),
+    ("wireless", "CMakeLists.txt", "if\\(CONFIG_TUPLE_WHEEL\\)\n[^\n]*\n", "if(CONFIG_TUPLE_WHEEL)\n", SETTINGS),
+    ("wireless", "Kconfig", "config TUPLE_WHEEL", "config TUPLE_WEEL", SETTINGS),
     ("wireless", "west.yml", "revision: [0-9a-f]+", "revision: main", SETTINGS),
     ("wireless", "build.yml", "yml@[0-9a-f]+", "yml@main", SETTINGS),
     ("wireless", "Kconfig.shield", "contains,tuple58_rhs", "contains,tuple85_rhs", SETTINGS),

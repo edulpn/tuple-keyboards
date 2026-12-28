@@ -16,7 +16,7 @@ FOAM, SQUEEZED = 3.0, (0.2, 0.4)        # the tape's thickness, and by how much 
 PROBE, REACHES = 1.0, 2.8               # the radius of what looks for the other side, and how far it goes
 PLATE, FLANGE, BOARD = 5.0, 3.0, 1.6    # up from the half board's top: the plate's top and its edge's lower face. And the board's thickness
 EDGE_IN, EVERY = 2.6, 12.0              # where the tape round the plate lies, in from the case's inside, and where it is looked at
-MOST = 0.7                              # of those places: posts and openings take some
+MOST = 0.95                             # of those places: a corner may be cut off
 LIES = 0.15                             # how much the frame can be moved in the tub, to any side
 POST_IN, POST_OUT, OVER = 1.7, 2.4, 0.2 # a post round its insert, and how far above the board it may end
 

@@ -23,6 +23,7 @@ void pointer_start(const pointing_t *settings);     // NULL: there is no module,
 void pointer_task(void);
 void pointer_sleep(void);
 uint16_t pointer_rest(void);                // the ms until pointer_task has something to do, if its lines stay as they are
+bool pointer_has_checks(void);              // whether pointer_task is of use now and then even so, to find a sensor that hangs
 line_t pointer_line(void);                  // the line that changes when there is something to do. LINES: none does
 
 // Whole steps out of counts. What is left over stays in `rest`.

@@ -66,6 +66,9 @@ KNOB = {
         Setting("encoders", "_$side.conf", r"CONFIG_EC11=y"),
         Setting("the encoder's interrupts", "_$side.conf", r"CONFIG_EC11_TRIGGER_GLOBAL_THREAD=y"),
         Setting("a knob that keeps up with a fast hand", ".keymap", r"\A(?![\s\S]*sensor-rotate\"[^}]*tap-ms = <(?!1>))"),
+        Setting("the code for a knob that scrolls", "CMakeLists.txt",
+                r"if\(CONFIG_TUPLE_WHEEL\)\n  target_sources\(app PRIVATE [^)]*/pointing/zmk/wheel\.c\)"),
+        Setting("that code switched on", "Kconfig", r"config TUPLE_WHEEL\n    bool [^\n]*\n    default y\n"),
         Setting("the knob among the sensors", ".dtsi", r"sensors = <[^>]*&encoder_$side\b"),
     ),
 }

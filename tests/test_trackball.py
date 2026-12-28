@@ -94,25 +94,28 @@ def test_the_ring_turns_into_its_grooves_and_then_holds_the_ball(turned):
 
 
 def test_the_lid_goes_in_with_its_cable_plugged_in():
-    """As the module's page says: with the cable's end bent up, level, away from the cable's side until that is under the half board."""
+    """As the module's page says: with the cable's end stood up, level, and away from the cable's side until that is under the half board.
+    Half a millimetre more or less to the side doesn't matter."""
     design = resolve(load_keyboards()["tuple58"], "wired-trackball", load_plugins())
-    x0, *_ = body.CARRIER.outline
-    sensor = next(solid for solid in contents.modules(design, "rhs") if solid.name == "trackball-34")
-    # 8 mm of it are stiff and 4.4 of those inside the connector (Hirose FH12), whose contacts are 1 mm above the board
-    mouth = (x0, 0.0, body.BODY.board + 1.05)
-    straight, bent = (in_bay(design, "rhs", Bar(rectangle((11.5, 0.3)), 0, 8.0 - 4.4, mouth, (-cos(radians(up)), 0, sin(radians(up)))))
-                      for up in (0, 45))
-    solids = case.parts(design, "rhs")
+    solids, tent = case.parts(design, "rhs"), case.tent(design)
+    sensor = cad.gather(next(solid for solid in contents.modules(design, "rhs") if solid.name == "trackball-34"))
     lid, frame, half = cad.build_all([solids["lid"], solids["frame"], contents.half_board(design, "rhs")])
 
-    def meets_at(end, aside, up):
-        ends = cad.build(Solid("cable's end", (Step("add", (end,)),), case.tent(design)))
-        return sum(cad.overlap(cad.moved(moving, x=aside, z=up), fixed)
-                   for moving, fixed in ((ends, half), (cad.gather(sensor), half), (lid, frame)))
-    way = ((1.2, 10), (1.2, 8), (1.2, 6.5), (1.6, 6), (1.6, 5), (1.6, 4), (1.2, 3), (0.4, 2), (0, 1), (0, 0))
-    assert [round(meets_at(bent, *at), 1) for at in way] == [0] * len(way)
-    assert all(meets_at(straight, aside, 7) > 0.05 for aside in (0, 0.8, 1.2, 1.6)), "not without the bend"
-    assert meets_at(bent, 0, 5) > 0.05, "nor straight down"
+    def end(up):
+        """8 mm of it are stiff and 4.4 of those inside the connector (Hirose FH12), whose contacts are 1 mm above the board."""
+        x, high, out, shape = body.CARRIER.outline[0], body.BODY.board + 1.05, 0.6, rectangle((11.5, 0.3))
+        bars = (Bar(shape, 0, out, (x, 0.0, high), (-1, 0, 0)),
+                Bar(shape, 0, 3.6 - out, (x - out, 0.0, high), (-cos(radians(up)), 0, sin(radians(up)))))
+        return cad.build(Solid("cable's end", (Step("add", tuple(in_bay(design, "rhs", bar) for bar in bars)),), tent))
+
+    def free(cable, aside, up):
+        pairs = ((cable, half), (cable, frame), (sensor, half), (lid, frame), (lid, half))
+        return sum(cad.overlap(cad.moved(moving, x=aside, z=up), fixed) for moving, fixed in pairs) < 0.01
+    upright, flat = end(75), end(45)
+    lowered = [(aside, up) for aside in (0.7, 1.2) for up in (10, 8, 7, 6, 5, 4.5, 4, 3.5, 3)]
+    assert [at for at in (*lowered, (0.7, 2.5), (0.5, 2), (0.2, 1), (0, 0)) if not free(upright, *at)] == []
+    assert cad.overlap(upright, lid) < 0.01 and not free(upright, 0, 5)
+    assert not any(free(flat, aside, 5) for aside in (0, 0.4, 0.8, 1.2))
 
 
 def test_the_cable_is_long_enough_and_folds_away_in_the_room_kept_for_it():

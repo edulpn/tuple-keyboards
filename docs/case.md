@@ -8,7 +8,7 @@ Each half has its own case of four printed parts, tilted by an angle that each k
 
 From the desk up:
 
-- **Tub:** the floor, the walls, a ledge for the plate's foam pads, and a frame on the floor that keeps the battery in place.
+- **Tub:** the floor, the walls, a ledge for the plate's foam pads, and a frame on the floor that keeps the battery in place, open on two sides so that a thread can cut the tape under it.
 - **Plate:** the switches clip into it, and the [half board](half-board.md) hangs from it on M2 screws. Its thin edge lies between foam pads, 0.8 mm free to go up or down. It ends where the lid begins; there the board lies on three foam-topped pillars instead, and a post under the lid, with foam on its end, holds it down.
 - **Frame:** holds the plate down from above. Seven M3 screws come up through the tub.
 - **Lid:** covers the [bay](modules.md#bays) and the controller, and carries the module. M2 screws from above, five on Tuple58, so a module can be changed without opening the rest. It lies on the frame on three sides, and a rib underneath stiffens its free edge along the keys. `USB`, `LINK` and the battery switch's `ON` are engraved into it beside their openings, and `ONE USB` under `LINK`: with the halves linked, [only one goes on USB](power-and-link.md#link-between-the-halves).
