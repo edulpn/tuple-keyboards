@@ -9,7 +9,7 @@ from tuple_kb.build.case import contents
 from tuple_kb.build.case.sizes import FIT, FLOAT, MOVES
 from tuple_kb.core.check import Check
 from tuple_kb.core.resolver import Design
-from tuple_kb.core.solids import Cylinder, Solid, Step, Tent
+from tuple_kb.core.solids import THINNEST, Cylinder, Solid, Step, Tent
 
 Bodies = Mapping[str, cad.Body]
 Inserts = Mapping[str, list[Cylinder]]
@@ -21,8 +21,8 @@ SEATED = 0.75 * FIT                     # how much the lid can be moved in the f
 HANGS = ("plate", "half board", "keycaps", "usb plug", "link plug")
 DROPS = (3.0, 8.0, 15.0)                # mm above its place, on its way in
 STEEPEST = 52.0                         # degrees from upright that prints without support: 45, and the tent on top
-REACH = 0.5                             # mm past the layer before: one line of plastic, which holds itself
-ROUND_INSERT = 0.8                      # mm of plastic that a heat-set insert needs all round, over its whole depth
+STICKS = 6.0                            # mm2: a smaller piece of the first layer comes loose before the next ones join it
+REACH = 0.5                             # mm past the layer before, which holds itself
 
 
 def checks(design: Design) -> Iterator[Check]:
@@ -32,39 +32,60 @@ def checks(design: Design) -> Iterator[Check]:
     prints = [case.prints(design, side) for side in design.halves]
     bodies = [{name: built[name] for name in solids["lhs"]} | {"lid": built[f"{side} lid"]} for side in solids]
     inserts, inside = ([of(design, side) for side in solids] for of in (case.inserts, contents.of))
-    for found in cad.side_by_side(_one_side, bodies, inserts, inside, [case.tent(design)] * len(solids), solids):
+    tent, work = case.tent(design), []                          # each piece of work runs beside the others
+    for side, whole, own, some, held_by in zip(design.halves, bodies, prints, inside, inserts, strict=True):
+        work += [(_print, name, body, tent, side) for name, body in whole.items() if side == "lhs" or name == "lid"]
+        work += [(_print, name, cad.stood(cad.build(solid), up), None, side) for name, (solid, up) in own.items()]
+        work += [(_together, whole, held_by, tent, side), (_fits, whole, some, side)]
+    for found in cad.side_by_side(_done, work):
         yield from found
-    for side, some in zip(design.halves, prints, strict=True):
-        yield from printed({name: cad.stood(cad.build(solid), up) for name, (solid, up) in some.items()}, None, side) if some else ()
 
 
-def _one_side(bodies: Bodies, inserts: Inserts, inside: list[Solid], tent: Tent, side: str) -> list[Check]:
-    return [*printed({name: body for name, body in bodies.items() if side == "lhs" or name == "lid"}, tent, side),
-            held(bodies, inserts, tent, side), seated(bodies["lid"], bodies["frame"], side),
-            *fits(bodies, {solid.name: cad.gather(solid) for solid in inside}, side)]
+def _done(work: tuple) -> list[Check]:
+    return list(work[0](*work[1:]))
+
+
+def _print(name: str, body: cad.Body, tent: Tent | None, side: str) -> Iterator[Check]:
+    return printed({name: body}, tent, side)
+
+
+def _together(bodies: Bodies, inserts: Inserts, tent: Tent, side: str) -> Iterator[Check]:
+    yield held(bodies, inserts, tent, side)
+    yield seated(bodies["lid"], bodies["frame"], side)
+
+
+def _fits(bodies: Bodies, inside: list[Solid], side: str) -> Iterator[Check]:
+    return fits(bodies, {solid.name: cad.gather(solid) for solid in inside}, side)
 
 
 def printed(bodies: Bodies, tent: Tent | None, side: str) -> Iterator[Check]:
     """The tub stands on its floor, the other parts lie on their upper face. Without a tent they lie as they are."""
-    broken = [name for name, body in bodies.items() if not (body.isValid() and len(body.Solids()) == 1)]
-    yield _none(f"{side}: each part is one whole piece", broken, ", ".join(bodies))
     for name, body in bodies.items():
+        whole = body.isValid() and len(body.Solids()) == 1
+        yield Check(f"{side}: {name} is one whole piece", whole, f"{len(body.Solids())} pieces")
         standing = body if tent is None else cad.on_desk(body, tent) if name == "tub" else cad.upside_down(body)
         over = [f"{area:.1f} mm2 at {', '.join(f'{v:.1f}' for v in at)}"
                 for area, reach, at in cad.overhangs(standing, STEEPEST) if reach > REACH]
+        small = [f"{area:.1f} mm2 at {x:.1f}, {y:.1f}" for area, (x, y) in cad.on_the_bed(standing) if area < STICKS]
+        yield _none(f"{side}: {name} holds on to the printer's bed", small, f"no piece of the first layer is smaller than {STICKS:g} mm2")
         yield _none(f"{side}: {name} prints without supports", over, f"nothing reaches more than {REACH:g} mm past the layer before")
+        hangs = [f"{area:.1f} mm2 at {', '.join(f'{v:.1f}' for v in at)}" for area, at in cad.in_the_air(standing, REACH)]
+        yield _none(f"{side}: nothing of {name} starts in the air", hangs, f"each layer lies within {REACH:g} mm of the one below")
+        weak = [f"for {high:.1f} mm at {', '.join(f'{v:.1f}' for v in at)}"
+                for high, at in cad.thin(standing, THINNEST, alone=0.4, high=1.0)]
+        yield _none(f"{side}: {name}'s walls are thick enough", weak, f"at least {THINNEST:g} mm, but for sloping edges")
 
 
 def held(bodies: Bodies, inserts: Inserts, tent: Tent, side: str) -> Check:
     loose, total = [], 0
     for name, holes in inserts.items():
         for hole in holes:
-            around = Solid("around", (Step("add", (replace(hole, radius=hole.radius + ROUND_INSERT),)),), tent).cut(hole)
+            around = Solid("around", (Step("add", (replace(hole, radius=hole.radius + THINNEST),)),), tent).cut(hole)
             ring, total = cad.build(around), total + 1
             filled = cad.overlap(ring, bodies[name]) / ring.Volume()
             if filled < 0.99:
                 loose.append(f"{name} at {hole.at[0]:.1f}, {hole.at[1]:.1f}: {filled:.0%}")
-    return _none(f"{side}: plastic all round every insert", loose, f"{total} inserts, {ROUND_INSERT:g} mm")
+    return _none(f"{side}: plastic all round every insert", loose, f"{total} inserts, {THINNEST:g} mm")
 
 
 def seated(lid: cad.Body, frame: cad.Body, side: str) -> Check:

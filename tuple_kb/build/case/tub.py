@@ -5,7 +5,7 @@ from shapely.geometry import box
 
 from tuple_kb.build.case import outlines as o
 from tuple_kb.build.case import sizes as s
-from tuple_kb.build.half_board import lay_out
+from tuple_kb.build.half_board import lay_out, outline
 from tuple_kb.core import parts
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import XY, Cylinder, Prism, Solid, Step, Tunnel, cone, rectangle
@@ -17,10 +17,11 @@ def tub(design: Design, screws: list[XY], ports: list[Tunnel]) -> Solid:
     foot = seat - s.LEDGE - reach * tan(radians(s.SLOPE))           # where the slope under the ledge leaves the wall
     ledge, everywhere = o.inset(inside, reach), box(-o.FAR, -o.FAR, o.FAR, o.FAR)
     rebate = inside.buffer(s.LIP + s.LIP_GAP)
+    shape = outline(design)
     standing = [body.buffer(s.PART_GAP + 0.5) for part in lay_out(design).parts for body in part.bodies("up")
-                if not body.within(lay_out(design).outline)]
+                if not body.within(shape)]
     under = -s.BOARD - s.PAD
-    board = lay_out(design).outline.buffer(s.PART_GAP)
+    board = shape.buffer(s.PART_GAP)
     cell = [rectangle((s.BATTERY[0] + 2 * w, s.BATTERY[1] + 2 * w), 1.0, keyboard.case.battery) for w in (0, s.CRADLE_WALL)]
     reset = keyboard.places["reset-button"]
     return (Solid("tub", (Step("add", (Prism(outer, -s.DEEP, s.SEAM),)),), o.tent(design))

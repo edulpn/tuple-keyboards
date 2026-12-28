@@ -19,15 +19,16 @@ KEYS_GAP, PART_GAP, FIT = 0.5, 0.8, 0.2 # PART_GAP: more than FLOAT, so that not
 SCREWS, SCREW_IN = 7, 4.95              # how many, and how far in from the outer edge
 INSERT, INSERT_DEEP, BOSS = 2.3, 4.5, 4.0           # radius and depth of a 5 x 4 insert's hole, and what is round it
 SCREW, POST = 1.7, 2.85                 # radius of the screw's hole, and of the tub's post beside the board
-HEAD, HEAD_POST, HEAD_TOP = 3.2, 4.4, -3.4          # the same round the head, whose cone ends at HEAD_TOP
+HEAD, HEAD_POST, HEAD_TOP = 3.2, 4.4, -4.2          # the same round the head, whose cone ends at HEAD_TOP
 
 # the lid over the bay and the controller, its edge a slope that lies in the frame's; M2 x 6, countersunk, from above
 LID, LID_SLOPE, RIB = 2.0, 1.0, 1.9     # its thickness, how much narrower it is below, and the rib along the keys
 LID_FRONT = 0.3                         # how much further than the bay it goes to the front, for a rim round a module's pocket
 LID_TAB, LID_HEAD, LID_SCREW = 3.2, 2.0, 1.15       # radii: the lid round a screw, the head, the hole
 LID_NOTCH, LID_NECK = 5.0, 7.0          # the frame round a tab, up to where the lid itself begins, and the tab's length
-SMALL_INSERT, SMALL_INSERT_DEEP, SMALL_BOSS = 1.6, 3.5, 2.6
-LID_INSERT_TOP, LID_INSERT_WAY = 7.4, 2.0           # its insert is set below where the tab's groove ends, down a wider hole
+SMALL_INSERT, SMALL_INSERT_DEEP, SMALL_BOSS = 1.6, 4.2, 2.75          # deep enough for an M2 x 5 through a thin board
+EDGE = 0.4                              # the first layers on the printer's bed come out wider: holes open up that far from it
+LID_INSERT_TOP, LID_INSERT_WAY = 7.4, 1.95           # its insert is set below where the tab's groove ends, down a wider hole
 INSERT_LONG, SMALL_INSERT_LONG = 4.0, 3.0
 THIN = 8.0                              # a strip of the plate narrower than this would only dangle
 

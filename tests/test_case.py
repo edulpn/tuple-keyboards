@@ -38,10 +38,11 @@ def test_the_frames_screws_clear_the_board_and_the_bevel(design):
         assert outer.exterior.distance(at) - s.INSERT - in_at_the_holes_end >= 0.95
 
 
-def test_a_12_mm_screw_fills_the_insert_and_stops_before_the_end():
-    """Countersunk screws are measured with their head, which lies in the cone below HEAD_TOP."""
+def test_a_12_mm_screw_holds_in_the_insert_and_stops_before_the_end():
+    """Countersunk screws are measured with their head, which lies in the cone below HEAD_TOP. One may be longer than it should be, and
+    its head flatter, and molten plastic fills some of the hole."""
     end = s.HEAD_TOP - (s.HEAD - s.SCREW) + 12.0
-    assert s.SEAM + 4.0 <= end <= s.SEAM + s.INSERT_DEEP
+    assert s.SEAM + 3.0 <= end <= s.SEAM + s.INSERT_DEEP - 1.0
 
 
 def test_foam_meets_bare_board(design):
@@ -101,9 +102,10 @@ def test_what_cant_be_printed_is_found(design):
     lying = {"lid": block(design, "lid", 0, 0, 20, 20, 9, 11)}
     assert failed(verify.printed(lying, case.tent(design), "lhs")) == set()
     table = Solid("lid", (Step("add", (Prism(box(0, 0, 20, 20), 5, 7), Prism(box(8, 8, 12, 12), 6, 11))),), case.tent(design))
-    assert failed(verify.printed({"lid": cad.build(table)}, case.tent(design), "lhs")) == {"lid prints without supports"}
+    assert failed(verify.printed({"lid": cad.build(table)}, case.tent(design), "lhs")) == {
+        "lid prints without supports", "nothing of lid starts in the air"}
     two = Solid("lid", (Step("add", (Prism(box(0, 0, 5, 5), 9, 11), Prism(box(8, 8, 12, 12), 9, 11))),), case.tent(design))
-    assert failed(verify.printed({"lid": cad.build(two)}, case.tent(design), "lhs")) == {"each part is one whole piece"}
+    assert failed(verify.printed({"lid": cad.build(two)}, case.tent(design), "lhs")) == {"lid is one whole piece"}
 
 
 def test_a_shelf_that_reaches_out_too_far_is_found(design):

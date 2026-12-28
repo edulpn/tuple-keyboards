@@ -5,8 +5,8 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
+from tuple_kb.build import half_board
 from tuple_kb.build.case import sizes as s
-from tuple_kb.build.half_board import lay_out
 from tuple_kb.core.geometry import key_shape
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import XY, Prism, Tent
@@ -21,7 +21,7 @@ def tent(design: Design) -> Tent:
 
 def edge(design: Design) -> Polygon:
     """The plate's, if it went all the way round."""
-    return clean(lay_out(design).outline.buffer(s.BOARD_IN))
+    return clean(half_board.outline(design).buffer(s.BOARD_IN))
 
 
 def inside(design: Design) -> Polygon:

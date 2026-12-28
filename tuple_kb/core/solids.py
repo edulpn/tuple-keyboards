@@ -10,6 +10,8 @@ from shapely.geometry import Point, Polygon, box
 XY = tuple[float, float]
 XYZ = tuple[float, float, float]
 
+THINNEST = 0.8                          # mm: no printed wall is thinner, nor what is round an insert. Shapes and checks both use it
+
 
 @dataclass(frozen=True)
 class Prism:
