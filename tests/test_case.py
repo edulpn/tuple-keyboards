@@ -15,6 +15,7 @@ from tuple_kb.core.parts import M2_INSERT
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.solids import Cylinder, Prism, Solid, Step
 from tuple_kb.verify import case as verify
+from tuple_kb.verify.case import stands
 
 
 @pytest.fixture(scope="module")
@@ -123,6 +124,18 @@ def test_an_insert_without_plastic_round_it_is_found(design):
         assert verify.held({"plate": body}, {"plate": [Cylinder((10, 10), 1.6, 0, 3)]}, case.tent(design), "lhs").ok == good
 
 
+def test_feet_that_let_it_tip_are_found(design):
+    """The corners look right for four feet, but then the long thumb key hangs out past them."""
+    square, middle = [(0, 0), (0, 100), (100, 100), (100, 0)], [(400.0, 50, 50)]
+    for y, good in ((-19, True), (-21, False)):                     # 3.92 N, 50 mm inside the edge
+        assert stands.firm(square, middle, [(50, y, 40)]).ok == good
+    assert not stands.firm(square, [(400.0, 50, 101)], [(50, 50, 40)]).ok
+    keyboard = design.keyboard
+    for feet, good in ((keyboard.case.feet, True), (((-19.0, -56.0),), False), ((case.screws(design)[0],), False)):
+        changed = replace(design, keyboard=replace(keyboard, case=replace(keyboard.case, feet=feet)))
+        assert stands.room_for_feet(changed).ok == good
+
+
 def test_a_lid_that_sits_too_tight_is_found(design):
     lid = block(design, "lid", 0, 0, 20, 20, 9, 11)
     for gap, good in ((0.2, True), (0.1, False)):
@@ -145,7 +158,7 @@ def test_the_files_lie_on_the_bed(design, tmp_path):
     case_parts = {f"{side}-{part}" for side in ("lhs", "rhs") for part in ("tub", "plate", "frame")}
     lids = {"lhs-lid-knob-ec11", "rhs-lid-trackpad-tps43", "rhs-lid-trackball-34"}
     own = {f"rhs-trackball-34-{part}" for part in ("bearing", "bearing-for-2mm-ball", "bearing-gauge", "carrying-ring",
-                                                     "cup-to-try")}
+                                                     "cup-to-try")} | {"lhs-knob-ec11-knob"}
     assert {file.name for file in written} == {f"tuple58-{part}.{kind}" for part in case_parts | lids | own for kind in ("stl", "step")}
     assert len(written) == len({*written}) and all(file.stat().st_size > 10_000 for file in written)
     for side in ("lhs", "rhs"):

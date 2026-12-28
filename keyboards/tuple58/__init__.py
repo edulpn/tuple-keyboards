@@ -126,6 +126,7 @@ KEYBOARD = Keyboard(
                     LidScrew((153.0, -53.4), lid=135, notch=False), LidScrew((134.0, -55.5), lid=90, notch=False)),
         pillars=((107.0, -20.0), (147.0, -46.0), (142.8, 2.0)),
         battery=(127.0, -31.2),
+        feet=((-4.0, -68.0), (-4.0, 6.0), (92.0, -102.0), (150.0, -56.0), (150.0, 24.0)),       # the third under the thumb keys
     ),
     bays={"inner": Bay(BAY, opening=OPENING)},
     builds={

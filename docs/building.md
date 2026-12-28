@@ -124,9 +124,9 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 5. Put the frame on, hold both together and turn them over. Put in the seven M3 screws, first loosely, then crosswise until they are snug.
 6. Screw the knob's or the trackball's board to its lid, or stick the trackpad into its pocket. The four keys' switches click into the lid and hold their board. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
 7. Plug the flat cable in (the trackball's goes down through the board's opening), lay the lid in place without pinching it, and put in the five M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
-8. Stick the feet on, put the keycaps and the knob on.
+8. Stick the five feet into the rings under the tub, and put the keycaps and the knob on.
 
-Press the plate at each corner: it has to give a little and come back everywhere.
+Press the plate hard at each corner: it gives about 0.2 mm, which is easier to feel than to see, and has to come back. If a corner doesn't move at all, something touches there.
 
 ## If something doesn't work
 

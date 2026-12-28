@@ -53,7 +53,7 @@ For one half:
 | lid to frame | M2 × 6, countersunk, as many as the keyboard has | M2, 3 mm long, pushed in until its top is 3.6 mm below the frame's |
 | board to plate | M2 × 5 with a flat underside (pan head), as many as the keyboard has | M2, 3 mm long |
 
-A module that is screwed to its lid adds its own. Under the tub go stick-on rubber feet.
+A module that is screwed to its lid adds its own. Under the tub go five stick-on rubber feet, in the rings that show their places. Four near the corners would let the half tip when the long thumb key is pressed. With these it takes about 30 N, ten times a hard key press.
 
 ## Heights
 

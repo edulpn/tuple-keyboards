@@ -76,6 +76,7 @@ class Case:
     lid_screws: tuple[LidScrew, ...]
     pillars: tuple[tuple[float, float], ...]        # with a foam pad on top, under the part of the board without the plate
     battery: tuple[float, float]            # the middle of its place on the floor
+    feet: tuple[tuple[float, float], ...]   # stick-on, where a ring under the floor shows them
 
 
 @dataclass(frozen=True)

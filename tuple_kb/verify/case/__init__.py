@@ -10,6 +10,7 @@ from tuple_kb.build.case.sizes import FIT, FLOAT, MOVES
 from tuple_kb.core.check import Check
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import THINNEST, Cylinder, Solid, Step, Tent
+from tuple_kb.verify.case import stands
 
 Bodies = Mapping[str, cad.Body]
 Inserts = Mapping[str, list[Cylinder]]
@@ -37,6 +38,7 @@ def checks(design: Design) -> Iterator[Check]:
         work += [(_print, name, body, tent, side) for name, body in whole.items() if side == "lhs" or name == "lid"]
         work += [(_print, name, cad.stood(cad.build(solid), up), None, side) for name, (solid, up) in own.items()]
         work += [(_together, whole, held_by, tent, side), (_fits, whole, some, side)]
+    yield from stands.checks(design, bodies[0].values())
     for found in cad.side_by_side(_done, work):
         yield from found
 

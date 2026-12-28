@@ -44,7 +44,6 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | 220 kΩ resistor, 0805 | 2 | 2 | 2 | 0805W8F2203T5E | [C17556](https://www.lcsc.com/product-detail/C17556.html) |
 | 1N4148W diode, SOD-123 | 1 | 1 | 1 | 1N4148W | [C81598](https://www.lcsc.com/product-detail/C81598.html) |
 | flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 2 | 2 | 2 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
-| knob for a 6 mm shaft, 18 mm wide at most | 1 | 1 | 1 |  |  |
 | M2 × 5 pan head screw | 4 | 4 | 4 |  |  |
 | M2 heat-set insert, 3.6 mm wide, 3 mm long | 4 | 4 | 4 |  |  |
 | trackpad, Azoteq TPS43 | 1 | 1 | 1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |
@@ -62,7 +61,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | M2 × 5 pan head screw | 8 | 8 | 8 |  |  |
 | M2 heat-set insert, 3.6 mm wide, 3 mm long | 18 | 18 | 18 |  |  |
 | closed-cell foam tape, 3 × 5 mm, sticky on one side, 1.0 m | 2 | 2 | 2 |  |  |
-| rubber foot, stick-on, 8 to 10 mm wide | 8 | 8 | 8 |  |  |
+| rubber foot, stick-on, 10 mm wide | 10 | 10 | 10 |  |  |
 
 ## The rest
 

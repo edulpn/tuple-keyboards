@@ -1,12 +1,13 @@
 from dataclasses import replace
 
+from plugins.modules.knob_ec11 import knob
 from tuple_kb.core import parts
 from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
 from tuple_kb.core.firmware import Encoder, ModuleKey, Qmk, Screen, Zmk
 from tuple_kb.core.plugin import Body, Kind, Needs, Plugin
 from tuple_kb.core.signals import Signal as S
-from tuple_kb.core.solids import Cylinder, Prism, cone, rectangle
+from tuple_kb.core.solids import Cylinder, Prism, rectangle
 
 TRACK = 0.25                        # mm
 KNOB = (0.0, 7.5)                   # its shaft
@@ -51,22 +52,19 @@ CARRIER = Carrier(
     screws=((-15.0, 13.5), (15.0, 13.5), (-16.0, -4.3), (2.0, -4.3)),
 )
 
-# The encoder as on the knob's own module. The screen's board lies in a pocket that leaves 1.2 mm of lid, open over its glass
-BODY_HIGH, BODY_TOP, LID, OVER = 4.5, -1.0, 2.0, 1.2
-BOARD = BODY_TOP - BODY_HIGH
+# The screen's board lies in a pocket that leaves 1.2 mm of lid, open over its glass
+LID, OVER = 2.0, 1.2
 BODY = Body(
-    lid_add=tuple(Cylinder(at, 2.6, BOARD, -LID + 0.5) for at in CARRIER.screws),
-    lid_cut=(Cylinder(KNOB, 3.75, -LID - 1, 1.0), Prism(rectangle((13.6, 13.1), at=KNOB), -LID - 1, BODY_TOP),
+    lid_add=tuple(Cylinder(at, 2.6, knob.BOARD, -LID + 0.5) for at in CARRIER.screws),
+    lid_cut=(*knob.lid_cut(KNOB, -LID - 1),
              Prism(rectangle((39.4, 13.2), at=SCREEN), -LID - 1, -OVER),
              Prism(rectangle((27.0, 7.5), 1.0, SEEN), -LID - 1, 1.0),
-             *(Cylinder(at, 1.6, BOARD - 1, BOARD + 3.7) for at in CARRIER.screws)),
-    inserts=tuple(Cylinder(at, 1.6, BOARD, BOARD + 3.0) for at in CARRIER.screws),
-    board=BOARD,
-    fills=(Prism(rectangle((13.0, 12.5), at=KNOB), BOARD, BODY_TOP), Cylinder(KNOB, 3.5, BODY_TOP, BODY_TOP + 7.0),
-           Cylinder(KNOB, 3.0, BODY_TOP + 7.0, BOARD + 24.5),
-           Prism(rectangle((15.0, 8.0), at=KNOB), BOARD - 3.5, BOARD - 1.6),      # its pins under the board
-           Prism(rectangle((38.0, 12.0), at=SCREEN), -OVER - 4.0, -OVER)),
-    seen=(Cylinder(KNOB, 9.0, 1.0, 14.0), cone(KNOB, 9.0, 14.0, 8.0, 15.0), Prism(rectangle((22.4, 5.6), at=SEEN), -OVER, -OVER + 0.2)),
+             *(Cylinder(at, 1.6, knob.BOARD - 1, knob.BOARD + 3.7) for at in CARRIER.screws)),
+    inserts=tuple(Cylinder(at, 1.6, knob.BOARD, knob.BOARD + 3.0) for at in CARRIER.screws),
+    board=knob.BOARD,
+    fills=(*knob.fills(KNOB), Prism(rectangle((38.0, 12.0), at=SCREEN), -OVER - 4.0, -OVER)),
+    prints={"knob": knob.printed(KNOB)},
+    seen=(*knob.seen(KNOB), Prism(rectangle((26.9, 7.4), 1.0, SEEN), -OVER, -OVER + 0.2)),
 )
 
 PLUGIN = Plugin(
@@ -82,8 +80,7 @@ PLUGIN = Plugin(
     carrier=CARRIER,
     body=BODY,
     outline=((-19.5, -20.5), (18.5, -20.5), (18.5, 16.5), (-19.5, 16.5)),
-    items=(parts.MODULE_CABLE, parts.Item("knob for a 6 mm shaft, 18 mm wide at most"),
-           parts.Item("thin insulated wire, 30 mm", 4), parts.Item("foam tape, 1 mm thick, 10 × 30 mm"),
+    items=(parts.MODULE_CABLE, parts.Item("thin insulated wire, 30 mm", 4), parts.Item("foam tape, 1 mm thick, 10 × 30 mm"),
            parts.Item("M2 × 5 pan head screw", len(CARRIER.screws)),
            replace(parts.M2_INSERT, count=len(CARRIER.screws))),
 )
