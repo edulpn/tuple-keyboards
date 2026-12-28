@@ -47,7 +47,8 @@ def test_a_modules_board_keeps_to_it(name):
     assert faults(board) == set()
     assert faults(board, footprint=turned) == {order}
     assert faults(board, footprint=other_way) == {order}
-    assert faults(board, nets={**plug.nets, "GPIO1": plug.nets["GPIO2"]}) == {order}
+    one, other = [name for name in plug.nets if name in set(S.__members__) - {"SDA", "SCL"}][:2]
+    assert faults(board, nets={**plug.nets, one: plug.nets[other]}) == {order}
 
 
 def test_the_half_board_keeps_to_it():

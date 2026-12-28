@@ -66,6 +66,11 @@ MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
     "knob-ec11": (("gpio1", (-7.5, 2.5)), ("GND", (-7.5, 0.0)), ("gpio2", (-7.5, -2.5)), ("col1", (7.0, -2.5)), ("BUTTON", (7.0, 2.5)),
                   # and its diode under the board: the stripe, where the current leaves, at the row
                   ("row4", (1.55, 8.2)), ("BUTTON", (4.85, 8.2))),
+    # Kailh's socket for Choc, from below the board: the two pads 12 mm apart, for each key and, in front, turned by half a turn; then
+    # the diodes, their stripes at the rows, towards the middle
+    "keys-choc4": (("mosi", (-13.02, 15.52)), ("KEY1", (-1.02, 13.32)), ("KEY2", (6.03, 15.52)), ("sclk", (18.03, 13.32)),
+                   ("KEY3", (-6.03, -15.52)), ("mosi", (-18.03, -13.32)), ("sclk", (13.02, -15.52)), ("KEY4", (1.02, -13.32)),
+                   *(("row0", (x, 4.25)) for x in (-3.4, -1.0)), *(("row1", (x, -4.25)) for x in (-3.4, -1.0))),
     # PixArt's datasheet r2.4, figures 1 and 5, turned over: pins 1 to 8 without 4 on the left, 16 to 9 on the right, from the front
     "trackball-34": (*(pin for pin in _down("+VCSEL miso sclk - module-cs 3V0 gpio2 gpio1".split(), -2.45, -3.18) if pin[0] != "-"),
                      *_down("-VCSEL -VCSEL 1V8 CN CP GND +VCSEL VCP".split(), 8.25, -2.29)),

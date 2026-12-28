@@ -49,6 +49,7 @@ RP2040_CE = Part("rp2040-ce", "RP2040 Community Edition board with the bottom ro
 NICE_NANO = Part("nice-nano-v2", "nice!nano v2 or SuperMini nRF52840", CONTROLLER_SOCKET, CONTROLLER_HEIGHT)
 DIODE = Part("1n4148w", "1N4148W diode, SOD-123", "sod-123-both-faces", 1.4, "1N4148W", "C81598")
 MX_SOCKET = Part("mx-hotswap-socket", "MX hotswap socket", "mx-hotswap-both-faces", 2.4, "CPG151101S11-16", "C41430893")
+CHOC_SOCKET = Part("choc-hotswap-socket", "Kailh Choc hotswap socket", "choc-hotswap-below", 1.8, "CPG135001S30", "C5333465")
 LED = Part("sk6812-mini-e", "SK6812 MINI-E LED", "sk6812-mini-e-both-faces", 1.9, "SK6812MINI-E", "C5149201")
 LED_BUFFER = Part("sn74lv1t34", "SN74LV1T34 buffer, SOT-23-5", "sot-23-5-both-faces", 1.5, "SN74LV1T34DBVR", "C100024")
 LED_RESISTOR = _resistor(values.LED_DATA_OHMS, "0805W8F3300T5E", "C17630")

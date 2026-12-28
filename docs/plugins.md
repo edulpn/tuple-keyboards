@@ -19,6 +19,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | modules | [Azoteq TPS43 trackpad](../plugins/modules/trackpad_tps43/README.md) | `trackpad-tps43` |
 | modules | [34 mm trackball](../plugins/modules/trackball_34/README.md) | `trackball-34` |
 | modules | [Rotary knob with a push button (EC11)](../plugins/modules/knob_ec11/README.md) | `knob-ec11` |
+| modules | [Four low-profile keys (Choc)](../plugins/modules/keys_choc4/README.md) | `keys-choc4` |
 
 ## Writing one
 
@@ -26,7 +27,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 2. Change `__init__.py`. The `id` is the folder's name with `-` for `_`.
 3. Write its `README.md`. The heading holds the plugin's title, and the line under it says where the page is, one folder deeper than in the template. Add the page to the table above.
 4. Run `python3 -m pytest`. Every plugin gets the standard checks in `tests/test_plugins.py`.
-5. Name it in a keyboard and run `python3 -m tuple_kb resolve <keyboard>`.
+5. Try a module in a build: `python3 -m tuple_kb check <keyboard> --build <name> --rhs <your-module>`. Name it in the keyboard to give it a build of its own.
 
 ## The fields
 

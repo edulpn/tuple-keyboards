@@ -21,9 +21,15 @@ NFC, WAKES, SLEEPS, ON_USB = ("the NFC pins are ordinary ones", "any key wakes a
 TUNED, SETTINGS = "each pointer is set as its module says", "what the parts need is switched on"
 
 
+KEYS_LEFT, KEYS_RIGHT, KEYS_BOTH = "keys-choc4 trackball-34", "knob-ec11 keys-choc4", "keys-choc4 keys-choc4"
+
+
 @cache
 def design(build):
-    return resolve(load_keyboards()["tuple58"], build, load_plugins())
+    """`build` can go on with a module for each half."""
+    name, *modules = build.split()
+    keyboard, name = load_keyboards()["tuple58"].with_modules(name, dict(zip(("lhs", "rhs"), modules, strict=False)))
+    return resolve(keyboard, name, load_plugins())
 
 
 def failed(build, change=lambda name, text: text):
@@ -32,7 +38,8 @@ def failed(build, change=lambda name, text: text):
     return {check.what for check in compare(d, files) if not check.ok}
 
 
-@pytest.mark.parametrize("build", BUILDS)
+@pytest.mark.parametrize("build", [*BUILDS, *(f"{build} {modules}" for build in ("wired", "wired-rgb", "wireless")
+                                              for modules in (KEYS_LEFT, KEYS_RIGHT, KEYS_BOTH))])
 def test_it_matches_the_half_board(build):
     assert failed(build) == set()
 
@@ -46,6 +53,11 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired", "keyboard.json", '"resolution": 2', '"resolution": 4', KNOB),
     ("wired", "keyboard.json", r'"enabled": true,(\s*"transport")', r'"enabled": false,\1', LINK),
     ("wired", "keyboard.json", r'("usb_detect": \{\s*"enabled": )true', r"\1false", LINK),
+    (f"wired {KEYS_LEFT}", "keyboard.json", '"GP7"', '"GP6"', KEYS),
+    (f"wired {KEYS_RIGHT}", "keyboard.json", '"GP6"', '"GP7"', KEYS),
+    (f"wired {KEYS_BOTH}", "keymap.c", r"KC_VOLD,(\s*)KC_VOLU", r"KC_VOLU,\1KC_VOLD", KEYMAP),
+    (f"wireless {KEYS_LEFT}", "_lhs.overlay", "&gpio0 11 ", "&gpio1 0 ", KEYS),
+    (f"wireless {KEYS_RIGHT}", "_rhs.overlay", "col-offset = <8>", "col-offset = <6>", KEYS),
     ("wired", "config.h", "TX_PIN GP0", "TX_PIN GP1", LINK),
     ("wired", "config.h", "115200", "230400", LINK),
     ("wired", "config.h", "#define SERIAL_USART_FULL_DUPLEX\n", "", LINK),

@@ -51,7 +51,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [wired, wired-rgb, wireless, wired-trackball, wired-rgb-trackball, wireless-trackball]
+        build: [wired, wired-rgb, wireless, wired-trackball, wired-rgb-trackball, wireless-trackball,
+                wired --lhs keys-choc4 --rhs trackball-34, wireless --lhs trackball-34 --rhs keys-choc4]
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -62,7 +63,7 @@ jobs:
           load: true
           tags: tuple
           cache-from: type=gha
-      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb check --build ${{ matrix.build }}
+      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb check tuple58 --build ${{ matrix.build }}
 
   # everything needed to build one, and the firmware's source files for the two jobs below
   files:
@@ -83,6 +84,11 @@ jobs:
       - run: |
           for step in order print parts firmware; do
             docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb "$step"
+          done
+          # and the firmware of some builds with other modules
+          for build in "wired --lhs keys-choc4 --rhs trackball-34" "wireless --lhs trackball-34 --rhs keys-choc4"; do
+            # shellcheck disable=SC2086
+            docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --build $build
           done
       - id: pins
         run: echo "qmk=$(sed -n 's/^REVISION = "\([^"]*\)".*/\1/p' tuple_kb/build/firmware/qmk.py)" >> "$GITHUB_OUTPUT"

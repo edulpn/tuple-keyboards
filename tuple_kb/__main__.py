@@ -1,17 +1,37 @@
-"""python3 -m tuple_kb <step> [<keyboard>] [--build <name>]"""
+"""python3 -m tuple_kb <step> [<keyboard>] [--build <name>] [--lhs <module>] [--rhs <module>]"""
 import argparse
 import sys
+from collections.abc import Mapping
+from itertools import product
 from pathlib import Path
 
 from tuple_kb import verify
 from tuple_kb.build import firmware, order, parts_list
 from tuple_kb.build.case import files as printed
+from tuple_kb.core.keyboard import SIDES, Keyboard
+from tuple_kb.core.plugin import Kind, Plugin
 from tuple_kb.core.resolver import Design, ResolveError, resolve
 from tuple_kb.registry import load_keyboards, load_plugins
 from tuple_kb.render import boards, case
 
-SHARED = {"order": order.files, "print": printed.files, "parts": parts_list.files,         # one set of files for all builds
-          "render": lambda designs, folder: [*boards.pictures(designs, folder), *case.pictures(designs, folder)]}
+# One set of files for all builds. `more`: designs with the modules that go in the bays, but in none of the builds
+SHARED = {"order": lambda designs, more, folder: order.files([*designs, *more], folder),
+          "print": lambda designs, more, folder: printed.files([*designs, *more], folder),
+          "parts": lambda designs, more, folder: parts_list.files(designs, folder),
+          "render": lambda designs, more, folder: [*boards.pictures([*designs, *more], folder), *case.pictures(designs, folder)]}
+
+
+def on_either_half(keyboard: Keyboard, plugins: Mapping[str, Plugin]) -> list[Design]:
+    """Each module on each half, in the first build that can take it."""
+    designs = []
+    for side, module in product(SIDES, (plugin.id for plugin in plugins.values() if plugin.kind is Kind.MODULE)):
+        for build in keyboard.builds:
+            try:
+                designs.append(resolve(*keyboard.with_modules(build, {side: module}), plugins))
+                break
+            except ResolveError:
+                continue
+    return designs
 
 
 def describe(design: Design) -> str:
@@ -52,18 +72,29 @@ def main(argv: list[str] | None = None) -> int:
         step.add_argument("keyboard", nargs="?", choices=sorted(keyboards), help="all of them when left out")
         if name in (*SHARED, "firmware"):
             step.add_argument("--out", type=Path, default=Path("out"), help="folder to write to")
-        if name not in SHARED:
-            step.add_argument("--build", help="only this one; all of them when left out")
+        step.add_argument("--build", help="only this one; all of them when left out")
+        for side in SIDES:
+            step.add_argument(f"--{side}", metavar="MODULE", help=f"the module on the {side}, in place of the build's own")
     args = parser.parse_args(argv)
 
     plugins, texts, failed = load_plugins(), [], False
+    instead = {side: module for side in SIDES if (module := getattr(args, side))}
+    if instead and not (args.keyboard and args.build):
+        parser.error("--lhs and --rhs need a keyboard and its --build")
+    chosen = [(keyboard, tuple(keyboard.builds)) for keyboard in ([keyboards[args.keyboard]] if args.keyboard else keyboards.values())]
+    if args.build:
+        if unknown := [keyboard.id for keyboard, builds in chosen if args.build not in builds]:
+            parser.error(f"no build {args.build!r} of {', '.join(unknown)}: it has {', '.join(keyboards[unknown[0]].builds)}")
+        chosen = [(added, (name,)) for added, name in (keyboard.with_modules(args.build, instead) for keyboard, _ in chosen)]
     if args.step in SHARED:
-        for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
-            designs = [resolve(keyboard, build, plugins) for build in keyboard.builds]
-            print(*SHARED[args.step](designs, args.out / keyboard.id / "shared"), sep="\n")
+        for keyboard, builds in chosen:
+            designs = [resolve(keyboard, build, plugins) for build in builds]
+            folder = args.out / keyboard.id / (builds[0] if args.build else "shared")
+            more = [] if args.build else on_either_half(keyboard, plugins)
+            print(*SHARED[args.step](designs, more, folder), sep="\n")
         return 0
-    for keyboard in [keyboards[args.keyboard]] if args.keyboard else keyboards.values():
-        for build in [args.build] if args.build else keyboard.builds:
+    for keyboard, builds in chosen:
+        for build in builds:
             try:
                 design = resolve(keyboard, build, plugins)
                 if args.step == "firmware":

@@ -1,6 +1,6 @@
 """What a keyboard is: keys, bays, builds and modules, as data. Plugins are named by id."""
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from tuple_kb.core.board import Hole, Text, Wire
 from tuple_kb.core.firmware import Layer
@@ -98,3 +98,14 @@ class Keyboard:
     case: Case
     builds: Mapping[str, Build]
     layers: tuple[Layer, ...]               # the default keymap, from the one that is always on
+
+    def with_modules(self, build: str, modules: Mapping[str, str]) -> tuple["Keyboard", str]:
+        """With one more build, and its name: like that one, but for these modules, by side, each in the half's first bay. The others
+        stay, as the half board has room for the parts of all of them."""
+        if not modules:
+            return self, build
+        name, found = build, self.builds[build]
+        for side, module in modules.items():
+            name += f"-{side}-{module}"
+            found = replace(found, modules={**found.modules, side: {**found.modules.get(side, {}), next(iter(self.bays)): module}})
+        return replace(self, builds={**self.builds, name: found}), name

@@ -46,6 +46,14 @@ MX_HOTSWAP = Footprint(
                   (math.dist(_PIN_1, _PIN_2) + 3.05, 3.05), side * math.degrees(math.atan2(-2.54, 1.27))) for side in (1, -1))),
     bodies=(((-7.0, 0.6, 7.0, 7.2), "down"), ((-7.0, -7.0, 7.0, 7.0), "up")),         # the socket, the switch
 )
+# Kailh's CPG135001S30 under one face, for the first Choc switches (PG1350). From kiswitch's SW_Hotswap_Kailh_Choc_V1, its y turned round
+CHOC_HOTSWAP_BELOW = Footprint(
+    "choc-hotswap-below",
+    (Pad("S1", (-3.5, 6.0), (2.55, 2.5), "B"), Pad("S2", (8.5, 3.8), (2.55, 2.5), "B")),
+    holes=(Hole((0, 0), (3.45, 3.45)), Hole((-5.5, 0), (1.9, 1.9)), Hole((5.5, 0), (1.9, 1.9)),
+           Hole((0, 5.9), (3.05, 3.05)), Hole((5.0, 3.8), (3.05, 3.05))),
+    bodies=(((-2.3, 1.4, 7.6, 8.3), "down"), ((-6.9, -6.9, 6.9, 6.9), "up")),       # the socket, the switch
+)
 SK6812_MINI_E = Footprint(                          # shines up through its cutout, into the switch
     "sk6812-mini-e-both-faces",
     _mirrored(tuple(Pad(name, (x * 2.775, y * 0.75 - 5.05), (1.35, 0.82), "B")
@@ -196,4 +204,5 @@ JUMPER = Footprint(                                 # two pads a blob of solder 
 FOOTPRINTS: Mapping[str, Footprint] = {f.id: f for f in (
     MX_HOTSWAP, SK6812_MINI_E, DIODE, DIODE_BELOW, PRO_MICRO, USB4085, CHIP_0805, CHIP_1206, SURGE, FUSE_1812, JST_PH, SLIDE_SWITCH,
     BUTTON_6MM,
-    PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}
+    PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, CHOC_HOTSWAP_BELOW,
+    TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}

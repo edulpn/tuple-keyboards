@@ -58,7 +58,8 @@ def test_a_wrong_net_is_found(name):
     connector = connector_of(name)
     nets = dict(connector.nets)
     assert SIGNALS in faults(name, lambda board: with_connector(board, nets={k: v for k, v in nets.items() if k != "GND"}))
-    assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "GPIO1": nets["GPIO2"], "GPIO2": nets["GPIO1"]}))
+    one, other = [contact for contact, net in nets.items() if contact not in ("GND", "3V3", "RAW")][:2]
+    assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, one: nets[other], other: nets[one]}))
     assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "AUX": "GND"}))
     wanted = [net for net, _ in contacts.MODULES[name]]
     for one, other in combinations(sorted(set(wanted)), 2):

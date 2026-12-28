@@ -6,6 +6,7 @@ from tuple_kb.registry import load_plugins
 
 EITHER_WAY = {"0805-both-faces", "0805-above", "0805-below", "1206-both-faces", "fuse-1812-both-faces", "sod-323-both-faces",
               "slide-switch", "button-6mm",                     # these work both ways
+              "choc-hotswap-below",                             # its posts only go into their holes one way
               "solder-jumper-both-faces"}                       # and this is no part to turn
 NAMED = {"tps43-pads": "RDY", "pmw3610-below": "PIN 1"}         # printed as text on the board
 

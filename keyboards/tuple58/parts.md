@@ -41,6 +41,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 |---|---|---|---|---|---|
 | rotary encoder with a push button (Alps EC11E) | 1 | 1 | 1 | EC11E15244G1 | [C370970](https://www.lcsc.com/product-detail/C370970.html) |
 | module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 2 | 2 | 2 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
+| 220 kΩ resistor, 0805 | 2 | 2 | 2 | 0805W8F2203T5E | [C17556](https://www.lcsc.com/product-detail/C17556.html) |
 | 1N4148W diode, SOD-123 | 1 | 1 | 1 | 1N4148W | [C81598](https://www.lcsc.com/product-detail/C81598.html) |
 | flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 2 | 2 | 2 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
 | knob for a 6 mm shaft, 18 mm wide at most | 1 | 1 | 1 |  |  |

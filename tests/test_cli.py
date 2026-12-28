@@ -2,6 +2,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from tuple_kb.registry import load_plugins
+
 ROOT = Path(__file__).parents[1]
 
 
@@ -29,8 +31,25 @@ def test_resolve_shows_one_build():
 
 def test_a_design_that_does_not_resolve_fails_the_command():
     done = run("resolve", "tuple58", "--build", "telepathic")
-    assert done.returncode == 1
-    assert "[unknown] no build 'telepathic'" in done.stderr
+    assert done.returncode == 2
+    assert "no build 'telepathic' of tuple58: it has wired, " in done.stderr
+
+
+def test_a_build_can_have_other_modules(tmp_path):
+    done = run("firmware", "tuple58", "--build", "wired", "--lhs", "keys-choc4", "--out", str(tmp_path))
+    assert done.returncode == 0, done.stderr
+    assert [folder.name for folder in (tmp_path / "tuple58").iterdir()] == ["wired-lhs-keys-choc4"]
+    done = run("resolve", "tuple58", "--lhs", "keys-choc4")
+    assert done.returncode == 2 and "--lhs and --rhs need a keyboard and its --build" in done.stderr
+    done = run("resolve", "tuple58", "--build", "wired", "--rhs", "a-harp")
+    assert done.returncode == 1 and "a-harp" in done.stderr
+
+
+def test_every_modules_board_can_be_ordered(tmp_path):
+    done = run("order", "tuple58", "--out", str(tmp_path))
+    assert done.returncode == 0, done.stderr
+    boards = {file.name.removesuffix("-gerbers.zip") for file in tmp_path.rglob("*-gerbers.zip")}
+    assert boards == {"tuple58-half-board", *(name for name, plugin in load_plugins().items() if plugin.carrier)}
 
 
 def test_render_draws_every_board_from_both_sides_and_the_case(tmp_path):
@@ -38,7 +57,7 @@ def test_render_draws_every_board_from_both_sides_and_the_case(tmp_path):
     assert done.returncode == 0, done.stderr
     drawn = [Path(line) for line in done.stdout.splitlines()]
     boards = {f"{board}-{end}.png" for board, ends in (("half-board", ("lhs", "rhs")), ("knob-ec11", ("above", "below")),
-                                                       ("trackpad-tps43", ("above", "below")),
+                                                       ("keys-choc4", ("above", "below")), ("trackpad-tps43", ("above", "below")),
                                                        ("trackball-34", ("above", "below"))) for end in ends}
     assert {file.name for file in drawn} == boards | {"case.png", "case-front.png", "case-back.png", "case-apart.png"} | {
         "case-trackball-34.png", "case-front-trackball-34.png", "case-cut-trackball-34.png"}

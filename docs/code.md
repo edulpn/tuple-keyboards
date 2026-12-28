@@ -119,7 +119,7 @@ It stops the build, naming the plugins involved, when:
 
 ## Commands
 
-`python3 -m tuple_kb <step> <keyboard> [--build <name>]`, in the [container](../CONTRIBUTING.md):
+`python3 -m tuple_kb <step> <keyboard> [--build <name> [--lhs <module>] [--rhs <module>]]`, in the [container](../CONTRIBUTING.md):
 
 | step | what it does |
 |---|---|
@@ -131,4 +131,12 @@ It stops the build, naming the plugins involved, when:
 | `parts` | writes the [parts page](ordering.md) and a table for a shop's cart |
 | `render` | draws those boards from both sides, and the case |
 
-Outputs go to `out/<keyboard>/<build>/`; what the builds share, the boards and the case, goes to `out/<keyboard>/shared/` and has no `--build`.
+Outputs go to `out/<keyboard>/<build>/`; what the builds share, the boards and the case, goes to `out/<keyboard>/shared/`.
+
+**Any module on any half:** `--lhs` and `--rhs` put another [module](modules.md) in a build, for every step. This checks four keys beside a trackball, and `order`, `print`, `firmware` and `parts` write what it takes:
+
+```sh
+python3 -m tuple_kb check tuple58 --build wired --lhs keys-choc4 --rhs trackball-34
+```
+
+Its files go to a folder with the modules in its name. Without `--build`, `order` and `print` write the board of every module there is, and its lid for either half.

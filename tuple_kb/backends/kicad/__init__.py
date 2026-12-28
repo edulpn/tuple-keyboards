@@ -178,7 +178,8 @@ def _rules(out) -> None:
 
 
 def _nets(out, board: Board) -> dict[str, pcbnew.NETINFO_ITEM]:
-    names = sorted({str(net) for _, _, net in board.pads() if net})
+    laid = {str(copper.net) for copper in (*board.tracks, *board.vias, *board.areas) if copper.net}
+    names = sorted(laid | {str(net) for _, _, net in board.pads() if net})
     nets = {}
     for name in names:
         nets[name] = pcbnew.NETINFO_ITEM(out, name)
