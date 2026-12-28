@@ -53,10 +53,10 @@ The code is in [`build/firmware/pointing`](../tuple_kb/build/firmware/pointing),
 
 What matters for how it feels:
 
-- **The sensor stays awake.** The trackball's would doze off an eighth of a second after the ball stops, and be late for the next movement. By cable it never rests. On battery it does so after 8 s, and then still looks every 20 ms.
+- **The sensor stays awake.** The trackball's would doze off an eighth of a second after the ball stops, and be late for the next movement. By cable it never rests. On battery it does so after 8 s, in three stages: it still looks every 20 ms for more than a minute, then every 40 ms, and after ten minutes every 100 ms. So the first movement never comes more than 0.1 s late.
 - **Nothing is lost between the halves.** The wired link only carries the latest report, so a half sends how far its module has gone in all, and the other one takes the difference.
 - **Slow movements are smooth.** The ball is read at 1600 counts per inch, twice as finely as the pointer moves, and what is left over from one report counts in the next.
-- **A held key works at once.** Both firmwares take 0.2 s to tell a held `Enter` from a tapped one. The pointer doesn't wait for that, or a quick scroll would first push it out of the window.
+- **A held key works at once.** Both firmwares take 0.2 s to tell a held `Enter` from a tapped one. The pointer doesn't wait for that, or a quick scroll would first push it out of the window. Nor does a click with another key: once `N` has been tapped while `Enter` is down, `Enter` counts as held.
 - **A sensor that fails for a moment** is found and set up again, within 2 s, or 5 s on battery. After half a minute without a key a wireless half only looks again when something moves or a key is pressed.
 
 A [test](../tests/test_pointing.py) runs all of `core` on a computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, a simulated [trackpad](../tests/pointing/pad.c), two halves under QMK, and each half under ZMK. What only a real module can show is under [not proven yet](firmware.md#not-proven-yet).

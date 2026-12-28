@@ -4,9 +4,10 @@
 //   send               the half with USB reports: X Y H V                      restart       the other half counts from 0 again
 //   move X Y, pad ONE TWO FINGERS X Y        what happens to the module        layers BITS   that are on
 //   run MS             QMK's loop goes round: says how far the pointer and the wheel went, and the buttons that it saw
-//   suspend MS         the computer sleeps, and wakes. It says the same
+//   suspend MS         the computer sleeps, and wakes. It says the same. `look` while it sleeps is `asleep DX DY`, before it
 //   type KEYCODE       a key goes down       wait MS       hold BUTTONS   the other half's pointer has them down, and `buttons`
 //   down KEYCODE, up KEYCODE     a key that is a layer while it is held. `up` is a tap, and says whether QMK may send it
+//   repeats KEYCODE    how many ms after a tap the same key repeats when it is held
 //   button BUTTONS     keys have them down   link 0|1      again          the keyboard starts again, with what it has stored
 #include <stdio.h>
 #include <string.h>
@@ -18,6 +19,7 @@
 
 bool pointing_device_driver_init(void);
 void housekeeping_task_kb(void);
+void suspend_power_down_kb(void);
 void suspend_wakeup_init_kb(void);
 report_mouse_t pointing_device_driver_get_report(report_mouse_t report);
 report_mouse_t pointing_device_task_combined_kb(report_mouse_t lhs, report_mouse_t rhs);
@@ -34,6 +36,7 @@ uint32_t eeconfig_read_kb(void) { return stored; }
 void eeconfig_update_kb(uint32_t value) { stored = value; }
 void pointing_device_init_user(void) {}
 void housekeeping_task_user(void) {}
+void suspend_power_down_user(void) {}
 void suspend_wakeup_init_user(void) {}
 bool is_keyboard_left(void) { return usb_on_lhs; }
 bool is_transport_connected(void) { return linked; }
@@ -73,13 +76,16 @@ void i2c_init(void) { i2c_is_on = true; }
 void palSetLineMode(pin_t pin, int mode) { stop("a bus that nothing holds"); }
 
 // The address is the 7 bits of the chip's, and one for the driver
-static i2c_status_t status(uint8_t address, bool answered) { return i2c_is_on && !(address & 1) && answered ? I2C_STATUS_SUCCESS : -1; }
+static i2c_status_t status(uint8_t address, bool answered, uint16_t timeout) {
+    if (timeout > 10) stop("the whole keyboard waits for a bus that hangs");
+    return i2c_is_on && !(address & 1) && answered ? I2C_STATUS_SUCCESS : -1;
+}
 i2c_status_t i2c_transmit(uint8_t address, const uint8_t *data, uint16_t length, uint16_t timeout) {
-    return status(address, module_i2c_write(address >> 1, data, length));
+    return status(address, module_i2c_write(address >> 1, data, length), timeout);
 }
 i2c_status_t i2c_transmit_and_receive(uint8_t address, const uint8_t *data, uint16_t length, uint8_t *into, uint16_t into_length,
                                       uint16_t timeout) {
-    return status(address, module_i2c_read(address >> 1, data, length, into, into_length));
+    return status(address, module_i2c_read(address >> 1, data, length, into, into_length), timeout);
 }
 
 void wait_us(uint16_t us) { module_waits(us); }
@@ -110,9 +116,16 @@ static void run(int ms) {
     }
 }
 
-// QMK goes on asking then, but does nothing else
+// QMK's `protocol_pre_task` stays in a loop then, in which only the link goes on. It leaves that in the middle of its own round, so what comes
+// after it is done once before QMK hears that the computer woke.
+static pointer_t meanwhile;
+
 static void suspend(int ms) {
-    for (; ms > 0; ms -= 17, now += 17000000) adds(asks());
+    for (; ms > 0; ms -= 17, now += 17000000) suspend_power_down_kb();
+    moves(meanwhile);
+    meanwhile = (pointer_t){0};
+    adds(asks());
+    housekeeping_task_kb();
     suspend_wakeup_init_kb();
 }
 
@@ -152,6 +165,8 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "pad") && scanf("%d %d %d %d %d", &a, &b, &c, &x, &y) == 5) pad_says(a, b, c, x, y);
         else if (!strcmp(what, "run") && scanf("%d", &a)) run(a), says();
         else if (!strcmp(what, "suspend") && scanf("%d", &a)) suspend(a), says();
+        else if (!strcmp(what, "asleep") && scanf("%d %d", &a, &b) == 2) meanwhile = (pointer_t){.x = a, .y = b};
+        else if (!strcmp(what, "repeats") && scanf("%i", &a)) printf("%d\n", get_quick_tap_term(a, NULL));
         else if (!strcmp(what, "restart")) memset(&on_the_link, 0, sizeof(on_the_link));
         else if (!strcmp(what, "layers") && scanf("%d", &a)) layer_state = a;
         else if (!strcmp(what, "type") && scanf("%i", &a)) type(a);

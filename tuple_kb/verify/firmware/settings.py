@@ -21,6 +21,7 @@ ALWAYS = {
         Setting("volume and brightness keys", "keyboard.json", r'"extrakey": true'),
         Setting("mouse keys", "keyboard.json", r'"mousekey": true'),
         Setting("no key that wipes the settings while it is plugged in", "keyboard.json", r'"bootmagic": false'),
+        Setting("a key that is held once another was tapped inside it", "keyboard.json", r'"tapping": \{\s*"permissive_hold": true'),
         Setting("as many keys at once as there are", "keyboard.json", r'"host": \{\s*"default": \{\s*"nkro": true'),
         Setting("and the code for that", "keyboard.json", r'"features": \{[^}]*"nkro": true'),
         Setting("a half that started before the computer looks for USB again", "keyboard.json", r'"watchdog": true'),
@@ -44,8 +45,10 @@ ALWAYS = {
         Setting("sleep, but not before 2 hours", ".conf", r"CONFIG_ZMK_IDLE_SLEEP_TIMEOUT=7200000\n"),
         Setting("a mouse button that is a layer while it is held", ".keymap",
                 r'mouse_lt: mouse_lt \{\s+compatible = "zmk,behavior-hold-tap";\s+#binding-cells = <2>;[^}]*'
-                r'flavor = "tap-preferred";[^}]*tapping-term-ms = <200>;[^}]*quick-tap-ms = <200>;[^}]*bindings = <&mo>, <&mkp>;'),
-        Setting("a key that repeats when it is tapped and then held", ".keymap", r"\n&lt \{\s+quick-tap-ms = <200>;\s+\};"),
+                r'flavor = "balanced";\s+tapping-term-ms = <200>;\s+bindings = <&mo>, <&mkp>;'),
+        Setting("a key that is held once another was tapped inside it, and repeats when it is tapped and then held", ".keymap",
+                r'\n&lt \{\s+flavor = "balanced";\s+quick-tap-ms = <200>;\s+\};'),
+        Setting("room for what comes from the other half", ".conf", r"CONFIG_ZMK_SPLIT_BLE_CENTRAL_POSITION_QUEUE_SIZE=32\n"),
         Setting("the names of the files to put on it", "build.yaml",
                 r"_lhs\n    artifact-name: \w+_lhs\n(?:.*\n)*.*_rhs\n    artifact-name: \w+_rhs\n"),
         Setting("two free layers for Studio", ".keymap", r'(?:extra\d \{\s+status = "reserved";\s+\};\s+){2}\};\s+\};\s*$'),
@@ -75,6 +78,7 @@ LEDS = (
 POINTER = {
     "qmk": (
         Setting("16 bits for how far the pointer has gone", "config.h", r"#define MOUSE_EXTENDED_REPORT\n"),
+        Setting("no Enter from a second scroll soon after a short one", "config.h", r"#define QUICK_TAP_TERM_PER_KEY\n"),
         Setting("I2C", "rules.mk", r"I2C_DRIVER_REQUIRED = yes\n"),
         Setting("a fast I2C", "config.h", r"#define I2C1_CLOCK_SPEED 400000\n"),
     ),

@@ -9,7 +9,7 @@
 #define NEVER -1000000000LL
 
 extern long long now;                       // ns, counting the shortest time that every wait can take
-extern bool level[LINES], output[LINES], there;     // whether the module is there at all
+extern bool level[LINES], output[LINES], there, loose;     // whether the module is there at all, and its cable
 
 void stop(const char *why);                 // the code has done what the hardware wouldn't put up with
 void at_least(long long since, long long ns, const char *what);

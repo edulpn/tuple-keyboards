@@ -44,6 +44,8 @@ def sources(design: Design) -> dict[str, str]:
     config |= {key: value for added in adds for key, value in added.config.items()}
     main = {key: value for added in adds for key, value in added.main.items()}
     knob = {"CONFIG_EC11": "y", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD": "y"}
+    # the other half's keys and pointer come through one queue, and a key's end that doesn't fit would leave it down
+    main["CONFIG_ZMK_SPLIT_BLE_CENTRAL_POSITION_QUEUE_SIZE"] = 32
     own = {side: (main if side == central(design) else {}) | (knob if side in common.encoders(design) else {})
            | (I2C_TIMEOUT if side in pointing.pointers(design) else {}) | (SCREEN if side in common.screens(design) else {})
            for side in sides}
@@ -364,20 +366,19 @@ def _pins(pins: list[str], flags: str) -> str:
     return "\n        , ".join(f"<{one} {flags}>" for one in pins)
 
 
-# ZMK's own `lt`, for a mouse button instead of a key
+# ZMK's own `lt`, for a mouse button instead of a key. Tapped and at once held it doesn't repeat: after a right click one aims at the menu
 MOUSE_LT = '''        mouse_lt: mouse_lt {
             compatible = "zmk,behavior-hold-tap";
             #binding-cells = <2>;
             display-name = "Layer or mouse button";
-            flavor = "tap-preferred";
+            flavor = "balanced";
             tapping-term-ms = <200>;
-            quick-tap-ms = <200>;
             bindings = <&mo>, <&mkp>;
         };
 
 '''
-# Tapped and at once held, the key repeats, as in QMK. ZMK only does so when it is told the time
-REPEATS = "\n&lt {\n    quick-tap-ms = <200>;\n};\n"
+# Held as soon as another key was tapped inside it, or a quick chord would type both. Tapped and at once held, the key repeats, as in QMK
+REPEATS = '\n&lt {\n    flavor = "balanced";\n    quick-tap-ms = <200>;\n};\n'
 # The same two, which a pointer knows of before they are decided: pointing/core/use.h
 POINTER_LT = "".join(f'''        pointer_{name}: pointer_{name} {{
             compatible = "tuple,behavior-layer-tap";

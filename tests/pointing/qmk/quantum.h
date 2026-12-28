@@ -11,6 +11,8 @@
 #define IS_QK_LAYER_TAP(code) ((code) >= 0x4000 && (code) <= 0x4FFF)
 #define QK_LAYER_TAP_GET_TAP_KEYCODE(code) ((code) & 0xFF)
 #define QK_LAYER_TAP_GET_LAYER(code) (((code) >> 8) & 0xF)
+#define IS_MOUSE_KEYCODE(code) ((code) >= 0xCD && (code) <= 0xDF)
+#define QUICK_TAP_TERM 200
 #define IS_KEYEVENT(event) ((event).is_key)
 
 typedef struct {
@@ -51,7 +53,9 @@ uint32_t eeconfig_read_kb(void);
 void eeconfig_update_kb(uint32_t value);
 void pointing_device_init_user(void);
 void housekeeping_task_user(void);
+void suspend_power_down_user(void);
 void suspend_wakeup_init_user(void);
+uint16_t get_quick_tap_term(uint16_t keycode, keyrecord_t *record);
 bool process_record_user(uint16_t keycode, keyrecord_t *record);
 bool pre_process_record_user(uint16_t keycode, keyrecord_t *record);
 bool is_keyboard_left(void);

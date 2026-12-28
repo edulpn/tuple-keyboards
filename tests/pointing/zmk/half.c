@@ -1,10 +1,11 @@
 // A half under ZMK, with a simulated module: from its sensor to the input events that it reports. One command per line on stdin:
 //   run MS             lets time pass         move X Y         the ball                    pad ONE TWO FINGERS X Y     the trackpad
-//   sleep, awake       what ZMK says          layers BITS      that are on                 button BUTTONS   keys have them down
+//   sleep, awake, idle what ZMK says          layers BITS      that are on                 button BUTTONS   keys have them down
 //   type PAGE KEY      a key goes down        tune N           a key for the pointer       fed              see bench.h
 //   down, up           a key that is layer 3 while it is held. `up` says whether ZMK took it for a tap
 //   wheel UP           a knob's click        full 0|1      the queue for events     power, get AT    see bench.c
 //   theirs TYPE CODE VALUE SYNC               an event from the other half                 again            starts anew, with what was stored
+//   runs               how often our code ran since the last time
 // It says TYPE CODE VALUE SYNC of every event that it reports.
 #include <stdio.h>
 #include "bench.h"
@@ -64,6 +65,8 @@ static void look_at_pins(void) {
         if (when[i] && module_reads(i) == (when[i] == GPIO_INT_LEVEL_HIGH)) watchers[i]->handler(NULL, watchers[i], BIT(i));
 }
 
+static int runs;
+
 static void run(int ms) {
     for (long long end = now + ms * 1000000LL; now < end; now += 1000000) {
         look_at_pins();
@@ -72,6 +75,7 @@ static void run(int ms) {
             if (!work || (int32_t)(waiting[i].due - k_uptime_get_32()) > 0) continue;
             waiting[i].work = NULL;
             work->handler(work);
+            runs++;
         }
     }
 }
@@ -204,6 +208,8 @@ int main(void) {
         else if (!strcmp(what, "pad") && scanf("%d %d %d %d %d", &a, &b, &c, &x, &y) == 5) pad_says(a, b, c, x, y);
         else if (!strcmp(what, "sleep")) becomes(ZMK_ACTIVITY_SLEEP);
         else if (!strcmp(what, "awake")) becomes(ZMK_ACTIVITY_ACTIVE);
+        else if (!strcmp(what, "idle")) becomes(ZMK_ACTIVITY_IDLE);
+        else if (!strcmp(what, "runs")) printf("%d\n", runs), runs = 0;
         else if (!strcmp(what, "power")) module_loses_power();
         else if (!strcmp(what, "get") && scanf("%i", &a)) printf("%d\n", module_register(a));
         else if (!strcmp(what, "full") && scanf("%d", &a)) full = a;

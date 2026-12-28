@@ -6,7 +6,7 @@
 
 long long now;
 bool level[LINES], output[LINES];
-bool there = true;
+bool there = true, loose;
 static bool is_ball;
 static bool pulled_up[LINES];
 
@@ -48,6 +48,7 @@ void module_write(line_t line, bool high) {
 }
 
 bool module_reads(line_t line) {
+    if (loose) return line != LINE_GPIO1;           // it says that there is news, and what it says is all ones
     return !there || (is_ball ? ball_reads(line) : pad_reads(line));
 }
 

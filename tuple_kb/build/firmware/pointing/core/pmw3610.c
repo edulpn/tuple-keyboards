@@ -16,7 +16,12 @@
 #define LOOKS 0x0D                          // every 4 ms, and less often once the ball has been still for a while
 #define NEVER_RESTS 0xF0                    // or always
 #define RUNS_FOR 250                        // times 32 ms: aiming is many small movements, and each should find the sensor awake
-#define RESTS_FOR 2                         // times 10 ms: between two looks after that
+// Then it rests, deeper and deeper: how often it looks, times 10 ms, and for how long. So the first movement is 0.1 s late at most
+#define REST_1 2                            // every 20 ms
+#define REST_1_FOR 255                      // times 16 looks: 82 s
+#define REST_2 4                            // every 40 ms
+#define REST_2_FOR 117                      // times 128 looks: 10 minutes
+#define REST_3 10                           // every 100 ms
 
 static void send(uint8_t byte) {
     for (uint8_t bit = 0x80; bit; bit >>= 1) {
@@ -107,8 +112,11 @@ static bool set_up(const pointing_t *settings) {
     for (uint8_t address = 0x02; address <= 0x05; address++) read(address, &unused, 1);
     write(PERFORMANCE, performance(settings));
     write(0x1B, RUNS_FOR);
-    write(0x1C, RESTS_FOR);
-    write(0x1D, 0x0F);
+    write(0x1C, REST_1);
+    write(0x1D, REST_1_FOR);
+    write(0x1E, REST_2);
+    write(0x1F, REST_2_FOR);
+    write(0x20, REST_3);
     set_cpi(settings->cpi);
     take_settings(false);
     return (result & 0x0F) == 0x0F;
@@ -143,9 +151,11 @@ static bool works(const pointing_t *settings) {
     return setting == performance(settings);
 }
 
-static void go_to_sleep(void) {             // until the reset at the next start
-    take_settings(true);
-    write(0x3B, 0xE7);
+static void go_to_sleep(bool runs) {        // until the reset at the next start
+    if (runs) {
+        take_settings(true);
+        write(0x3B, 0xE7);
+    }
     // The supply goes off next, and must not be fed through the sensor's pins
     for (line_t line = 0; line < LINES; line++) port_input(line);
 }

@@ -73,7 +73,8 @@ static bool works(const pointing_t *settings) {
 }
 
 // Its supply goes off then, so nothing may feed it through its reset. Until then it saves power by itself while nothing touches it.
-static void go_to_sleep(void) {
+static void go_to_sleep(bool runs) {
+    (void)runs;
     port_input(RESET);
 }
 

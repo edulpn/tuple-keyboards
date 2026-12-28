@@ -1,6 +1,7 @@
 // Runs pointing/core as a half does that has the module: bench lhs|rhs. The commands of a test, one per line on stdin:
 //   run MS             lets time pass         unplug, plug     the module isn't there, and is
 //   move X Y           the ball               pad ONE TWO FINGERS X Y     what the trackpad reports
+//   loose              its cable is, on the half that hears nothing
 //   power              it fails for a moment  sleep            the keyboard goes to sleep
 // And what it asks: pointer, get AT (a register of the sensor), rest (the ms until the code wants to run again), fed (how many
 // lines are driven or pulled up).
@@ -20,6 +21,7 @@ static void act(const char *what) {
     else if (!strcmp(what, "pad") && scanf("%d %d %d %d %d", &a, &b, &c, &x, &y) == 5) pad_says(a, b, c, x, y);
     else if (!strcmp(what, "power")) module_loses_power();
     else if (!strcmp(what, "plug") || !strcmp(what, "unplug")) there = what[0] == 'p';
+    else if (!strcmp(what, "loose")) loose = true;
     else if (!strcmp(what, "sleep")) pointer_sleep();
     else if (!strcmp(what, "pointer")) printf("%d %d %d %d %d\n", pointer.x, pointer.y, pointer.h, pointer.v, pointer.buttons);
     else if (!strcmp(what, "get") && scanf("%i", &a)) printf("%d\n", module_register(a));

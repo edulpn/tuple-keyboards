@@ -29,8 +29,10 @@ void pad_loses_power(void) {
 void pad_says(int one_finger, int two_fingers, int fingers, int x, int y) {
     const uint8_t data[] = {one_finger, two_fingers, registers[0x0F], 0, fingers, x >> 8, x, y >> 8, y};
     if (!configured()) stop("the trackpad isn't set up");
+    bool gesture = one_finger || two_fingers, moves = x || y, touches = fingers != registers[0x11];
     memcpy(registers + 0x0D, data, sizeof(data));
-    talking = true;
+    int events = registers[0x58F];          // it only speaks up for what it was asked to
+    talking |= !(events & 0x01) || (gesture && events & 0x02) || (moves && events & 0x04) || (touches && events & 0x40);
 }
 
 void pad_line(line_t line, bool high) {

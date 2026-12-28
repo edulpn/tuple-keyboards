@@ -60,7 +60,7 @@ def _screen(design: Design) -> dict[str, str]:
 def _pointing(design: Design) -> dict[str, str]:
     """What the code in pointing/qmk needs of QMK, in config.h."""
     return {
-        "SPLIT_POINTING_ENABLE": "", "POINTING_DEVICE_COMBINED": "", "MOUSE_EXTENDED_REPORT": "",
+        "SPLIT_POINTING_ENABLE": "", "POINTING_DEVICE_COMBINED": "", "MOUSE_EXTENDED_REPORT": "", "QUICK_TAP_TERM_PER_KEY": "",
         "POINTING_LINES": f"{{ {', '.join(pointing.port_pin(design, signal) for signal in pointing.LINES)} }}",
         **_i2c(design),
     }
@@ -96,6 +96,7 @@ def _keyboard(design: Design, added: Mapping) -> dict:
                 "max_power": round(design.usb.limit_ma)},
         "matrix_pins": _matrix_pins(design, "lhs"),
         "host": {"default": {"nkro": True}},                        # as many keys at once as there are
+        "tapping": {"permissive_hold": True},                       # a key that was tapped inside a held one makes it held
         "features": {"bootmagic": False, "extrakey": True, "mousekey": True, "nkro": True},
     }
     if _matrix_pins(design, "rhs") != out["matrix_pins"]:

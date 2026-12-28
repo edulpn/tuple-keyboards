@@ -112,7 +112,7 @@ void pointer_task(void) {
 }
 
 void pointer_sleep(void) {
-    if (phase == RUNNING) driver->sleep();
+    if (phase != STOPPED) driver->sleep(phase == RUNNING);          // also one that never answered, or its lines would go on feeding it
     phase = STOPPED;
     pointer.buttons = 0;
 }

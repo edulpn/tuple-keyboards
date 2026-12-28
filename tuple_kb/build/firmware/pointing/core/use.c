@@ -2,6 +2,7 @@
 #include "use.h"
 #include <stdlib.h>
 #include "hand.h"
+#include "port.h"
 #include "settings.h"
 
 #define REMEMBERED_STEPS 4                  // of scrolling, for which way it goes
@@ -24,12 +25,15 @@ typedef struct {
     int32_t rest[2], went[2];
 } scroll_t;
 
+#define PAUSE_MS 1000                       // after which scrolling starts afresh
+
 typedef enum { BY_LAYER, BY_FINGERS, WAYS_TO_SCROLL } way_t;
 
 static parts_t rest[2];
 static scroll_t scrolled[2][WAYS_TO_SCROLL];
 static uint8_t down[2], brushed[2], moved_last;
 static uint32_t held_layers;                // by keys that may turn out to be taps
+static uint32_t moved_at[2];
 static int32_t went_since;                  // counts, since the last of them went down
 static bool has_scrolled;
 
@@ -68,6 +72,11 @@ static int16_t scroll(scroll_t *scroll, bool along, int32_t counts, int32_t step
     return 0;
 }
 
+// What is left of a step from the last time isn't meant now, nor is the way that it went.
+static void forget_scrolling(uint8_t half) {
+    scrolled[half][BY_LAYER] = (scroll_t){0};
+}
+
 // `x` and `y` are in parts of ONE
 static void add_scrolling(uint8_t half, way_t way, int32_t x, int32_t y, uint16_t step, int32_t *h, int32_t *v) {
     int32_t wide = (int32_t)step * ONE * PERCENT / tuning_percent(tuning[half].scroll);
@@ -85,7 +94,11 @@ pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
     const tuning_t *tuned = &tuning[half];
     if (!settings) return (pointer_t){0};
     since = without_brushes(half, since, !tuned->eager && hand_is_typing(settings->typing_ms));
-    if (since.x || since.y || since.h || since.v) moved_last = half;
+    if (since.x || since.y || since.h || since.v) {
+        if (port_now() - moved_at[half] > PAUSE_MS) forget_scrolling(half);
+        moved_at[half] = port_now();
+        moved_last = half;
+    }
 
     pointer_t out = {.buttons = since.buttons};
     int32_t x = pointer_possible(since.x), y = pointer_possible(since.y), right = since.h, towards = -since.v, h = 0, v = 0;
@@ -115,7 +128,8 @@ void use_hold(uint8_t layer, bool down) {
     held_layers |= UINT32_C(1) << layer;
     went_since = 0;
     has_scrolled = false;
-    for (int half = 0; half < 2; half++) scrolled[half][BY_LAYER] = (scroll_t){0};     // what is left of the last time isn't meant now
+    forget_scrolling(LHS);
+    forget_scrolling(RHS);
 }
 
 bool use_has_scrolled(void) {
