@@ -7,7 +7,6 @@
 #include "split_util.h"
 
 static bool ignored[2];                     // what moves a half's pointer before the next report
-static bool again;                          // a key went down that scrolled the last time it was held
 
 bool pointing_device_driver_init(void) {
     pointer_start(pointing[is_keyboard_left() ? LHS : RHS]);
@@ -57,17 +56,8 @@ void pointing_device_driver_set_cpi(uint16_t cpi) {}
 
 // Every key comes here as soon as it goes down or up, before QMK knows whether it is a tap.
 bool pre_process_record_kb(uint16_t keycode, keyrecord_t *record) {
-    if (IS_KEYEVENT(record->event) && IS_QK_LAYER_TAP(keycode)) {
-        if (record->event.pressed) again = use_has_scrolled();
-        use_hold(QK_LAYER_TAP_GET_LAYER(keycode), record->event.pressed);
-    }
+    if (IS_KEYEVENT(record->event) && IS_QK_LAYER_TAP(keycode)) use_hold(QK_LAYER_TAP_GET_LAYER(keycode), record->event.pressed);
     return pre_process_record_user(keycode, record);
-}
-
-// How soon after a tap the same key repeats when it is held. After a short scroll, which QMK took for a tap, it scrolls again; and after a
-// right click it is held to aim at the menu.
-uint16_t get_quick_tap_term(uint16_t keycode, keyrecord_t *record) {
-    return again || IS_MOUSE_KEYCODE(QK_LAYER_TAP_GET_TAP_KEYCODE(keycode)) ? 0 : QUICK_TAP_TERM;
 }
 
 // Modifiers, layers and mouse buttons go together with pointing. Everything else is typing.

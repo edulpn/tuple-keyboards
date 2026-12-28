@@ -122,7 +122,7 @@ void pointer_sleep(void) {
 }
 
 uint16_t pointer_rest(void) {
-    if (phase == STARTING || pointer.buttons) return until_due() < TAP_MS ? until_due() : TAP_MS;
+    if (phase == STARTING || pointer.buttons) return until_due();
     if (phase == RUNNING && port_read(driver->event_line) == driver->event_level) return until_due();
     return FOREVER;
 }

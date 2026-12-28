@@ -89,6 +89,8 @@ def test_on_battery_it_rests_after_8_seconds(tmp_path):
     (looks,), *stages = run(READY, "get 0x11", *(f"get {address}" for address in range(0x1B, 0x21)))
     after, often, first, less_often, second, seldom = (stage[0] for stage in stages)
     assert (looks, after * 32, often * 10) == (0x0D, 8000, 20)
+    assert (f"after {after * 32 // 1000} s, in three stages: it still looks every {often * 10} ms for more than a minute, then every "
+            f"{less_often * 10} ms, and after ten minutes every {seldom * 10} ms") in PAGE
     assert first * 16 * often * 10 > 60_000 and second * 128 * less_often * 10 > 300_000 and often < less_often < seldom <= 10
 
 
@@ -359,7 +361,7 @@ ENTER, RIGHT_BUTTON = 0x4000 | 3 << 8 | 0x28, 0x4000 | 4 << 8 | 0xD2         # Q
 
 
 def test_the_ball_scrolls_from_the_moment_that_enter_goes_down(halves):
-    """QMK only knows after 0.2 s that it is held. If it is let go of before that but the ball has scrolled, it sends no Enter."""
+    """QMK only knows after 0.4 s that it is held. If it is let go of before that but the ball has scrolled, it sends no Enter."""
     reports = halves(*BEGUN, f"down {ENTER}", f"look 0 {STEP}", "send", f"up {ENTER}", "look 0 10", "send")
     assert reports[1:] == [[0, 0, 0, -1], [0], [0, 5, 0, 0]]
 
@@ -411,16 +413,6 @@ def test_the_wheel_doesnt_turn_round_at_its_end(with_pad):
     """More in one report than it can hold, the other way round."""
     keys = tuned(*["PtrScrollFaster"] * 6, "PtrScrollFlip")
     assert with_pad(*MOVED, *keys, "wheel 0 -128", "send")[-1] == [0, 0, 0, 127]
-
-
-
-
-def test_a_second_scroll_soon_after_a_short_one_sends_no_enter(halves):
-    """QMK takes the first one for a tap, and holding a key soon after a tap repeats it. So would right click, held to aim."""
-    short = (f"down {ENTER}", f"look 0 {STEP}", "send", f"up {ENTER}")
-    said = halves(*BEGUN, *short, f"down {ENTER}", f"repeats {ENTER}", f"up {ENTER}", f"down {ENTER}", f"repeats {ENTER}",
-                  f"repeats {RIGHT_BUTTON}")
-    assert [line[0] for line in said if len(line) == 1] == [0, 0, 1, 200, 0]
 
 
 # ---- under ZMK
@@ -506,6 +498,20 @@ def test_what_didnt_fit_in_zephyrs_queue_is_told_soon(ball_half, pad_half):
     assert moved(ball_half(AWAKE, "full 1", "move 40 0", "run 60", "full 0", "run 20")) == [20, 0, 0, 0]
 
 
+def test_a_click_gets_through_while_the_radio_is_busy(ball_half):
+    """ZMK tries only once to queue a mouse key, and a button whose end is lost stays down. Both halves' modules move meanwhile."""
+    both_move = [line for _ in range(125) for line in ("move 4 2", "theirs 2 0 3 0", "theirs 2 1 3 1", "run 8")]
+    said = ball_half(AWAKE, "click 1", "busy 1", *both_move * 3, "click 0", "run 100", "busy 0", "run 50")
+    x, y, _, _, buttons = moved(said)
+    speed = int(re.search(r"\.speed = (\d+)", settings("wireless"))[1]) / 100
+    assert buttons == [(1, 1), (1, 0)] and [x, y] == pytest.approx([375 * (2 + 3 * speed), 375 * (1 + 3 * speed)], abs=1)
+
+
+def test_a_tap_that_is_over_before_the_radio_is_free_is_still_a_click(pad_half):
+    said = pad_half(AWAKE, "busy 1", *["pad 0 0 1 9 9", "run 10"] * 3, "pad 1 0 0 0 0", "run 65", "busy 0", "run 50")
+    assert moved(said)[-1] == [(0, 1), (0, 0)]
+
+
 def test_a_click_of_the_knob_is_one_step_of_the_wheel(ball_half):
     assert moved(ball_half(AWAKE, *["wheel 1"] * 5, "wheel 0")) == [0, 0, 0, 4]
     assert moved(ball_half(AWAKE, "full 1", *["wheel 1"] * 5, "full 0", "wheel 1")) == [0, 0, 0, 6]
@@ -523,6 +529,12 @@ def test_nothing_runs_on_a_half_that_nobody_uses(ball_half):
     assert 10 <= used <= 13 and idle == 0
 
 
+def test_a_missing_module_costs_little(ball_half, pad_half):
+    for half in (ball_half, pad_half):
+        (tries,) = half(AWAKE, "unplug", "power", "run 6000", "runs", "run 60000", "runs")[-1]
+        assert 50 <= tries <= 200
+
+
 def test_a_trackpad_that_watches_itself_costs_nothing_while_it_rests(pad_half):
     assert pad_half(AWAKE, "awake", "run 100", "runs", "run 60000", "runs")[1] == [0]
 
@@ -534,8 +546,8 @@ def test_a_tap_ends_when_the_other_half_goes_missing(ball_half):
 
 def test_zmk_scrolls_from_the_moment_that_enter_goes_down(ball_half):
     down = ("down", f"move 0 {STEP}", "run 50", "up")
-    said = ball_half(AWAKE, *down, "down", "run 50", "up", "down", "run 300", "up", "move 0 20", "run 50")
-    assert moved(said) == [0, 10, 0, -1] and [line for line in said if len(line) == 1] == [[0], [1], [0]]
+    said = ball_half(AWAKE, *down, "down", "run 50", "up", "down", "run 350", "up", "down", "run 450", "up", "move 0 20", "run 50")
+    assert moved(said) == [0, 10, 0, -1] and [line for line in said if len(line) == 1] == [[0], [1], [1], [0]]
 
 
 def test_zmk_leaves_the_pointer_alone_while_somebody_types(ball_half):
@@ -635,6 +647,10 @@ def test_the_keys_do_what_the_page_says(row):
     layers = {layer.name: common.names(design, layer) for layer in design.keyboard.layers}
     layer, keys = ON_THE_PAGE[row]
     assert f"| {row}" in PAGE and {key: layers[layer][layers["base"].index(key)] for key in keys} == keys
+
+
+def test_the_page_says_how_long_enter_may_be_held():
+    assert PAGE.count(f"{common.TAP_MS / 1000} s") == 2
 
 
 def test_the_inner_thumb_keys_are_the_buttons():

@@ -1,6 +1,8 @@
 """The 34 mm trackball: its sensor's directions, and its body."""
 from functools import cache
+from itertools import pairwise
 from math import cos, radians, sin
+from pathlib import Path
 
 import cadquery as cq
 import pytest
@@ -16,6 +18,8 @@ from tuple_kb.core.solids import Bar, Prism, Solid, Step, Tent, rectangle
 from tuple_kb.registry import load_keyboards, load_plugins
 from tuple_kb.verify.board import port
 
+WORDS = {3: "three", 4: "four", 5: "five"}
+
 
 def test_the_sensor_sees_the_ball_from_where_pixart_wants_it():
     """2.4 mm from the lens to the ball, and 3.4 mm from there to the board, by figure 5 of its data sheet. The cup holds the lens there."""
@@ -23,6 +27,26 @@ def test_the_sensor_sees_the_ball_from_where_pixart_wants_it():
     (lens,) = (shape for shape in body.BODY.fills if isinstance(shape, Prism))
     assert lowest - lens.z1 == pytest.approx(2.4) and lens.z1 - body.BODY.board == pytest.approx(3.4)
     assert printed("cup-to-try").BoundingBox().zmin <= lens.z1 and body.SEAT + body.MIDDLE == pytest.approx(lens.z1)
+
+
+def test_the_page_has_the_models_numbers():
+    """Those that somebody measures or buys by. A wrong one costs a sensor, or a controller."""
+    page = " ".join(Path(body.__file__).with_name("README.md").read_text().split())
+    plugin = load_plugins()["trackball-34"]
+    *_, step, peg = body.BODY.prints["bearing-gauge"].steps[0].shapes
+    assert f"has to stand {peg.z1 - step.z1:.1f} mm above the round step" in page
+
+    size = next(item.what for item in plugin.items if item.what.startswith("M2")).removesuffix(" pan head screw")
+    assert f"{WORDS[len(body.CARRIER.screws)]} {size} screws, crosswise" in page
+
+    parts = {part.ref: part for part in lay_out(plugin).parts}
+    contacts, pins = ([pad.name for pad in parts[ref].footprint.pads] for ref in ("connector", "sensor"))
+    assert [i for i, (one, other) in enumerate(pairwise(contacts[:22]), 1) if one == other] == [11]
+    assert "no connection, except between 11 and 12" in page
+    assert (contacts.index("RAW") + 1, pins[2]) == (11, "SCLK")
+    assert "third pin, SCLK, against the connector's two middle contacts, 11 and 12" in page
+    assert (pins[1], [i for i, name in enumerate(contacts, 1) if name == "3V3"]) == ("SDIO", [9, 14])
+    assert "the second pin against the ninth and fourteenth contacts, which carry 3.3 V" in page
 
 
 def test_the_balls_directions_follow_from_the_pins():
@@ -70,13 +94,14 @@ def test_a_bead_holds_the_ball_as_high_as_a_printed_bearing_does():
 
 
 def test_the_ball_lies_on_the_gauge_and_every_bearing_can_be_pushed_against_it():
-    """Also a bar that came out 0.25 mm too long."""
+    """Also a bar that came out 0.25 mm too long. One that slid back lets the page's strip of paper through, 0.1 mm thick."""
     gauge, cup = printed("bearing-gauge"), printed("cup-to-try")
     assert gauge.distance(sphere()) == pytest.approx(0, abs=0.01) and not meets(gauge, sphere()) and not meets(gauge, cup)
     for turn in body.THIRDS:
         away = cq.Vector(*body._towards(turn))
         bearing = printed("bearing").copy().rotate(cq.Vector(*body.AT), cq.Vector(*body.AT) + cq.Vector(0, 0, 1), turn)
         assert not meets(bearing.translate(away * 0.25), cup) and meets(bearing.translate(away * 0.45), cup)
+        assert bearing.translate(away * body.BEHIND_IT).distance(sphere()) > 0.2
         pin = cq.Solid.makeCylinder(0.7, 8.0, cq.Vector(*body.AT) + away * (body.FOOT + 0.1), away)
         assert not meets(pin, cup), "a pin reaches it from behind"
 

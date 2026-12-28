@@ -22,6 +22,8 @@ ALWAYS = {
         Setting("mouse keys", "keyboard.json", r'"mousekey": true'),
         Setting("no key that wipes the settings while it is plugged in", "keyboard.json", r'"bootmagic": false'),
         Setting("a key that is held once another was tapped inside it", "keyboard.json", r'"tapping": \{\s*"permissive_hold": true'),
+        Setting("time for a slow Enter", "keyboard.json", r'"tapping": \{[^}]*"term_per_key": true'),
+        Setting("which is 0.4 s", ".c", r"get_tapping_term\([^)]*\) \{\s+return IS_QK_LAYER_TAP\(keycode\) && [^;?]*\? 400 : TAP"),
         Setting("as many keys at once as there are", "keyboard.json", r'"host": \{\s*"default": \{\s*"nkro": true'),
         Setting("and the code for that", "keyboard.json", r'"features": \{[^}]*"nkro": true'),
         Setting("a half that started before the computer looks for USB again", "keyboard.json", r'"watchdog": true'),
@@ -30,7 +32,7 @@ ALWAYS = {
     ),
     "zmk": (
         Setting("our code", "zephyr/module.yml", r"cmake: \.\n  kconfig: Kconfig\n  settings:\n    board_root: \.\n    dts_root: \."),
-        Setting("room for what moves while the radio is busy", ".conf", r"CONFIG_INPUT_QUEUE_MAX_MSGS=64\n"),
+        Setting("room for what moves while the radio is busy", ".conf", r"CONFIG_INPUT_QUEUE_MAX_MSGS=128\n"),
         Setting("the matrix", ".dtsi", r"chosen \{[^}]*zmk,kscan = &kscan;"),
         Setting("the layout", ".dtsi", r"chosen \{[^}]*zmk,physical-layout = &layout;"),
         Setting("the layout's keys", ".dtsi", r"&layout \{[^}]*transform = <&transform>;[^}]*kscan = <&kscan>;"),
@@ -46,8 +48,8 @@ ALWAYS = {
         Setting("a mouse button that is a layer while it is held", ".keymap",
                 r'mouse_lt: mouse_lt \{\s+compatible = "zmk,behavior-hold-tap";\s+#binding-cells = <2>;[^}]*'
                 r'flavor = "balanced";\s+tapping-term-ms = <200>;\s+bindings = <&mo>, <&mkp>;'),
-        Setting("a key that is held once another was tapped inside it, and repeats when it is tapped and then held", ".keymap",
-                r'\n&lt \{\s+flavor = "balanced";\s+quick-tap-ms = <200>;\s+\};'),
+        Setting("a key that is held once another was tapped inside it, or after 0.4 s", ".keymap",
+                r'\n&lt \{\s+flavor = "balanced";\s+tapping-term-ms = <400>;'),
         Setting("room for what comes from the other half", ".conf", r"CONFIG_ZMK_SPLIT_BLE_CENTRAL_POSITION_QUEUE_SIZE=32\n"),
         Setting("the names of the files to put on it", "build.yaml",
                 r"_lhs\n    artifact-name: \w+_lhs\n(?:.*\n)*.*_rhs\n    artifact-name: \w+_rhs\n"),
@@ -81,11 +83,14 @@ LEDS = (
 POINTER = {
     "qmk": (
         Setting("16 bits for how far the pointer has gone", "config.h", r"#define MOUSE_EXTENDED_REPORT\n"),
-        Setting("no Enter from a second scroll soon after a short one", "config.h", r"#define QUICK_TAP_TERM_PER_KEY\n"),
+        Setting("no Enter that repeats while it scrolls", "config.h", r"#define QUICK_TAP_TERM 0\n"),
         Setting("I2C", "rules.mk", r"I2C_DRIVER_REQUIRED = yes\n"),
         Setting("a fast I2C", "config.h", r"#define I2C1_CLOCK_SPEED 400000\n"),
     ),
     "zmk": (
+        Setting("our code for it", "CMakeLists.txt", r"if\(CONFIG_TUPLE_POINTING\)\n(?:  .*\n)*  target_sources\("),
+        Setting("that code switched on", "Kconfig", r"config TUPLE_POINTING\n    bool [^\n]*\n    default y\n"),
+        Setting("no Enter that repeats while it scrolls", ".keymap", r"\n&lt \{(?![^}]*quick-tap)[^}]*\};"),
         Setting("the module's lines", "_$side.overlay", r'compatible = "tuple,pointing";[^}]*i2c = <&i2c0>;'),
         Setting("the module's I2C", "_$side.overlay",
                 r'&i2c0 \{\s+status = "okay";[^}]*pinctrl-0 = <&pointing_bus>;[^}]*clock-frequency = <I2C_BITRATE_FAST>;'),

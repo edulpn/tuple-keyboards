@@ -3,16 +3,18 @@
 //   sleep, awake, idle what ZMK says          layers BITS      that are on                 button BUTTONS   keys have them down
 //   type PAGE KEY      a key goes down        tune N           a key for the pointer       fed              see bench.h
 //   down, up           a key that is layer 3 while it is held. `up` says whether ZMK took it for a tap
-//   wheel UP           a knob's click        full 0|1      the queue for events     power, get AT    see bench.c
+//   wheel UP           a knob's click        full 0|1      the queue for events, for what our code reports     power, get AT    see bench.c
+//   busy 0|1           the radio, so that a report takes 100 ms to be gone         click 0|1        ZMK's own mouse key
 //   theirs TYPE CODE VALUE SYNC               an event from the other half                 again            starts anew, with what was stored
+//   plug, unplug       the module
 //   runs               how often our code ran since the last time
-// It says TYPE CODE VALUE SYNC of every event that it reports.
+// It says TYPE CODE VALUE SYNC of every event as it comes out of the queue, but for those of the other half.
 #include <stdio.h>
 #include "bench.h"
 #include "core/tuning.h"
 #include "zmk.h"
 
-#define TAPPING_TERM 200
+#define TAPPING_TERM 400
 #define HELD_LAYER 3
 
 extern int (*zephyr_starts)(void), (*tuple_pointing_hears_zmk_activity_state_changed)(const zmk_event_t *);
@@ -42,6 +44,50 @@ void k_work_cancel_delayable(struct k_work_delayable *work) { forget(&work->work
 void k_work_reschedule(struct k_work_delayable *work, k_timeout_t after) {
     forget(&work->work);
     wait_for(&work->work, k_uptime_get_32() + after);
+}
+
+// ---- input events
+
+#define QUEUE 128                           // CONFIG_INPUT_QUEUE_MAX_MSGS
+
+const struct device tuple_pointing, mouse_keys, others;
+extern void (*input_arrives)(struct input_event *, void *);
+
+static struct { const struct device *from; struct input_event event; } queue[QUEUE];
+static uint32_t first, end, gone_at;
+static bool full, busy;
+
+static bool put(const struct device *from, struct input_event event) {
+    if (end - first == QUEUE) return false;
+    queue[end % QUEUE].from = from;
+    queue[end++ % QUEUE].event = event;
+    return true;
+}
+
+// On the work queue nobody waits for room
+int input_report(const struct device *from, uint8_t type, uint16_t code, int32_t value, bool sync, k_timeout_t patience) {
+    return !full && put(from, (struct input_event){type, sync, code, value}) ? 0 : -ENOMSG;
+}
+
+#if THEIRS_TOO
+extern void (*input_receive)(struct input_event *, void *);
+#endif
+
+// Zephyr's thread for them. ZMK sends a report at each end of one, except of the other half's: those only go to our code.
+static void hand_out(void) {
+    while (first != end && (!busy || (int32_t)(k_uptime_get_32() - gone_at) >= 0)) {
+        const struct device *from = queue[first % QUEUE].from;
+        struct input_event event = queue[first++ % QUEUE].event;
+        if (from == &others) {
+#if THEIRS_TOO
+            input_receive(&event, NULL);
+#endif
+            continue;
+        }
+        if (from == &tuple_pointing) input_arrives(&event, NULL);
+        printf("%d %d %d %d\n", event.type, event.code, event.value, event.sync);
+        if (event.sync) gone_at = k_uptime_get_32() + 100;
+    }
 }
 
 // ---- pins
@@ -77,6 +123,7 @@ static void run(int ms) {
             work->handler(work);
             runs++;
         }
+        hand_out();
     }
 }
 
@@ -102,16 +149,6 @@ int i2c_write_read(const struct device *on, uint16_t address, const void *from, 
 
 void k_busy_wait(uint32_t us) { module_waits(us); }
 uint32_t k_uptime_get_32(void) { return now / 1000000; }
-
-// ---- what it reports
-
-static bool full;                           // Zephyr's queue, which nobody waits for on the work queue
-
-int input_report(const struct device *from, uint8_t type, uint16_t code, int32_t value, bool sync, k_timeout_t patience) {
-    if (full) return -ENOMSG;
-    printf("%d %d %d %d\n", type, code, value, sync);
-    return 0;
-}
 
 #if CENTRAL
 
@@ -161,10 +198,6 @@ static void use_key(const struct device *of, uint32_t one, uint32_t two, bool do
     (down ? does->binding_pressed : does->binding_released)(&binding, (struct zmk_behavior_binding_event){k_uptime_get_32()});
 }
 
-#if THEIRS_TOO
-extern void (*split_receives)(struct input_event *, void *);
-#endif
-
 static bool acts(const char *what) {
     int a, b, c, d;
     if (!strcmp(what, "layers") && scanf("%d", &a)) layers = a;
@@ -180,7 +213,7 @@ static bool acts(const char *what) {
     }
 #if THEIRS_TOO
     else if (!strcmp(what, "theirs") && scanf("%d %d %d %d", &a, &b, &c, &d) == 4)
-        split_receives(&(struct input_event){a, d, b, c}, NULL);
+        put(&others, (struct input_event){a, d, b, c});
 #endif
     else return false;
     (void)c, (void)d;
@@ -210,11 +243,16 @@ int main(void) {
         else if (!strcmp(what, "awake")) becomes(ZMK_ACTIVITY_ACTIVE);
         else if (!strcmp(what, "idle")) becomes(ZMK_ACTIVITY_IDLE);
         else if (!strcmp(what, "runs")) printf("%d\n", runs), runs = 0;
+        else if (!strcmp(what, "unplug")) there = false;
+        else if (!strcmp(what, "plug")) there = true;
         else if (!strcmp(what, "power")) module_loses_power();
         else if (!strcmp(what, "get") && scanf("%i", &a)) printf("%d\n", module_register(a));
         else if (!strcmp(what, "full") && scanf("%d", &a)) full = a;
+        else if (!strcmp(what, "busy") && scanf("%d", &a)) busy = a;
+        else if (!strcmp(what, "click") && scanf("%d", &a)) put(&mouse_keys, (struct input_event){INPUT_EV_KEY, true, INPUT_BTN_0 + 1, a});
         else if (!strcmp(what, "fed")) printf("%d\n", module_fed());
         else if (!acts(what)) stop(what);
+        hand_out();
     }
     return 0;
 }

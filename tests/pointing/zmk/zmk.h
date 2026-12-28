@@ -36,12 +36,13 @@
 #define DT_NODELABEL(name) 0
 #define DEVICE_DT_NAME(name) name
 #define DEVICE_DT_GET(node) NULL
-#define DEVICE_DT_INST_GET(n) NULL
+#define DEVICE_DT_INST_GET(n) (&tuple_pointing)
 #define DEVICE_DT_INST_DEFINE(...) NOTHING_HERE
 
 struct device {
     const void *config, *api;
 };
+extern const struct device tuple_pointing;
 
 // Work, and time in ms
 typedef int k_timeout_t;
@@ -101,7 +102,7 @@ struct input_event {
 };
 int input_report(const struct device *from, uint8_t type, uint16_t code, int32_t value, bool sync, k_timeout_t patience);
 #define input_report_rel(from, code, value, sync, patience) input_report(from, INPUT_EV_REL, code, value, sync, patience)
-#define INPUT_CALLBACK_DEFINE(of, receives, unused) void (*split_receives)(struct input_event *, void *) = receives
+#define INPUT_CALLBACK_DEFINE(of, receives, unused) void (*input_##receives)(struct input_event *, void *) = receives
 
 // Events
 typedef struct {

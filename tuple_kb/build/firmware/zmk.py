@@ -39,8 +39,8 @@ def sources(design: Design) -> dict[str, str]:
     name = design.keyboard.id
     shield, sides = f"boards/shields/{name}", list(design.halves)
     adds = {plugin.id: plugin.firmware["zmk"] for half in design.halves.values() for plugin in half.plugins}.values()
-    # room for what moves while the radio is busy: a mouse button whose end doesn't fit stays down
-    config = {"CONFIG_ZMK_POINTING": "y", "CONFIG_INPUT_QUEUE_MAX_MSGS": 64}
+    # while the radio is busy it moves on slowly, and a mouse button whose end doesn't fit in it stays down: pointing/zmk/tell.c
+    config = {"CONFIG_ZMK_POINTING": "y", "CONFIG_INPUT_QUEUE_MAX_MSGS": 128}
     config |= {key: value for added in adds for key, value in added.config.items()}
     main = {key: value for added in adds for key, value in added.main.items()}
     knob = {"CONFIG_EC11": "y", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD": "y"}
@@ -377,8 +377,6 @@ MOUSE_LT = '''        mouse_lt: mouse_lt {
         };
 
 '''
-# Held as soon as another key was tapped inside it, or a quick chord would type both. Tapped and at once held, the key repeats, as in QMK
-REPEATS = '\n&lt {\n    flavor = "balanced";\n    quick-tap-ms = <200>;\n};\n'
 # The same two, which a pointer knows of before they are decided: pointing/core/use.h
 POINTER_LT = "".join(f'''        pointer_{name}: pointer_{name} {{
             compatible = "tuple,behavior-layer-tap";
@@ -432,6 +430,13 @@ COMPUTERS = "".join(f'''        bt{n}: bt{n} {{
 FREE = "".join(f'\n        extra{n} {{\n            status = "reserved";\n        }};\n' for n in (1, 2))
 
 
+def _lt(repeats: bool) -> str:
+    """Held as soon as another key was tapped inside it, or a quick chord would type both. Tapped and at once held it repeats, as in QMK,
+    but not where a pointer scrolls with it: one sends a line and then scrolls."""
+    return (f'\n&lt {{\n    flavor = "balanced";\n    tapping-term-ms = <{common.TAP_MS}>;\n'
+            + ("    quick-tap-ms = <200>;\n" if repeats else "") + "};\n")
+
+
 def _keymap(design: Design) -> str:
     layers, knobs = design.keyboard.layers, common.encoders(design)
     known, lacks = [layer.name for layer in layers], common.lacks(design)
@@ -448,7 +453,7 @@ def _keymap(design: Design) -> str:
     includes = "".join(f"#include <dt-bindings/zmk/{name}.h>\n" for name in ("bt", "keys", "outputs", "pointing"))
     numbers = "".join(f"#define {keycodes.layer(name, known)} {i}\n" for i, name in enumerate(known))
     own += WHEEL_NODE if "&wheel" in own else ""
-    return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{REPEATS}\n/ {{\n"
+    return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{_lt(keycodes.POINTER in lacks)}\n/ {{\n"
             + f"    behaviors {{\n{own}    }};\n\n"
             + f"    macros {{\n{COMPUTERS}    }};\n\n"
             + f'    keymap {{\n        compatible = "zmk,keymap";\n{shown}{FREE}    }};\n}};\n')

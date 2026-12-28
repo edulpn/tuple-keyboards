@@ -26,7 +26,7 @@ def sources(design: Design) -> dict[str, str]:
         f"{folder}/config.h": f"// {NOTE}\n#pragma once\n\n" + _lines(f"#define {k} {v}".rstrip() for k, v in defines.items()),
         f"{folder}/rules.mk": f"# {NOTE}\n" + _lines(f"{k} = {v}" for k, v in rules.items())
                               + _lines(f"SRC += {name}" for name in code if name.endswith(".c")),
-        f"{folder}/{build}.c": f'// {NOTE}\n#include "quantum.h"\n{parts.code}',
+        f"{folder}/{build}.c": f'// {NOTE}\n#include "quantum.h"\n{TAPS}{parts.code}',
         **{f"{folder}/{name}": text for name, text in code.items()},
         f"{folder}/readme.md": f"# {design.keyboard.title}, {design.build}\n\n{NOTE}\n",
         f"{keymap}/keymap.c": _keymap(design),
@@ -36,6 +36,12 @@ def sources(design: Design) -> dict[str, str]:
     return out
 
 
+# A key that is a layer while it is held gets longer to be let go of than a mouse button, which is held to aim
+TAPS = f"""
+uint16_t get_tapping_term(uint16_t keycode, keyrecord_t *record) {{
+    return IS_QK_LAYER_TAP(keycode) && !IS_MOUSE_KEYCODE(QK_LAYER_TAP_GET_TAP_KEYCODE(keycode)) ? {common.TAP_MS} : TAPPING_TERM;
+}}
+"""
 POINTING = {"POINTING_DEVICE_ENABLE": "yes", "POINTING_DEVICE_DRIVER": "custom", "I2C_DRIVER_REQUIRED": "yes"}      # rules.mk
 
 
@@ -60,7 +66,7 @@ def _screen(design: Design) -> dict[str, str]:
 def _pointing(design: Design) -> dict[str, str]:
     """What the code in pointing/qmk needs of QMK, in config.h."""
     return {
-        "SPLIT_POINTING_ENABLE": "", "POINTING_DEVICE_COMBINED": "", "MOUSE_EXTENDED_REPORT": "", "QUICK_TAP_TERM_PER_KEY": "",
+        "SPLIT_POINTING_ENABLE": "", "POINTING_DEVICE_COMBINED": "", "MOUSE_EXTENDED_REPORT": "", "QUICK_TAP_TERM": "0",
         "POINTING_LINES": f"{{ {', '.join(pointing.port_pin(design, signal) for signal in pointing.LINES)} }}",
         **_i2c(design),
     }
@@ -96,7 +102,7 @@ def _keyboard(design: Design, added: Mapping) -> dict:
                 "max_power": round(design.usb.limit_ma)},
         "matrix_pins": _matrix_pins(design, "lhs"),
         "host": {"default": {"nkro": True}},                        # as many keys at once as there are
-        "tapping": {"permissive_hold": True},                       # a key that was tapped inside a held one makes it held
+        "tapping": {"permissive_hold": True, "term_per_key": True}, # a key that was tapped inside a held one makes it held
         "features": {"bootmagic": False, "extrakey": True, "mousekey": True, "nkro": True},
     }
     if _matrix_pins(design, "rhs") != out["matrix_pins"]:

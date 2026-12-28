@@ -11,6 +11,7 @@ from tuple_kb.core.resolver import Design, Half
 from tuple_kb.core.signals import Signal
 
 SIDES = ("lhs", "rhs")
+TAP_MS = 400                                    # how long Enter, which scrolls while it is held, is still a tap
 GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
 
 

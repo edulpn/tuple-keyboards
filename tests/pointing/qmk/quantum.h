@@ -11,8 +11,6 @@
 #define IS_QK_LAYER_TAP(code) ((code) >= 0x4000 && (code) <= 0x4FFF)
 #define QK_LAYER_TAP_GET_TAP_KEYCODE(code) ((code) & 0xFF)
 #define QK_LAYER_TAP_GET_LAYER(code) (((code) >> 8) & 0xF)
-#define IS_MOUSE_KEYCODE(code) ((code) >= 0xCD && (code) <= 0xDF)
-#define QUICK_TAP_TERM 200
 #define IS_KEYEVENT(event) ((event).is_key)
 
 typedef struct {

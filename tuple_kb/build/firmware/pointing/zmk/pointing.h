@@ -7,7 +7,8 @@
 
 #define AGAIN K_MSEC(5)                     // when to try once more
 
-// Passes on how far something has gone in all, as an input device of Zephyr's. False: its queue was full, and some of it is still to be told.
+// Passes on how far something has gone in all, as an input device of Zephyr's. False: some of it is still to be told, as
+// the last report is on its way or its queue was full.
 bool tell(pointer_t all);
 
 // The same on the half that talks to the computer, after it was turned into what the computer gets.

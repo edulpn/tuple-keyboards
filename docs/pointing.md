@@ -17,7 +17,7 @@ A ball or a pad in the [bay](modules.md#bays), on either half or on both. They a
 | on the [trackpad](../plugins/modules/trackpad_tps43/README.md) | tap for a click, tap with two fingers for a right click, move two fingers to scroll |
 
 - **While you type it keeps still:** for 0.2 s after a key the pointer doesn't move, as the hand may only have brushed it. Modifiers and mouse buttons don't count as typing.
-- **Enter stays Enter:** tapped, it is sent as usual, unless the ball has scrolled meanwhile.
+- **Enter stays Enter** if you let go of it within 0.4 s, unless the ball has scrolled meanwhile. Held longer, it only scrolls and sends nothing, and it doesn't repeat. If you type fast: `N`, `H` or `Y`, pressed and let go of while `Enter` is still down, is a click and not a letter.
 - **While a mouse button is held it moves,** also with `fn` held, so things can be dragged.
 
 ## Making it yours
@@ -56,7 +56,8 @@ What matters for how it feels:
 - **The sensor stays awake.** The trackball's would doze off an eighth of a second after the ball stops, and be late for the next movement. By cable it never rests. On battery it does so after 8 s, in three stages: it still looks every 20 ms for more than a minute, then every 40 ms, and after ten minutes every 100 ms. So the first movement never comes more than 0.1 s late.
 - **Nothing is lost between the halves.** The wired link only carries the latest report, so a half sends how far its module has gone in all, and the other one takes the difference.
 - **Slow movements are smooth.** The ball is read at 1600 counts per inch, twice as finely as the pointer moves, and what is left over from one report counts in the next.
-- **A held key works at once.** Both firmwares take 0.2 s to tell a held `Enter` from a tapped one. The pointer doesn't wait for that, or a quick scroll would first push it out of the window. Nor does a click with another key: once `N` has been tapped while `Enter` is down, `Enter` counts as held.
+- **A held key works at once.** Both firmwares take up to 0.4 s to tell a held `Enter` from a tapped one. The pointer doesn't wait for that, or a quick scroll would first push it out of the window. Nor does a click with another key: once `N` has been tapped while `Enter` is down, `Enter` counts as held.
+- **A button never sticks.** While the radio is busy, a wireless half keeps no more than one report waiting and adds up the rest, so that there is always room for the end of a click.
 - **A sensor that fails for a moment** is found and set up again: the trackball's within 2 s, or 5 s on battery. The trackpad watches itself, and says so when it has started anew. After half a minute without a key a wireless half only looks at either when something moves or a key is pressed.
 
 A [test](../tests/test_pointing.py) runs all of `core` on a computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, a simulated [trackpad](../tests/pointing/pad.c), two halves under QMK, and each half under ZMK. What only a real module can show is under [not proven yet](firmware.md#not-proven-yet).

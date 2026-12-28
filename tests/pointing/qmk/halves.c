@@ -7,7 +7,6 @@
 //   suspend MS         the computer sleeps, and wakes. It says the same. `look` while it sleeps is `asleep DX DY`, before it
 //   type KEYCODE       a key goes down       wait MS       hold BUTTONS   the other half's pointer has them down, and `buttons`
 //   down KEYCODE, up KEYCODE     a key that is a layer while it is held. `up` is a tap, and says whether QMK may send it
-//   repeats KEYCODE    how many ms after a tap the same key repeats when it is held
 //   button BUTTONS     keys have them down   link 0|1      again          the keyboard starts again, with what it has stored
 #include <stdio.h>
 #include <string.h>
@@ -166,7 +165,6 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "run") && scanf("%d", &a)) run(a), says();
         else if (!strcmp(what, "suspend") && scanf("%d", &a)) suspend(a), says();
         else if (!strcmp(what, "asleep") && scanf("%d %d", &a, &b) == 2) meanwhile = (pointer_t){.x = a, .y = b};
-        else if (!strcmp(what, "repeats") && scanf("%i", &a)) printf("%d\n", get_quick_tap_term(a, NULL));
         else if (!strcmp(what, "restart")) memset(&on_the_link, 0, sizeof(on_the_link));
         else if (!strcmp(what, "layers") && scanf("%d", &a)) layer_state = a;
         else if (!strcmp(what, "type") && scanf("%i", &a)) type(a);
