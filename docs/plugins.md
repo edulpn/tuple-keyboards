@@ -19,6 +19,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | modules | [Azoteq TPS43 trackpad](../plugins/modules/trackpad_tps43/README.md) | `trackpad-tps43` |
 | modules | [34 mm trackball](../plugins/modules/trackball_34/README.md) | `trackball-34` |
 | modules | [Rotary knob with a push button (EC11)](../plugins/modules/knob_ec11/README.md) | `knob-ec11` |
+| modules | [Rotary knob with a small screen (EC11, 0.91 inch OLED)](../plugins/modules/knob_oled/README.md) | `knob-oled` |
 | modules | [Four low-profile keys (Choc)](../plugins/modules/keys_choc4/README.md) | `keys-choc4` |
 
 ## Writing one
@@ -37,6 +38,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | `items` | what else to buy for it: a cable, screws, a battery |
 | `encoder` | a module's knob: its two signals, and its pulses and detents per turn |
 | `pointer` | what moves the pointer on a module: its [sensor](pointing.md#how-it-works), how it is turned, its speeds, and the layers in which it scrolls or slows down |
+| `screen` | a module's display: its size and its address |
 | `keys`, `keymap` | a module's [keys](port.md#keys-on-a-module), and what they do in each layer unless the keyboard's keymap says it |
 | `needs.signals` | the signals it uses, from `tuple_kb/core/signals.py`. I2C and SPI lines, the rows and the LED data can be shared, any other belongs to one plugin per half |
 | `needs.fast` | those of its signals that change faster than 10 kHz. Some pins of the nRF52840 can't |

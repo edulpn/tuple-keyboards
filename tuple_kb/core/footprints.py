@@ -183,6 +183,10 @@ EC11 = Footprint(                                   # RotaryEncoder_Alps_EC11E-S
      *(Pad("", (0.0, y), (3.2, 2.0), drill=(2.8, 1.5), round=True) for y in (5.6, -5.6))),
     bodies=(((-6.2, -7.0, 6.2, 7.0), "up"),),
 )
+SCREEN_WIRES = Footprint(                           # four thin wires to the board of a screen
+    "screen-wires", tuple(Pad(name, ((i - 1.5) * 2.54, 0.0), (1.7, 1.7), drill=(1.0, 1.0), round=True)
+                          for i, name in enumerate(("GND", "VCC", "SCL", "SDA"))),
+)
 SOT_23_ABOVE = Footprint(                           # SOT-23_HandSoldering, pins 1 to 3
     "sot-23-above",
     tuple(Pad(name, at, (1.6, 0.8), "F") for name, at in (("1", (-1.2, 0.95)), ("2", (-1.2, -0.95)), ("3", (1.2, 0.0)))),
@@ -205,4 +209,4 @@ FOOTPRINTS: Mapping[str, Footprint] = {f.id: f for f in (
     MX_HOTSWAP, SK6812_MINI_E, DIODE, DIODE_BELOW, PRO_MICRO, USB4085, CHIP_0805, CHIP_1206, SURGE, FUSE_1812, JST_PH, SLIDE_SWITCH,
     BUTTON_6MM,
     PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, CHOC_HOTSWAP_BELOW,
-    TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}
+    SCREEN_WIRES, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}

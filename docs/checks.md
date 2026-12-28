@@ -70,7 +70,7 @@ Part of `check`: the [firmware's](firmware.md) source files are read back as tex
 - **Knobs** are on their encoder's contacts, on the half that has one and only there, and one click counts as one, on the scroll wheel too.
 - **Pointers,** the trackpad and the trackball: every line they use is where the copper leads, the clock is no faster than the [simulated](#circuit-simulation) data line can take, and what they report reaches the computer.
 - **Their settings** are what the module's plugin says: its sensor, how it is turned on this half, its speeds, and the layers in which it scrolls or slows down.
-- **Settings:** what each part needs is switched on, from the encoder's driver to the speed of I2C, against a [list](../tuple_kb/verify/firmware/settings.py) written apart from what writes the files. A module that needs more than a knob does adds its own.
+- **Settings:** what each part needs is switched on, from the encoder's driver to the screen's address and the speed of I2C, against a [list](../tuple_kb/verify/firmware/settings.py) written apart from what writes the files. A module that needs more than a knob does adds its own.
 - **Wired:** TX and RX are on the link's pins at the simulated speed, and the pin that tells the halves apart is the jumper's, with its pull-up on. The link is switched on, both ways at once.
 - **LEDs:** in the order of the data line on the board, on its pin, and never brighter than the [supply](#circuit-simulation) is made for.
 - **Wireless:** the NFC pins are freed, an unused half goes to sleep and any key wakes it, and the half with the pointer talks to the computer.

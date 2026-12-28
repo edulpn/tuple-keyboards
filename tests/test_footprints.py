@@ -8,7 +8,7 @@ EITHER_WAY = {"0805-both-faces", "0805-above", "0805-below", "1206-both-faces", 
               "slide-switch", "button-6mm",                     # these work both ways
               "choc-hotswap-below",                             # its posts only go into their holes one way
               "solder-jumper-both-faces"}                       # and this is no part to turn
-NAMED = {"tps43-pads": "RDY", "pmw3610-below": "PIN 1"}         # printed as text on the board
+NAMED = {"tps43-pads": "RDY", "pmw3610-below": "PIN 1", "screen-wires": "VCC"}         # printed as text on the board
 
 
 def turned(footprint) -> bool:

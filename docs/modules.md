@@ -32,6 +32,7 @@ A module's [plugin](plugins.md) describes its board as data, with the same parts
 | [knob](../plugins/modules/knob_ec11/README.md), 32.3 × 27 mm | ![](../plugins/modules/knob_ec11/images/above.png) | ![](../plugins/modules/knob_ec11/images/below.png) |
 | [trackpad adapter](../plugins/modules/trackpad_tps43/README.md), 19.2 × 25.6 mm | ![](../plugins/modules/trackpad_tps43/images/above.png) | ![](../plugins/modules/trackpad_tps43/images/below.png) |
 | [trackball's sensor](../plugins/modules/trackball_34/README.md), 25.6 × 25.9 mm | ![](../plugins/modules/trackball_34/images/above.png) | ![](../plugins/modules/trackball_34/images/below.png) |
+| [knob and screen](../plugins/modules/knob_oled/README.md), 38 × 37 mm | ![](../plugins/modules/knob_oled/images/above.png) | ![](../plugins/modules/knob_oled/images/below.png) |
 | [four keys](../plugins/modules/keys_choc4/README.md), 40 × 36.4 mm | ![](../plugins/modules/keys_choc4/images/above.png) | ![](../plugins/modules/keys_choc4/images/below.png) |
 
 ## First modules
@@ -41,6 +42,7 @@ A module's [plugin](plugins.md) describes its board as data, with the same parts
 | [trackpad](../plugins/modules/trackpad_tps43/README.md) | I2C, GPIO 1 = RDY, GPIO 2 = reset | Azoteq TPS43 on an adapter board of our own |
 | [trackball](../plugins/modules/trackball_34/README.md) | SPI, GPIO 1 = moved, GPIO 2 = reset | a 34 mm ball in a printed cup, with a PMW3610 sensor on a board of our own |
 | [knob](../plugins/modules/knob_ec11/README.md) | GPIO 1 and 2 = A and B, COL1 and ROW4 = the push button | the button is a key in the [matrix](half-board.md#matrix) with its diode on the knob's board |
+| [knob and screen](../plugins/modules/knob_oled/README.md) | the knob's, and I2C | a 0.91 inch OLED in front of the knob, for the left half |
 | [four keys](../plugins/modules/keys_choc4/README.md) | MOSI and SCLK as columns, ROW0 and ROW1 | low-profile switches in hotswap sockets, level with the keyboard's own keys |
 
 How the first two move the pointer, and the keys that set their speed, are on the page for [pointing modules](pointing.md).

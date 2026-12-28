@@ -21,6 +21,7 @@ NFC, WAKES, SLEEPS, ON_USB = ("the NFC pins are ordinary ones", "any key wakes a
 TUNED, SETTINGS = "each pointer is set as its module says", "what the parts need is switched on"
 
 
+SCREEN_LEFT, SCREEN_RIGHT, SCREENS = "knob-oled trackball-34", "knob-ec11 knob-oled", "knob-oled knob-oled"
 KEYS_LEFT, KEYS_RIGHT, KEYS_BOTH = "keys-choc4 trackball-34", "knob-ec11 keys-choc4", "keys-choc4 keys-choc4"
 
 
@@ -39,7 +40,7 @@ def failed(build, change=lambda name, text: text):
 
 
 @pytest.mark.parametrize("build", [*BUILDS, *(f"{build} {modules}" for build in ("wired", "wired-rgb", "wireless")
-                                              for modules in (KEYS_LEFT, KEYS_RIGHT, KEYS_BOTH))])
+                                              for modules in (KEYS_LEFT, KEYS_RIGHT, KEYS_BOTH, SCREEN_LEFT, SCREEN_RIGHT, SCREENS))])
 def test_it_matches_the_half_board(build):
     assert failed(build) == set()
 
@@ -58,6 +59,15 @@ FAULTS = [                                      # build, file, what is there, wh
     (f"wired {KEYS_BOTH}", "keymap.c", r"KC_VOLD,(\s*)KC_VOLU", r"KC_VOLU,\1KC_VOLD", KEYMAP),
     (f"wireless {KEYS_LEFT}", "_lhs.overlay", "&gpio0 11 ", "&gpio1 0 ", KEYS),
     (f"wireless {KEYS_RIGHT}", "_rhs.overlay", "col-offset = <8>", "col-offset = <6>", KEYS),
+    (f"wired {SCREEN_LEFT}", "/rules.mk", "OLED_ENABLE = yes\n", "", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", "OLED_DISPLAY_ADDRESS 0x3C", "OLED_DISPLAY_ADDRESS 0x3D", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", "OLED_DISPLAY_128X32", "OLED_DISPLAY_128X64", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", "#define SPLIT_LAYER_STATE_ENABLE\n", "", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "screen.c", "OLED_ROTATION_0 : OLED_ROTATION_180", "OLED_ROTATION_180 : OLED_ROTATION_0", SETTINGS),
+    (f"wireless {SCREEN_LEFT}", "_lhs.conf", "CONFIG_ZMK_DISPLAY=y\n", "", SETTINGS),
+    (f"wireless {SCREEN_LEFT}", "_lhs.overlay", r"segment-remap;\s+com-invdir;", "", SETTINGS),
+    (f"wireless {SCREEN_RIGHT}", "_rhs.overlay", "com-sequential;", "segment-remap; com-invdir; com-sequential;", SETTINGS),
+    (f"wireless {SCREEN_RIGHT}", "_rhs.overlay", "zephyr,display = &screen;", "", SETTINGS),
     ("wired", "config.h", "TX_PIN GP0", "TX_PIN GP1", LINK),
     ("wired", "config.h", "115200", "230400", LINK),
     ("wired", "config.h", "#define SERIAL_USART_FULL_DUPLEX\n", "", LINK),

@@ -42,6 +42,14 @@ class Pointer:
 
 
 @dataclass(frozen=True)
+class Screen:
+    """An SSD1306 on I2C, the right way up as the module goes in on the lhs. What it shows is up to the firmware's side of this."""
+    width: int                      # dots
+    height: int
+    address: int = 0x3C
+
+
+@dataclass(frozen=True)
 class Qmk:
     keyboard: Mapping = field(default_factory=dict)             # what it adds to keyboard.json
     rules: Mapping[str, str] = field(default_factory=dict)      # to rules.mk

@@ -66,6 +66,11 @@ MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
     "knob-ec11": (("gpio1", (-7.5, 2.5)), ("GND", (-7.5, 0.0)), ("gpio2", (-7.5, -2.5)), ("col1", (7.0, -2.5)), ("BUTTON", (7.0, 2.5)),
                   # and its diode under the board: the stripe, where the current leaves, at the row
                   ("row4", (1.55, 8.2)), ("BUTTON", (4.85, 8.2))),
+    # the same encoder at the back, from its shaft at (0, 7.5); its diode's stripe towards the cable; and the pads for the screen's
+    # wires, by the names printed beside them
+    "knob-oled": (("gpio1", (-7.5, 10.0)), ("GND", (-7.5, 7.5)), ("gpio2", (-7.5, 5.0)), ("col1", (7.0, 5.0)), ("BUTTON", (7.0, 10.0)),
+                  ("row4", (11.5, 9.85)), ("BUTTON", (11.5, 13.15)),
+                  ("GND", (-12.0, -6.6)), ("3V3", (-9.46, -6.6)), ("scl", (-6.92, -6.6)), ("sda", (-4.38, -6.6))),
     # Kailh's socket for Choc, from below the board: the two pads 12 mm apart, for each key and, in front, turned by half a turn; then
     # the diodes, their stripes at the rows, towards the middle
     "keys-choc4": (("mosi", (-13.02, 15.52)), ("KEY1", (-1.02, 13.32)), ("KEY2", (6.03, 15.52)), ("sclk", (18.03, 13.32)),

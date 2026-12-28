@@ -58,6 +58,7 @@ Each [plugin](plugins.md) says what it adds to each firmware: a few settings, li
 Nothing has run on a real board. To check on the first one:
 
 - the direction of the knob, of both axes of the trackpad and of the trackball, and of scrolling;
+- which way up the [screen](../plugins/modules/knob_oled/README.md) is;
 - whether a very short tap on the trackpad ever goes missing on a wired keyboard with USB on the left half, as the halves look at different moments;
 - whether the speeds that a [pointing module](pointing.md) starts with are good ones;
 - whether the sensors start every time: their drivers have only met [simulated](../tests/pointing/ball.c) ones;

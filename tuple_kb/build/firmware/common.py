@@ -5,7 +5,7 @@ from itertools import groupby
 from string import Template
 
 from tuple_kb.build.firmware import keycodes
-from tuple_kb.core.firmware import Encoder, Layer, ModuleKey
+from tuple_kb.core.firmware import Encoder, Layer, ModuleKey, Screen
 from tuple_kb.core.plugin import Kind, Plugin
 from tuple_kb.core.resolver import Design, Half
 from tuple_kb.core.signals import Signal
@@ -120,6 +120,11 @@ def filled(value, words: Mapping[str, str]):
     if isinstance(value, Mapping):
         return {filled(key, words): filled(item, words) for key, item in value.items()}
     return value
+
+
+def screens(design: Design) -> dict[str, Screen]:
+    """By side."""
+    return {side: plugin.screen for side, half in design.halves.items() for plugin in half.plugins if plugin.screen}
 
 
 def words(half: Half, pin) -> dict[str, str]:

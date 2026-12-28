@@ -39,7 +39,7 @@ KNOB = {
     "zmk": (
         Setting("encoders", "_$side.conf", r"CONFIG_EC11=y"),
         Setting("the encoder's interrupts", "_$side.conf", r"CONFIG_EC11_TRIGGER_GLOBAL_THREAD=y"),
-        Setting("the knob among the sensors", ".dtsi", r"sensors = <&encoder_$side>;"),
+        Setting("the knob among the sensors", ".dtsi", r"sensors = <[^>]*&encoder_$side\b"),
     ),
 }
 LEDS = (
@@ -63,6 +63,28 @@ POINTER = {
     ),
 }
 
+SCREEN = {                                      # $width, $height and $address are the module's
+    "qmk": (
+        Setting("the screen's driver", "/rules.mk", r"OLED_ENABLE = yes\n"),
+        Setting("the screen's code", "/rules.mk", r"SRC \+= screen\.c\n"),
+        Setting("a screen of $width by $height", "config.h", r"#define OLED_DISPLAY_$widthX$height\n"),
+        Setting("the screen's address", "config.h", r"#define OLED_DISPLAY_ADDRESS $address\n"),
+        Setting("a fast I2C", "config.h", r"#define I2C1_CLOCK_SPEED 400000\n"),
+        Setting("the layer on both halves", "config.h", r"#define SPLIT_LAYER_STATE_ENABLE\n"),
+        Setting("caps lock on both halves", "config.h", r"#define SPLIT_LED_STATE_ENABLE\n"),
+        Setting("the screen turned with the module", "screen.c", r"is_keyboard_left\(\) \? OLED_ROTATION_0 : OLED_ROTATION_180"),
+    ),
+    "zmk": (
+        Setting("the display", "_$side.conf", r"CONFIG_ZMK_DISPLAY=y\n"),
+        Setting("the display's driver", "_$side.conf", r"CONFIG_SSD1306=y\n"),
+        Setting("drawing apart from everything else", "_$side.conf", r"CONFIG_ZMK_DISPLAY_WORK_QUEUE_DEDICATED=y\n"),
+        Setting("the screen that is drawn on", "_$side.overlay", r"chosen \{\s+zephyr,display = &screen;"),
+        Setting("the screen on I2C", "_$side.overlay", r'&pro_micro_i2c \{\s+status = "okay";\s+screen: ssd1306@3c \{\s+'
+                r'compatible = "solomon,ssd1306fb";\s+reg = <$address>;\s+width = <$width>;\s+height = <$height>;'),
+    ),
+}
+TURNED = {"lhs": r"segment-remap;\s+com-invdir;", "rhs": r"multiplex-ratio = <\d+>;\s+com-sequential;"}
+
 
 def missing(design: Design, files: Mapping[str, str]) -> Iterator[str]:
     known = {"name": design.keyboard.id}
@@ -72,9 +94,9 @@ def missing(design: Design, files: Mapping[str, str]) -> Iterator[str]:
             yield setting.what
 
 
-def _filled(text: str, known: Mapping[str, str]) -> str:
+def _filled(text: str, known: Mapping[str, object]) -> str:
     for word, value in known.items():
-        text = text.replace(f"${word}", value)
+        text = text.replace(f"${word}", str(value))
     return text
 
 
@@ -84,5 +106,11 @@ def _needed(design: Design) -> Iterator[tuple[str, Setting]]:
         for module in half.modules.values():
             yield from ((side, setting) for setting in (KNOB[design.firmware] if module.encoder else ()))
             yield from ((side, setting) for setting in (POINTER[design.firmware] if module.pointer else ()))
+            if module.screen:
+                known = {"width": module.screen.width, "height": module.screen.height, "address": f"0x{module.screen.address:02X}"
+                         if design.firmware == "qmk" else f"0x{module.screen.address:x}"}
+                yield from ((side, Setting(*(_filled(text, known) for text in setting))) for setting in SCREEN[design.firmware])
+                if design.firmware == "zmk":
+                    yield side, Setting("the screen turned with the module", "_$side.overlay", TURNED[side])
         if any(plugin.kind is Kind.LIGHTING for plugin in half.plugins):
             yield from (("", setting) for setting in LEDS)

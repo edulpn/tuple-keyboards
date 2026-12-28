@@ -2,6 +2,7 @@
 from collections.abc import Mapping
 
 from tuple_kb.build.firmware import common, keycodes, pointing
+from tuple_kb.core.firmware import Screen
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Signal
 
@@ -23,6 +24,11 @@ jobs:
 """
 
 
+# A screen of one colour, drawn on a thread of its own, so that it holds up nothing else
+SCREEN = {"CONFIG_ZMK_DISPLAY": "y", "CONFIG_ZMK_DISPLAY_WORK_QUEUE_DEDICATED": "y", "CONFIG_I2C": "y", "CONFIG_SSD1306": "y",
+          "CONFIG_LV_Z_VDB_SIZE": 64, "CONFIG_LV_DPI_DEF": 148, "CONFIG_LV_Z_BITS_PER_PIXEL": 1, "CONFIG_LV_COLOR_DEPTH_1": "y"}
+
+
 def central(design: Design) -> str:
     """The half that talks to the computer: one with a pointing module, as its movements then take one step less through the air."""
     return next(iter(pointing.pointers(design)), "lhs")
@@ -37,7 +43,8 @@ def sources(design: Design) -> dict[str, str]:
     main = {key: value for added in adds for key, value in added.main.items()}
     knob = {"CONFIG_EC11": "y", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD": "y"}
     own = {side: (main if side == central(design) else {}) | (knob if side in common.encoders(design) else {})
-           | (I2C_TIMEOUT if side in pointing.pointers(design) else {}) for side in sides}
+           | (I2C_TIMEOUT if side in pointing.pointers(design) else {}) | (SCREEN if side in common.screens(design) else {})
+           for side in sides}
     return {
         **_module(design),
         "build.yaml": _build(design),
@@ -124,7 +131,7 @@ def _about(design: Design) -> str:
     name = design.keyboard.id
     siblings = "".join(f"  - {name}_{side}\n" for side in design.halves)
     features = ["keys", "studio", *(["encoder"] if common.encoders(design) else []),
-                *(["pointer"] if pointing.pointers(design) else [])]
+                *(["pointer"] if pointing.pointers(design) else []), *(["display"] if common.screens(design) else [])]
     return (f'file_format: "1"\nid: {name}\nname: {design.keyboard.title}\ntype: shield\n'
             f"url: https://github.com/edulpn/tuple-keyboards\nrequires: [pro_micro]\nfeatures:\n"
             + "".join(f"  - {feature}\n" for feature in features) + f"siblings:\n{siblings}")
@@ -256,11 +263,43 @@ def _half(design: Design, side: str) -> str:
     status = "okay";
 }};
 '''
+    if screen := common.screens(design).get(side):
+        out += _screen(screen, side)
     if side in pointing.pointers(design):
         out += _pointing(design, side)
     if side in _away(design):
         out += f"\n&pointing_{side} {{\n    device = <&pointing>;\n}};\n"
     return out + (_listens() if side == central(design) and pointing.pointers(design) else "")
+
+
+def _screen(screen: Screen, side: str) -> str:
+    """The standard status screen of ZMK. On the rhs, where a module goes in turned by half a turn, both ways it draws are the others."""
+    ways = "        segment-remap;\n        com-invdir;\n" if side == "lhs" else ""
+    return f'''
+&pro_micro_i2c {{
+    status = "okay";
+
+    screen: ssd1306@{screen.address:x} {{
+        compatible = "solomon,ssd1306fb";
+        reg = <0x{screen.address:x}>;
+        width = <{screen.width}>;
+        height = <{screen.height}>;
+        segment-offset = <0>;
+        page-offset = <0>;
+        display-offset = <0>;
+        multiplex-ratio = <{screen.height - 1}>;
+{ways}        com-sequential;
+        prechargep = <0x22>;
+        inversion-on;
+    }};
+}};
+
+/ {{
+    chosen {{
+        zephyr,display = &screen;
+    }};
+}};
+'''
 
 
 def _pointing(design: Design, side: str) -> str:

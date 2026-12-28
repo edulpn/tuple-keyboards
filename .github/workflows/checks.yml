@@ -52,7 +52,8 @@ jobs:
       fail-fast: false
       matrix:
         build: [wired, wired-rgb, wireless, wired-trackball, wired-rgb-trackball, wireless-trackball,
-                wired --lhs keys-choc4 --rhs trackball-34, wireless --lhs trackball-34 --rhs keys-choc4]
+                wired --lhs keys-choc4 --rhs trackball-34, wireless --lhs trackball-34 --rhs keys-choc4,
+                wired --lhs knob-oled --rhs trackpad-tps43, wireless --lhs knob-oled --rhs keys-choc4]
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -86,7 +87,8 @@ jobs:
             docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb "$step"
           done
           # and the firmware of some builds with other modules
-          for build in "wired --lhs keys-choc4 --rhs trackball-34" "wireless --lhs trackball-34 --rhs keys-choc4"; do
+          for build in "wired --lhs keys-choc4 --rhs trackball-34" "wireless --lhs trackball-34 --rhs keys-choc4" \
+                       "wired --lhs knob-oled --rhs trackpad-tps43" "wireless --lhs knob-oled --rhs keys-choc4"; do
             # shellcheck disable=SC2086
             docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --build $build
           done

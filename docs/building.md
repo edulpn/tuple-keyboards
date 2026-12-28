@@ -94,7 +94,7 @@ A key that is dead: look at its diode and its socket. A whole row or column: loo
 
 ## 9. Modules
 
-Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md), [four keys](../plugins/modules/keys_choc4/README.md), [trackball](../plugins/modules/trackball_34/README.md#putting-it-together). The trackball's page has all its steps, so skip the rest of this one for it.
+Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md), [knob and screen](../plugins/modules/knob_oled/README.md#the-screen), [four keys](../plugins/modules/keys_choc4/README.md), [trackball](../plugins/modules/trackball_34/README.md#putting-it-together). The trackball's page has all its steps, so skip the rest of this one for it.
 
 1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top.
 2. **Trackpad:** each wire joins two pads of the same name, `RDY` to `RDY`. Don't stick it to the lid yet.
@@ -111,7 +111,7 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 | the frame's seven holes, from below | M3 |
 | the plate's four holes, from below | M2 |
 | the frame's five holes round the lid, from above | M2, pushed on down to where the hole narrows, its top 3.6 mm below the frame's |
-| the four posts under the knob's lid, and under the trackball's | M2 |
+| the four posts under the knob's lid, with or without a screen, and under the trackball's | M2 |
 
 **Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, and on the three pillars.
 
