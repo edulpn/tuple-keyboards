@@ -26,7 +26,11 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record);
 bool pre_process_record_kb(uint16_t keycode, keyrecord_t *record);
 void pointing_device_init_kb(void);
 
-uint32_t layer_state = 1;
+layer_state_t layer_state = 1;
+
+// A key's column is what it does in the first layer. In the fourth, which scrolls, N is the right button
+uint16_t keymap_key_to_keycode(uint8_t layer, keypos_t key) { return !layer ? key.col : layer == 3 && key.col == 0x11 ? 0xD2 : KC_TRANSPARENT; }
+
 static bool linked = true, usb_on_lhs;
 static report_mouse_t keys;
 static uint32_t stored;
@@ -143,7 +147,7 @@ static void type(uint16_t keycode) {
 
 // QMK decides between a tap and a layer when the key goes up, and only then sends what it does
 static bool changes(uint16_t keycode, bool pressed) {
-    keyrecord_t key = {.event = {.pressed = pressed, .is_key = true}};
+    keyrecord_t key = {.event = {.key = {.col = keycode}, .pressed = pressed, .is_key = true}};
     if (!pre_process_record_kb(keycode, &key) || pressed) return false;
     key.event.pressed = true, key.tap.count = 1;
     return process_record_kb(keycode, &key);

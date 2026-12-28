@@ -7,6 +7,8 @@
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 #define QK_KB_0 0x7E00
+#define KC_TRANSPARENT 1
+#define IS_MOUSEKEY_BUTTON(code) ((code) >= 0xD1 && (code) <= 0xD8)
 #define IS_BASIC_KEYCODE(code) ((code) >= 0x04 && (code) <= 0xA4)
 #define IS_QK_LAYER_TAP(code) ((code) >= 0x4000 && (code) <= 0x4FFF)
 #define QK_LAYER_TAP_GET_TAP_KEYCODE(code) ((code) & 0xFF)
@@ -14,7 +16,11 @@
 #define IS_KEYEVENT(event) ((event).is_key)
 
 typedef struct {
+    uint8_t col, row;
+} keypos_t;
+typedef struct {
     struct {
+        keypos_t key;
         bool pressed, is_key;
     } event;
     struct {
@@ -45,7 +51,10 @@ typedef struct {
     int8_t v, h;
 } report_mouse_t;
 
-extern uint32_t layer_state;
+typedef uint32_t layer_state_t;
+extern layer_state_t layer_state;
+#define get_highest_layer(layers) (31 - __builtin_clz((layers) | 1))
+uint16_t keymap_key_to_keycode(uint8_t layer, keypos_t key);
 
 uint32_t eeconfig_read_kb(void);
 void eeconfig_update_kb(uint32_t value);

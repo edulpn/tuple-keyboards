@@ -18,3 +18,9 @@ def test_it_is_up_to_date():
 def test_it_has_every_layer_with_keys_of_its_own():
     titles = re.findall(r'font-weight="bold"[^>]*>(\w+)<', keymap.drawn(DESIGN))
     assert titles == [layer.name for layer in KEYBOARD.layers if layer.name != "aim"]
+
+
+def test_without_a_pointer_it_leaves_out_the_layers_for_one():
+    keyboard, name = KEYBOARD.with_modules("wired", {"lhs": "knob-ec11", "rhs": "keys-choc4"})
+    picture = keymap.drawn(resolve(keyboard, name, load_plugins()))
+    assert "hold: scroll" not in picture and re.findall(r'font-weight="bold"[^>]*>(\w+)<', picture) == ["base", "fn", "system", "boot"]

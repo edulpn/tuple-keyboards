@@ -5,7 +5,7 @@
 //   down, up           a key that is layer 3 while it is held. `up` says whether ZMK took it for a tap
 //   wheel UP           a knob's click        full 0|1      the queue for events, for what our code reports     power, get AT    see bench.c
 //   busy 0|1           the radio: a report takes 100 ms to be gone, and from the half without the computer nothing goes
-//   click 0|1          ZMK's own mouse key        inside       another key goes down
+//   click 0|1          ZMK's own mouse key        inside KEY 0|1            another key goes up or down: see `keymap`
 //   theirs TYPE CODE VALUE SYNC               an event from the other half                 again            starts anew, with what was stored
 //   plug, unplug       the module
 //   runs               how often our code ran since the last time
@@ -195,6 +195,13 @@ static bool was_stored;
 static int64_t down_at;
 
 uint32_t zmk_keymap_layer_state(void) { return layers; }
+
+// Three keys: a letter that is a button in the layer that scrolls, a letter, and a button. The other layers have none of their own
+#define KEYS(one, two, three) {{one, 0, 0}, {two, 0, 0}, {three, 0, 0}}
+static const struct zmk_behavior_binding keymap[][3] = {KEYS("kp", "kp", "mkp"), KEYS("trans", "trans", "trans"), KEYS("mkp", "trans", "trans")};
+const struct zmk_behavior_binding *zmk_keymap_get_layer_binding_at_idx(uint8_t layer, uint16_t key) {
+    return &keymap[layer == HELD_LAYER ? 2 : layer > 0][key];
+}
 struct zmk_hid_mouse_report *zmk_hid_get_mouse_report(void) { return &mouse; }
 bool is_mod(uint16_t page, uint32_t key) { return page == HID_USAGE_KEY && key >= 0xE0 && key <= 0xE7; }
 
@@ -236,8 +243,8 @@ static bool acts(const char *what) {
     else if (!strcmp(what, "button") && scanf("%d", &a)) mouse.body.buttons = a;
     else if (!strcmp(what, "type") && scanf("%i %i", &a, &b) == 2)
         tuple_typing_hears_zmk_keycode_state_changed((const zmk_event_t *)&(struct zmk_keycode_state_changed){a, b, true});
-    else if (!strcmp(what, "inside"))
-        tuple_hold_hears_zmk_position_state_changed((const zmk_event_t *)&(struct zmk_position_state_changed){true});
+    else if (!strcmp(what, "inside") && scanf("%d %d", &a, &b) == 2)
+        tuple_hold_hears_zmk_position_state_changed((const zmk_event_t *)&(struct zmk_position_state_changed){a, b});
     else if (!strcmp(what, "tune") && scanf("%d", &a)) use_key(&behavior_tuple_behavior_tune_0, a, 0, true);
     else if (!strcmp(what, "wheel") && scanf("%d", &a)) use_key(&behavior_tuple_behavior_wheel_0, a, 0, true);
     else if (!strcmp(what, "down") || !strcmp(what, "up")) use_key(&behavior_tuple_behavior_layer_tap_0, HELD_LAYER, 40, what[0] == 'd');

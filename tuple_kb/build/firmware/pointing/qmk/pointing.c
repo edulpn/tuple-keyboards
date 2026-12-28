@@ -54,9 +54,17 @@ uint16_t pointing_device_driver_get_cpi(void) {
 
 void pointing_device_driver_set_cpi(uint16_t cpi) {}
 
+// What the key does once these layers are on
+static bool is_button(layer_state_t layers, keypos_t key) {
+    uint8_t layer = get_highest_layer(layers);
+    while (layer && (!(layers >> layer & 1) || keymap_key_to_keycode(layer, key) == KC_TRANSPARENT)) layer--;
+    return IS_MOUSEKEY_BUTTON(keymap_key_to_keycode(layer, key));
+}
+
 // Every key comes here as soon as it goes down or up, before QMK knows whether it is a tap.
 bool pre_process_record_kb(uint16_t keycode, keyrecord_t *record) {
-    if (IS_KEYEVENT(record->event) && record->event.pressed) use_press();
+    layer_state_t layers = layer_state | use_held();
+    if (IS_KEYEVENT(record->event) && record->event.pressed && layers != layer_state && is_button(layers, record->event.key)) use_press_button();
     if (IS_KEYEVENT(record->event) && IS_QK_LAYER_TAP(keycode)) use_hold(QK_LAYER_TAP_GET_LAYER(keycode), record->event.pressed);
     return pre_process_record_user(keycode, record);
 }

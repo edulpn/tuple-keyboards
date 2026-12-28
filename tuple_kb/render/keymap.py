@@ -28,7 +28,8 @@ def drawn(design: Design) -> str:
     places = common.positions(design)
     wide, high = (max(at + size / 2 for at, size in some) * KEY + 2 * EDGE
                   for some in ([(p.x, p.w) for p in places], [(p.y, p.h) for p in places]))
-    layers = [layer for layer in design.keyboard.layers if set(layer.keys.split()) != {keycodes.BELOW}]
+    unused = {layer.name for layer in design.keyboard.layers if layer.for_pointer and keycodes.POINTER in common.lacks(design)}
+    layers = [layer for layer in design.keyboard.layers if layer.name not in unused and set(layer.keys.split()) != {keycodes.BELOW}]
     each = high + TITLE
     shown = "".join(f'<g transform="translate(0 {i * each:.0f})">\n{_layer(design, layer)}</g>\n' for i, layer in enumerate(layers))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide:.0f} {len(layers) * each:.0f}" '

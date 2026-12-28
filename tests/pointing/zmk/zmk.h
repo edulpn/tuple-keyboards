@@ -33,8 +33,9 @@
 #define DT_INST_PHANDLE(n, name) "hold-tap"
 #define DT_FOREACH_PROP_ELEM_SEP(node, name, how, between) DT_INST_FOREACH_PROP_ELEM_SEP(0, name, how, between)
 #define DT_PHANDLE(node, name) 0
-#define DT_NODELABEL(name) 0
 #define DEVICE_DT_NAME(name) name
+#define DT_NODELABEL(name) #name
+#define ZMK_KEYMAP_LAYERS_LEN 6
 #define DEVICE_DT_GET(node) (&others)
 #define DEVICE_DT_INST_GET(n) (&tuple_pointing)
 #define DEVICE_DT_INST_DEFINE(...) NOTHING_HERE
@@ -120,6 +121,7 @@ struct zmk_keycode_state_changed {
     bool state;
 };
 struct zmk_position_state_changed {
+    uint32_t position;
     bool state;
 };
 #define as_zmk_position_state_changed(event) ((const struct zmk_position_state_changed *)(event))
@@ -161,6 +163,7 @@ struct behavior_driver_api {
     behavior_does_t binding_pressed, binding_released;
 };
 const struct device *zmk_behavior_get_binding(const char *name);
+const struct zmk_behavior_binding *zmk_keymap_get_layer_binding_at_idx(uint8_t layer, uint16_t key);
 int zmk_behavior_invoke_binding(const struct zmk_behavior_binding *binding, struct zmk_behavior_binding_event event, bool pressed);
 #define BEHAVIOR_DT_INST_DEFINE(n, start, power, data, settings, level, priority, does) \
     const struct device JOINED(behavior, DT_DRV_COMPAT, n) = {settings, does}

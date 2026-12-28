@@ -23,9 +23,12 @@ void use_hold(uint8_t layer, bool down);
 // Whether it has scrolled since such a key went down, by more than a touch. Then the key was held, however short that was, and means nothing else.
 bool use_has_scrolled(void);
 
-// Another key goes down. If the first one isn't decided yet, the firmware keeps this one back, and it may be a mouse button. So nothing moves
-// or scrolls until that is known, and then a drag begins with all that came meanwhile.
-void use_press(void);
+// The layers of those keys that are down.
+uint32_t use_held(void);
+
+// Another key goes down that is a mouse button in one of these layers. If the first one isn't decided yet, the firmware keeps this one back.
+// So nothing moves or scrolls until that is known, and then a drag begins with all that came meanwhile.
+void use_press_button(void);
 bool use_is_waiting(void);                  // `use` still has something to say then, also if nothing moves any more
 
 // Changes the settings of the module that was moved last.

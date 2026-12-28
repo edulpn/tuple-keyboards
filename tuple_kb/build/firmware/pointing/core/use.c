@@ -39,7 +39,8 @@ static bool has_scrolled;
 
 #define BUTTON_LATE_MS 30                   // after its layer: ZMK's mouse keys take a queue
 #define MOST_KEPT 8192                      // counts
-static bool waits, decided;                 // for what another key turns out to be, and whether the first one is
+static uint32_t waits_for;                  // the layers whose keys may turn out to be taps, while a button was pressed too
+static bool decided;                        // since when they aren't
 static uint32_t decided_at;
 static parts_t kept[2];
 
@@ -101,15 +102,15 @@ static int32_t keep(int32_t kept, int32_t more) {
 }
 
 static void stop_waiting(void) {
-    waits = false;
+    waits_for = 0;
     kept[LHS] = kept[RHS] = (parts_t){0};
 }
 
 // While it isn't clear what a movement does, it is kept. It counts if there is a button then: without one it was the hand that clicked.
 static void wait_for_button(uint8_t half, keys_t keys, int32_t *x, int32_t *y) {
-    if (!waits) return;
+    if (!waits_for) return;
     bool was_decided = decided;
-    decided = !(held_layers & ~keys.layers);
+    decided = !(waits_for & ~keys.layers);
     if (decided && !was_decided) decided_at = port_now();
     kept[half].x = keep(kept[half].x, *x);
     kept[half].y = keep(kept[half].y, *y);
@@ -133,8 +134,10 @@ pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
     pointer_t out = {.buttons = since.buttons};
     int32_t x = pointer_possible(since.x), y = pointer_possible(since.y), right = since.h, towards = -since.v, h = 0, v = 0;
     uint32_t layers = keys.layers | held_layers;
-    wait_for_button(half, keys, &x, &y);
     went_since += abs(x) + abs(y);
+    // Whoever moves this much while one waits didn't mean to tap
+    if (waits_for & settings->scroll_layers && went_since >= settings->scroll_step) has_scrolled = true;
+    wait_for_button(half, keys, &x, &y);
     turn(tuned->angle, &x, &y);
     turn(tuned->angle, &right, &towards);
     // Moving with a button held drags something, also while a layer is on in which it scrolls and which has the button
@@ -153,19 +156,23 @@ pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
     return out;
 }
 
-void use_press(void) {
-    if (!held_layers) return;
-    waits = true;
+uint32_t use_held(void) {
+    return held_layers;
+}
+
+void use_press_button(void) {
+    waits_for |= held_layers;
     decided = false;
 }
 
 bool use_is_waiting(void) {
-    return waits;
+    return waits_for;
 }
 
 void use_hold(uint8_t layer, bool down) {
-    stop_waiting();
     held_layers &= ~(UINT32_C(1) << layer);
+    waits_for &= held_layers;
+    if (!waits_for) stop_waiting();
     if (!down) return;
     held_layers |= UINT32_C(1) << layer;
     went_since = 0;

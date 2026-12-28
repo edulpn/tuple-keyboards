@@ -15,7 +15,7 @@ static uint8_t left;                        // to be told this time
 static volatile bool on_its_way;            // what was told last is still in the queue
 
 static void arrives(struct input_event *event, void *unused) {
-    on_its_way = false;
+    if (event->sync) on_its_way = false;
 }
 
 INPUT_CALLBACK_DEFINE(DEVICE_DT_INST_GET(0), arrives, NULL);

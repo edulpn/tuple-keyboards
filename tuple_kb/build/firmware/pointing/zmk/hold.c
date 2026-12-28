@@ -2,10 +2,12 @@
 // decides which it is. The pointer knows of it from the start: see core/use.h.
 #define DT_DRV_COMPAT tuple_behavior_layer_tap
 
+#include <string.h>
 #include <drivers/behavior.h>
 #include <zmk/behavior.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/position_state_changed.h>
+#include <zmk/keymap.h>
 #include "../core/use.h"
 
 #define SURELY_HELD 10000                   // ms
@@ -37,9 +39,23 @@ static int released(struct zmk_behavior_binding *binding, struct zmk_behavior_bi
     return pass_on(binding, event, false);
 }
 
-// Our files are linked before ZMK's own, so this hears of a key before ZMK keeps it back.
+static bool does(uint8_t layer, uint32_t key, const char *what) {
+    const struct zmk_behavior_binding *binding = zmk_keymap_get_layer_binding_at_idx(layer, key);
+    return binding && binding->behavior_dev && !strcmp(binding->behavior_dev, what);
+}
+
+// What the key does once these layers are on
+static bool is_button(uint32_t layers, uint32_t key) {
+    uint8_t layer = ZMK_KEYMAP_LAYERS_LEN - 1;
+    while (layer && (!(layers & BIT(layer)) || does(layer, key, DEVICE_DT_NAME(DT_NODELABEL(trans))))) layer--;
+    return does(layer, key, DEVICE_DT_NAME(DT_NODELABEL(mkp)));
+}
+
+// Our files are linked before ZMK's own, so this hears of a key before ZMK keeps it back. The workflow checks that where it builds them.
 static int key_moved(const zmk_event_t *event) {
-    if (as_zmk_position_state_changed(event)->state) use_press();
+    const struct zmk_position_state_changed *key = as_zmk_position_state_changed(event);
+    uint32_t on = zmk_keymap_layer_state(), layers = on | use_held();
+    if (key->state && layers != on && is_button(layers, key->position)) use_press_button();
     return ZMK_EV_EVENT_BUBBLE;
 }
 

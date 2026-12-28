@@ -165,6 +165,12 @@ jobs:
               fi
               west build -s zmk/app -d "build/$build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$module/config" \
                 -DZMK_EXTRA_MODULES="$module" "$@"
+              # with a pointer, our code has to hear of a key before ZMK's keeps it back: see zmk/hold.c
+              nm=$(sed -n 's/^CMAKE_NM:.*=//p' "build/$build/$shield/CMakeCache.txt")
+              heard=$("$nm" -n "build/$build/$shield/zephyr/zmk.elf" |
+                sed -n 's/.*zmk_event_sub_\(.*_hold.*\)zmk_position_state_changed$/\1/p' | tr '\n' ' ')
+              echo "$name: a key goes to $heard"
+              case $heard in "" | "behavior_hold_tap " | "tuple_hold behavior_hold_tap ") ;; *) exit 1 ;; esac
               cp "build/$build/$shield/zephyr/zmk.uf2" "$files/$name.uf2"
             done
           done

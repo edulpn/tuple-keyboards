@@ -383,18 +383,74 @@ def test_a_touch_doesnt_swallow_enter(halves, left, moves, scrolls, sent):
     assert (wheel[3], enter) == (scrolls, [sent])
 
 
-N, SCROLL = 0x11, 1 << 3
+N, CTRL, MOUSE1, SCROLL = 0x11, 0xE0, 0xD1, 1 << 3
+WAITED = ["look 40 100", "wait 100", "send"] * 3
 
 
-def test_a_drag_through_enter_doesnt_scroll_first(halves):
-    """QMK keeps N back, which is the right button then, until it knows that Enter is held. The drag begins with what came meanwhile."""
-    begun = (*BEGUN, f"down {ENTER}", f"down {N}", *["look 0 100", "wait 100", "send"] * 3, f"layers {SCROLL}")
-    dragged = halves(*begun, "button 2", "look 0 10", "send", "look 0 10", "send")[1:]
-    assert dragged == [[0] * 4] * 3 + [[0, 310 * SPEED, 0, 0], [0, 5, 0, 0]]
+@pytest.mark.parametrize("key", [N, MOUSE1])                                # a button in the layer that scrolls, and one in all of them
+def test_a_drag_through_enter_doesnt_scroll_first(halves, key):
+    """QMK keeps the button back until it knows that Enter is held. The drag begins with what came meanwhile."""
+    begun = (*BEGUN, f"down {ENTER}", f"down {key}", *WAITED, f"layers {SCROLL}")
+    dragged = halves(*begun, "wait 20", "send", "button 2", "look 0 10", "send", "look 0 10", "send")[1:]
+    assert dragged == [[0] * 4] * 4 + [[120 * SPEED, 310 * SPEED, 0, 0], [0, 5, 0, 0]]
     clicked = halves(*begun, "wait 10", "send", "wait 40", "send", f"look 0 {STEP}", "send")[1:]
     assert clicked == [[0] * 4] * 5 + [[0, 0, 0, -1]], "the button was gone before the pointer saw it"
-    typed = halves(*begun[:-1], f"up {ENTER}", "layers 1", "wait 300", "look 0 10", "send")[-2:]
-    assert typed == [[1], [0, 5, 0, 0]]
+
+
+def test_what_waits_for_a_button_is_dropped_with_enter(halves):
+    begun = (*BEGUN, f"down {ENTER}", f"down {N}")
+    for moves, sent in ((40, 1), (STEP, 0)):                                # a touch, and more than one
+        said = halves(*begun, f"look 0 {moves}", "send", f"up {ENTER}", "wait 300", "look 0 10", "send")[1:]
+        assert said == [[0] * 4, [sent], [0, 5, 0, 0]]
+
+
+@pytest.mark.parametrize("before, after", [((), ()), ((f"layers {SCROLL}",), ("wait 300",))])
+def test_the_pointer_waits_for_nothing_but_a_button(halves, before, after):
+    """Not for Ctrl, to zoom, and not once Enter is known to be held."""
+    key = N if before else CTRL
+    said = halves(*BEGUN, f"down {ENTER}", *before, f"down {key}", *[f"look 0 {STEP}", "send"] * 2, *after, f"up {ENTER}")[1:]
+    assert said == [[0, 0, 0, -1]] * 2 + [[0]]
+
+
+def test_a_key_from_before_enter_makes_nothing_wait(halves):
+    begun = (*BEGUN, f"down {MOUSE1}")
+    assert halves(*begun, "look 0 10", "send")[1:] == [[0, 5, 0, 0]]
+    assert halves(*begun, f"down {ENTER}", f"up {MOUSE1}", f"look 0 {STEP}", "send")[-1] == [0, 0, 0, -1]
+
+
+def test_the_next_drag_waits_for_its_own_button(halves):
+    """Also when the pointer isn't asked before the layer is on."""
+    drag = (f"down {ENTER}", f"down {N}", "look 0 100", f"layers {SCROLL}", "send", "wait 20", "button 2", "send")
+    said = halves(*BEGUN, *drag, "wait 100", "send", "button 0", f"up {ENTER}", "layers 1", "wait 500", *drag)
+    assert [line for line in said[1:] if len(line) == 4] == [[0] * 4, [0, 50, 0, 0], [0] * 4, [0] * 4, [0, 50, 0, 0]]
+
+
+def test_the_wait_is_over_when_both_keys_are_decided(halves):
+    aim = 1 << 4
+    said = halves(*BEGUN, f"down {ENTER}", f"down {RIGHT_BUTTON}", f"down {N}", *WAITED, f"layers {aim}", *WAITED, f"layers {aim | SCROLL}",
+                  "button 2", "send")
+    assert said[1:-1] == [[0] * 4] * 6 and said[-1][1] == pytest.approx(600 * SPEED / 3, abs=1)
+
+
+@pytest.mark.parametrize("change", ["down", "up"])
+def test_the_key_to_aim_doesnt_end_the_wait_for_enters_button(halves, change):
+    aims = (f"down {RIGHT_BUTTON}",) if change == "up" else ()
+    said = halves(*BEGUN, f"down {ENTER}", *aims, f"down {N}", *WAITED, f"{change} {RIGHT_BUTTON}", "look 0 200", "send",
+                  f"layers {SCROLL}", "button 2", "send")
+    *before, dragged = [line for line in said[1:] if len(line) == 4]
+    assert before == [[0] * 4] * 4 and dragged[1] == pytest.approx(500 * SPEED / (3 if change == "down" else 1), abs=1)
+
+
+def test_a_drag_with_two_pointers_keeps_them_apart(halves):
+    """The module on the lhs lies the other way round, and what each one did comes out once."""
+    said = halves(*STARTED, *BEGUN, f"down {ENTER}", f"down {N}", "look 30 0", "move 0 -20", "run 30", f"layers {SCROLL}", "button 2",
+                  "run 1", "run 5")
+    assert said[-3:] == [[0] * 5, [15, 10, 0, 0, 0], [0] * 5]
+
+
+def test_a_long_wait_ends_with_a_jump_of_bounded_length(halves):
+    said = halves(*BEGUN, f"down {ENTER}", f"down {N}", *["look 1000 0", "send"] * 20, f"layers {SCROLL}", "button 2", "send")
+    assert said[-1][0] == 8192 * SPEED
 
 
 def test_scrolling_starts_afresh_after_a_pause(halves):
@@ -581,13 +637,21 @@ def test_zmk_scrolls_from_the_moment_that_enter_goes_down(ball_half):
 
 def test_zmk_waits_for_the_button_too(ball_half):
     """It says a little later than the layer that there is one. The drag also arrives if the ball has stopped by then."""
-    begun = (AWAKE, "down", "inside", *["move 0 50", "run 100"] * 3, "layers 9")
-    assert moved(ball_half(*begun, "move 0 20", "run 10", "button 2", "move 0 10", "run 50")) == [0, 180 * SPEED, 0, 0]
+    begun = (AWAKE, "down", "inside 0 1", *["move 0 50", "run 100"] * 3, "layers 9")
+    assert moved(ball_half(*begun, "move 0 20", "run 25", "button 2", "move 0 10", "run 50")) == [0, 180 * SPEED, 0, 0]
     assert moved(ball_half(*begun, "run 10", "button 2", "run 10")) == [0, 150 * SPEED, 0, 0]
     assert moved(ball_half(*begun, "run 50", "button 2", "run 50")) == [0] * 4
-    again = ball_half(*begun, "run 500", "inside", f"move 0 {STEP}", "run 10", "button 2", "run 50")
-    assert moved(again) == [0, STEP * SPEED, 0, 0], "also with a second key"
     assert ball_half(*begun, "run 50", "runs", "run 1000", "runs")[-1][0] < 5, "and then it rests"
+
+
+@pytest.mark.parametrize("keys, waits", [
+    (("down", "inside 0 1"), True), (("down", "inside 2 1"), True), (("down", "inside 1 1"), False),    # a button there, always, never
+    (("inside 0 1", "down", "inside 0 0"), False), (("down", "layers 9", "inside 0 1"), False),         # before it, and once it is decided
+])
+def test_zmk_waits_for_nothing_but_a_button(ball_half, keys, waits):
+    assert moved(ball_half(AWAKE, *keys, f"move 0 {STEP}", "run 100")) == [0, 0, 0, 0 if waits else -1]
+    sent = ball_half(AWAKE, *keys, f"move 0 {STEP}", "run 100", "up")[-1]
+    assert sent == [0], "the ball was moved, so it was no tap"
 
 
 def test_zmk_leaves_the_pointer_alone_while_somebody_types(ball_half):
