@@ -10,6 +10,7 @@
 #define IS_BASIC_KEYCODE(code) ((code) >= 0x04 && (code) <= 0xA4)
 #define IS_QK_LAYER_TAP(code) ((code) >= 0x4000 && (code) <= 0x4FFF)
 #define QK_LAYER_TAP_GET_TAP_KEYCODE(code) ((code) & 0xFF)
+#define QK_LAYER_TAP_GET_LAYER(code) (((code) >> 8) & 0xF)
 #define IS_KEYEVENT(event) ((event).is_key)
 
 typedef struct {
@@ -51,6 +52,7 @@ void eeconfig_update_kb(uint32_t value);
 void pointing_device_init_user(void);
 void housekeeping_task_user(void);
 bool process_record_user(uint16_t keycode, keyrecord_t *record);
+bool pre_process_record_user(uint16_t keycode, keyrecord_t *record);
 bool is_keyboard_left(void);
 report_mouse_t mousekey_get_report(void);
 report_mouse_t pointing_device_task_combined_user(report_mouse_t lhs, report_mouse_t rhs);

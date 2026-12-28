@@ -67,6 +67,20 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired", "keyboard.json", '"bootmagic": false', '"bootmagic": true', SETTINGS),
     ("wireless", ".keymap", "<&mo>, <&mkp>", "<&mkp>, <&mo>", SETTINGS),
     ("wireless", ".keymap", r"&lt \{\s+quick-tap-ms = <200>;\s+\};", "", SETTINGS),
+    ("wired", "keyboard.json", '"watchdog": true', '"watchdog": false', SETTINGS),
+    ("wired", "keyboard.json", '"nkro": true', '"nkro": false', SETTINGS),
+    ("wired-rgb", "keyboard.json", '"sleep": true', '"sleep": false', SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", '"base", "fn"', '"fn", "base"', SETTINGS),
+    ("wireless", "build.yaml", "    snippet: [^\n]*\n", "", SETTINGS),
+    ("wireless", "build.yaml", "nice_nano//zmk", "nice_nano", SETTINGS),
+    ("wireless", "west.yml", "revision: [0-9a-f]+", "revision: main", SETTINGS),
+    ("wireless", "build.yml", "yml@[0-9a-f]+", "yml@main", SETTINGS),
+    ("wireless", "Kconfig.shield", "contains,tuple58_rhs", "contains,tuple85_rhs", SETTINGS),
+    ("wireless", ".keymap", "tapping-term-ms = <200>", "tapping-term-ms = <2000>", SETTINGS),
+    ("wireless", "tuple58.conf", "SLEEP_TIMEOUT=7200000", "SLEEP_TIMEOUT=72000", SETTINGS),
+    ("wireless", "_rhs.overlay", "bias-pull-up;", "", SETTINGS),
+    ("wireless", ".keymap", "decides = <&lt>", "decides = <&mouse_lt>", SETTINGS),
+    ("wireless", ".keymap", "&pointer_lt L_SCROLL", "&lt L_SCROLL", KEYMAP),
     ("wireless", "build.yaml", "artifact-name: tuple58_wireless_rhs", "artifact-name: tuple58_wireless_lhs", SETTINGS),
     (f"wired {SCREEN_LEFT}", "screen.c", "OLED_ROTATION_0 : OLED_ROTATION_180", "OLED_ROTATION_180 : OLED_ROTATION_0", SETTINGS),
     (f"wireless {SCREEN_LEFT}", "_lhs.conf", "CONFIG_ZMK_DISPLAY=y\n", "", SETTINGS),
@@ -187,7 +201,7 @@ NAMED = {"[": ("KC_LBRC", "&kp LBKT"), "]": ("KC_RBRC", "&kp RBKT"), "-": ("KC_M
 
 @pytest.mark.parametrize("name", NAMED)
 def test_the_names_are_the_right_keys(name):
-    assert (keycodes.qmk(name, ("fn",)), keycodes.zmk(name, ("fn",))) == NAMED[name]
+    assert (keycodes.qmk(name, ("fn",)), keycodes.zmk(name, ("fn",), ("Ptr",))) == NAMED[name]
 
 
 def test_turning_right_is_louder():

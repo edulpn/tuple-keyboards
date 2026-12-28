@@ -379,6 +379,15 @@ MOUSE_LT = '''        mouse_lt: mouse_lt {
 '''
 # Tapped and at once held, the key repeats, as in QMK. ZMK only does so when it is told the time
 REPEATS = "\n&lt {\n    quick-tap-ms = <200>;\n};\n"
+# The same two, which a pointer knows of before they are decided: pointing/core/use.h
+POINTER_LT = "".join(f'''        pointer_{name}: pointer_{name} {{
+            compatible = "tuple,behavior-layer-tap";
+            #binding-cells = <2>;
+            display-name = "{title}, for a pointer";
+            decides = <&{name}>;
+        }};
+
+''' for name, title in (("lt", "Layer or key"), ("mouse_lt", "Layer or mouse button")))
 TUNE = '''        // what the keys for the pointing module do, by number: pointing/core/tuning.h
         tune: tune {
             compatible = "tuple,behavior-tune";
@@ -422,7 +431,7 @@ FREE = "".join(f'\n        extra{n} {{\n            status = "reserved";\n      
 def _keymap(design: Design) -> str:
     layers, knobs = design.keyboard.layers, common.encoders(design)
     known, lacks = [layer.name for layer in layers], common.lacks(design)
-    own, shown = MOUSE_LT + ("" if keycodes.POINTER in lacks else TUNE), ""
+    own, shown = MOUSE_LT + ("" if keycodes.POINTER in lacks else POINTER_LT + TUNE), ""
     for layer in layers:
         codes = [keycodes.zmk(name, known, lacks) for name in common.names(design, layer)]
         shown += f'\n        {layer.name} {{\n            display-name = "{layer.name}";\n            bindings = <\n'

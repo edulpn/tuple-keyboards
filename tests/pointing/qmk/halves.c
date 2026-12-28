@@ -3,6 +3,7 @@
 //   send               the half with USB reports: X Y H V               restart       the rhs counts from 0 again
 //   other DX DY        the lhs's own pointer moves                      layers BITS   that are on
 //   type KEYCODE       a key goes down       wait MS       hold BUTTONS   the rhs's pointer has them down, and `buttons`
+//   down KEYCODE, up KEYCODE     a key that is a layer while it is held. `up` is a tap, and says whether QMK may send it
 //   button BUTTONS     keys have them down   link 0|1      again          the keyboard starts again, with what it has stored
 #include <stdio.h>
 #include <string.h>
@@ -13,6 +14,7 @@
 report_mouse_t pointing_device_driver_get_report(report_mouse_t report);
 report_mouse_t pointing_device_task_combined_kb(report_mouse_t lhs, report_mouse_t rhs);
 bool process_record_kb(uint16_t keycode, keyrecord_t *record);
+bool pre_process_record_kb(uint16_t keycode, keyrecord_t *record);
 void pointing_device_init_kb(void);
 
 uint32_t layer_state = 1;
@@ -28,6 +30,7 @@ bool is_keyboard_left(void) { return true; }
 bool is_transport_connected(void) { return linked; }
 report_mouse_t mousekey_get_report(void) { return keys; }
 bool process_record_user(uint16_t keycode, keyrecord_t *record) { return keycode && record; }
+bool pre_process_record_user(uint16_t keycode, keyrecord_t *record) { return keycode && record; }
 
 report_mouse_t pointing_device_task_combined_user(report_mouse_t lhs, report_mouse_t rhs) {
     return (report_mouse_t){lhs.buttons | rhs.buttons, lhs.x + rhs.x, lhs.y + rhs.y, lhs.v + rhs.v, lhs.h + rhs.h};
@@ -61,6 +64,14 @@ static void type(uint16_t keycode) {
     process_record_kb(keycode, &key);
 }
 
+// QMK decides between a tap and a layer when the key goes up, and only then sends what it does
+static bool changes(uint16_t keycode, bool pressed) {
+    keyrecord_t key = {.event = {.pressed = pressed, .is_key = true}};
+    if (!pre_process_record_kb(keycode, &key) || pressed) return false;
+    key.event.pressed = true, key.tap.count = 1;
+    return process_record_kb(keycode, &key);
+}
+
 int main(void) {
     static char what[16];
     int a, b;
@@ -72,6 +83,8 @@ int main(void) {
         else if (!strcmp(what, "restart")) memset(&on_the_link, 0, sizeof(on_the_link));
         else if (!strcmp(what, "layers") && scanf("%d", &a)) layer_state = a;
         else if (!strcmp(what, "type") && scanf("%i", &a)) type(a);
+        else if (!strcmp(what, "down") && scanf("%i", &a)) changes(a, true);
+        else if (!strcmp(what, "up") && scanf("%i", &a)) printf("%d\n", changes(a, false));
         else if (!strcmp(what, "wait") && scanf("%d", &a)) clock_ms += a;
         else if (!strcmp(what, "button") && scanf("%d", &a)) keys.buttons = a;
         else if (!strcmp(what, "link") && scanf("%d", &a)) linked = a;

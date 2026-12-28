@@ -53,7 +53,8 @@ jobs:
       matrix:
         build: [wired, wired-rgb, wireless, wired-trackball, wired-rgb-trackball, wireless-trackball,
                 wired --lhs keys-choc4 --rhs trackball-34, wireless --lhs trackball-34 --rhs keys-choc4,
-                wired --lhs knob-oled --rhs trackpad-tps43, wireless --lhs knob-oled --rhs trackball-34]
+                wired --lhs knob-oled --rhs trackpad-tps43, wireless --lhs knob-oled --rhs trackball-34,
+                wireless --lhs trackball-34 --rhs trackpad-tps43]
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -89,7 +90,8 @@ jobs:
           # and the firmware of some builds with other modules
           for build in "wired --lhs keys-choc4 --rhs trackball-34" "wireless --lhs trackball-34 --rhs keys-choc4" \
                        "wired --lhs knob-oled --rhs trackpad-tps43" "wired --lhs knob-oled --rhs trackball-34" \
-                       "wireless --lhs knob-oled --rhs trackball-34" "wireless --lhs knob-oled --rhs keys-choc4"; do
+                       "wireless --lhs knob-oled --rhs trackball-34" "wireless --lhs knob-oled --rhs keys-choc4" \
+                       "wireless --lhs trackball-34 --rhs trackpad-tps43"; do
             # shellcheck disable=SC2086
             docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --build $build
           done
@@ -156,13 +158,14 @@ jobs:
             for half in "$module"/boards/shields/*/*.overlay; do
               shield=$(basename "$half" .overlay)
               set --
+              name=$(sed -n "/shield: $shield\$/{n;s/.*artifact-name: //p;}" "$module/build.yaml")
               # the half that talks to the computer, as build.yaml says
-              if grep -A1 "shield: $shield\$" "$module/build.yaml" | grep -q snippet; then
+              if grep -A2 "shield: $shield\$" "$module/build.yaml" | grep -q snippet; then
                 set -- -DSNIPPET=studio-rpc-usb-uart -DCONFIG_ZMK_STUDIO=y
               fi
               west build -s zmk/app -d "build/$build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$module/config" \
                 -DZMK_EXTRA_MODULES="$module" "$@"
-              cp "build/$build/$shield/zephyr/zmk.uf2" "$files/${shield%_*}_${build}_${shield##*_}.uf2"
+              cp "build/$build/$shield/zephyr/zmk.uf2" "$files/$name.uf2"
             done
           done
           west build -s zmk/app -d build/settings_reset -b nice_nano//zmk -- -DSHIELD=settings_reset

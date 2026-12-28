@@ -21,6 +21,8 @@ ALWAYS = {
         Setting("volume and brightness keys", "keyboard.json", r'"extrakey": true'),
         Setting("mouse keys", "keyboard.json", r'"mousekey": true'),
         Setting("no key that wipes the settings while it is plugged in", "keyboard.json", r'"bootmagic": false'),
+        Setting("as many keys at once as there are", "keyboard.json", r'"nkro": true'),
+        Setting("a half that started before the computer looks for USB again", "keyboard.json", r'"watchdog": true'),
         Setting("500 mA from USB", "keyboard.json", r'"max_power": 500\b'),
         Setting("time for a slow crystal to start", "config.h", r"#define PICO_XOSC_STARTUP_DELAY_MULTIPLIER 64\n"),
     ),
@@ -30,10 +32,16 @@ ALWAYS = {
         Setting("the layout's keys", ".dtsi", r"&layout \{[^}]*transform = <&transform>;[^}]*kscan = <&kscan>;"),
         Setting("the split, on both halves", "Kconfig.defconfig",
                 r"if SHIELD_\w+_LHS \|\| SHIELD_\w+_RHS\s+config ZMK_SPLIT\s+default y"),
-        Setting("a build for each half", "build.yaml", r"shield: \w+_lhs\n(?:.*\n)*.*shield: \w+_rhs\n"),
+        Setting("a build for each half", "build.yaml",
+                r"board: nice_nano//zmk\n    shield: \w+_lhs\n(?:.*\n)*.*board: nice_nano//zmk\n    shield: \w+_rhs\n"),
+        Setting("the halves by the names that they are built with", "Kconfig.shield", r"config SHIELD_(\w+)_LHS\n    def_bool "
+                r"\$\(shields_list_contains,(?i:\1)_lhs\)\n\nconfig SHIELD_\1_RHS\n    def_bool \$\(shields_list_contains,(?i:\1)_rhs\)"),
+        Setting("always the same ZMK", "west.yml", r"revision: [0-9a-f]{40}\n"),
+        Setting("and the same way to build it", "build.yml", r"build-user-config\.yml@[0-9a-f]{40}\n"),
+        Setting("sleep, but not before 2 hours", ".conf", r"CONFIG_ZMK_IDLE_SLEEP_TIMEOUT=7200000\n"),
         Setting("a mouse button that is a layer while it is held", ".keymap",
                 r'mouse_lt: mouse_lt \{\s+compatible = "zmk,behavior-hold-tap";\s+#binding-cells = <2>;[^}]*'
-                r'flavor = "tap-preferred";[^}]*quick-tap-ms = <200>;[^}]*bindings = <&mo>, <&mkp>;'),
+                r'flavor = "tap-preferred";[^}]*tapping-term-ms = <200>;[^}]*quick-tap-ms = <200>;[^}]*bindings = <&mo>, <&mkp>;'),
         Setting("a key that repeats when it is tapped and then held", ".keymap", r"\n&lt \{\s+quick-tap-ms = <200>;\s+\};"),
         Setting("the names of the files to put on it", "build.yaml",
                 r"_lhs\n    artifact-name: \w+_lhs\n(?:.*\n)*.*_rhs\n    artifact-name: \w+_rhs\n"),
@@ -55,6 +63,7 @@ KNOB = {
     ),
 }
 LEDS = (
+    Setting("dark while the computer sleeps", "keyboard.json", r'"rgb_matrix": \{(?s:.*)"sleep": true'),
     Setting("the LEDs' driver", "keyboard.json", r'"ws2812": \{[^}]*"driver": "vendor"'),
     Setting("the cap on a stored brightness", ".c", r"void keyboard_post_init_kb\(void\) \{\s+if \(rgb_matrix_config\.hsv\.v > (\w+)\) \{"
             r"\s+rgb_matrix_config\.hsv\.v = \1;"),
@@ -70,7 +79,12 @@ POINTER = {
         Setting("the module's lines", "_$side.overlay", r'compatible = "tuple,pointing";[^}]*i2c = <&i2c0>;'),
         Setting("the module's I2C", "_$side.overlay",
                 r'&i2c0 \{\s+status = "okay";[^}]*pinctrl-0 = <&pointing_bus>;[^}]*clock-frequency = <I2C_BITRATE_FAST>;'),
+        Setting("an I2C that rests while there is no module on it", "_$side.overlay", r"pointing_bus \{\s+group1 \{[^}]*bias-pull-up;"),
         Setting("I2C gives up in time", "_$side.conf", r"CONFIG_I2C_NRFX_TRANSFER_TIMEOUT=\d\d\n"),
+        Setting("a layer that it knows of at once", ".keymap", r'pointer_lt: pointer_lt \{\s+compatible = "tuple,behavior-layer-tap";\s+'
+                r'#binding-cells = <2>;[^}]*decides = <&lt>;'),
+        Setting("the same for a mouse button", ".keymap", r'pointer_mouse_lt: pointer_mouse_lt \{\s+'
+                r'compatible = "tuple,behavior-layer-tap";\s+#binding-cells = <2>;[^}]*decides = <&mouse_lt>;'),
         Setting("the keys that tune it", ".keymap", r'tune: tune \{\s+compatible = "tuple,behavior-tune";\s+#binding-cells = <1>;'),
     ),
 }
@@ -117,6 +131,10 @@ def _filled(text: str, known: Mapping[str, object]) -> str:
 
 def _needed(design: Design) -> Iterator[tuple[str, Setting]]:
     yield from (("", setting) for setting in ALWAYS[design.firmware])
+    if design.firmware == "zmk":
+        talks = next((side for side, half in design.halves.items() for module in half.modules.values() if module.pointer), "lhs")
+        yield talks, Setting("Studio on the half that talks to the computer", "build.yaml", r"shield: \w+_$side\n    artifact-name: \w+\n"
+                             r"    snippet: studio-rpc-usb-uart\n    cmake-args: -DCONFIG_ZMK_STUDIO=y\n")
     for side, half in design.halves.items():
         for module in half.modules.values():
             yield from ((side, setting) for setting in (KNOB[design.firmware] if module.encoder else ()))
@@ -125,6 +143,9 @@ def _needed(design: Design) -> Iterator[tuple[str, Setting]]:
                 known = {"width": module.screen.width, "height": module.screen.height, "address": f"0x{module.screen.address:02X}"
                          if design.firmware == "qmk" else f"0x{module.screen.address:x}"}
                 yield from ((side, Setting(*(_filled(text, known) for text in setting))) for setting in SCREEN[design.firmware])
+                if design.firmware == "qmk":
+                    layers = ", ".join(f'"{layer.name}"' for layer in design.keyboard.layers)
+                    yield "", Setting("the layers' names on the screen", "config.h", rf"#define SCREEN_LAYERS \{{ {layers} \}}\n")
                 if design.firmware == "zmk":
                     yield side, Setting("the screen turned with the module", "_$side.overlay", TURNED[side])
         if any(plugin.kind is Kind.LIGHTING for plugin in half.plugins):

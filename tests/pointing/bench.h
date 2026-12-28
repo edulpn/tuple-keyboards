@@ -4,14 +4,21 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "port.h"
+#include "settings.h"
 
 #define NEVER -1000000000LL
 
 extern long long now;                       // ns, counting the shortest time that every wait can take
-extern bool level[LINES], output[LINES];
+extern bool level[LINES], output[LINES], there;     // whether the module is there at all
 
 void stop(const char *why);                 // the code has done what the hardware wouldn't put up with
 void at_least(long long since, long long ns, const char *what);
+
+// Whichever of the two these settings are for: module.c
+void module_in(const pointing_t *settings);
+void module_loses_power(void);
+int module_register(int at);
+int module_fed(void);                       // the lines that the firmware drives or pulls up
 
 // The trackball's sensor: ball.c
 void ball_in(void);

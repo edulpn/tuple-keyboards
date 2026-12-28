@@ -56,8 +56,8 @@ def zmk(name: str, layers: Collection[str], lacks: tuple[str, ...] = ()) -> str:
     if HELD in name:
         tap, held = name.split(HELD)
         code = zmk(tap, layers, lacks)
-        behaviour = {"&kp": "&lt", "&mkp": "&mouse_lt"}[code.split()[0]]
-        return f"{behaviour} {layer(held, layers)} {code.split()[1]}"
+        behaviour = {"&kp": "lt", "&mkp": "mouse_lt"}[code.split()[0]]
+        return f"&{'' if POINTER in lacks else 'pointer_'}{behaviour} {layer(held, layers)} {code.split()[1]}"
     if name in _KEYS:
         return f"&kp {_KEYS[name][1]}"
     return _OTHER[NOTHING][1] if name.startswith(lacks) else _known(name)[1] or _OTHER[NOTHING][1]

@@ -46,19 +46,26 @@ static void run(struct k_work *unused) {
     else watch(line, high);
 }
 
+static void start(void) {
+    pointer_start(pointing[DT_INST_PROP(0, on_rhs) ? RHS : LHS]);
+    k_work_reschedule(&work, K_NO_WAIT);
+}
+
 static int init(void) {
     k_work_init_delayable(&work, run);
     for (size_t i = 0; i < ARRAY_SIZE(lines); i++) {
         gpio_init_callback(&watchers[i], changed, BIT(lines[i].pin));
         gpio_add_callback(lines[i].port, &watchers[i]);
     }
-    pointer_start(pointing[DT_INST_PROP(0, on_rhs) ? RHS : LHS]);
-    k_work_reschedule(&work, K_NO_WAIT);
+    start();
     return 0;
 }
 
-// Before the controller switches itself off. It then starts from the beginning.
+static bool sleeps;
+
+// Before the controller switches itself off. It then starts from the beginning, unless ZMK changes its mind at the last moment.
 static void go_to_sleep(void) {
+    sleeps = true;
     k_work_cancel_delayable(&work);
     ignore();
     pointer_sleep();
@@ -68,7 +75,11 @@ static void go_to_sleep(void) {
 static int activity_changed(const zmk_event_t *event) {
     enum zmk_activity_state state = as_zmk_activity_state_changed(event)->state;
     if (state == ZMK_ACTIVITY_SLEEP) go_to_sleep();
-    if (state == ZMK_ACTIVITY_ACTIVE) k_work_reschedule(&work, K_NO_WAIT);
+    if (state == ZMK_ACTIVITY_ACTIVE) {
+        if (sleeps) start();
+        else k_work_reschedule(&work, K_NO_WAIT);
+        sleeps = false;
+    }
     return ZMK_EV_EVENT_BUBBLE;
 }
 

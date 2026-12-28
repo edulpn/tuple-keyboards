@@ -45,7 +45,7 @@ If the halves of a wireless keyboard don't find each other, or a computer doesn'
 - **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one.
 - **Pointing modules** have a [page of their own](pointing.md). They are turned back on the rhs, where a module goes in turned by half a turn. The knob needs no such change, as clockwise stays clockwise.
 - **NFC pins** of the nRF52840 are set to ordinary use: two rows are on them.
-- **Deep sleep:** a wireless half sleeps after 2 hours and any key wakes it. Touching the trackpad or the ball doesn't.
+- **Deep sleep:** a wireless half sleeps after 2 hours without a key, the knob or the pointer, but not on USB, and any key wakes it. Touching the trackpad or the ball doesn't.
 
 ## How it is made
 

@@ -38,9 +38,17 @@ uint16_t pointing_device_driver_get_cpi(void) {
 
 void pointing_device_driver_set_cpi(uint16_t cpi) {}
 
+// Every key comes here as soon as it goes down or up, before QMK knows whether it is a tap.
+bool pre_process_record_kb(uint16_t keycode, keyrecord_t *record) {
+    if (IS_KEYEVENT(record->event) && IS_QK_LAYER_TAP(keycode)) use_hold(QK_LAYER_TAP_GET_LAYER(keycode), record->event.pressed);
+    return pre_process_record_user(keycode, record);
+}
+
 // Modifiers, layers and mouse buttons go together with pointing. Everything else is typing.
 bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
-    uint16_t types = IS_QK_LAYER_TAP(keycode) && record->tap.count ? QK_LAYER_TAP_GET_TAP_KEYCODE(keycode) : keycode;
+    bool tapped = IS_QK_LAYER_TAP(keycode) && record->tap.count;
+    if (tapped && record->event.pressed && use_has_scrolled()) return false;
+    uint16_t types = tapped ? QK_LAYER_TAP_GET_TAP_KEYCODE(keycode) : keycode;
     if (record->event.pressed && IS_KEYEVENT(record->event) && IS_BASIC_KEYCODE(types)) hand_types();
     if (!process_record_user(keycode, record)) return false;
     if (keycode < QK_KB_0 || keycode >= QK_KB_0 + TUNES) return true;

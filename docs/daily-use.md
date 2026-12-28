@@ -37,13 +37,15 @@ A wireless keyboard remembers five computers.
 ## Battery
 
 - **Charge each half by itself,** at its own USB port, [with its switch on](power-and-link.md#battery). From empty that takes five to six hours.
-- **After 2 hours without a key a half sleeps.** Press a key on each half to wake both; the trackpad and the ball don't wake it.
+- **After 2 hours without a key, the knob or the pointer a half sleeps,** unless it is on USB. Press a key on each half to wake both; the trackpad and the ball don't wake it.
 
 ## Changing a module
 
 1. **Power off:** USB out, and the battery's switch off.
 2. Take the lid's five screws out, and the module's flat cable out of the half board.
 3. Put the other module in with its own lid, and that build's [firmware](firmware.md#putting-it-on) on both halves.
+4. **Wireless, if the pointing module moves to the other half:** put `settings_reset.uf2` on both halves before the firmware, and pair every computer again. [The half with the pointer](pointing.md#which-half-talks-to-the-computer) talks to the computer, and without this the halves wouldn't find each other in their new roles.
+5. **Another pointing module on the same half** starts with the speed and the angle that you had set for the old one. `system` and `-` puts them [back](pointing.md#making-it-yours).
 
 ## If something is wrong
 

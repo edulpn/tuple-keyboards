@@ -72,6 +72,9 @@ static bool works(const pointing_t *settings) {
     return true;                            // it says so itself after a reset
 }
 
-static void go_to_sleep(void) {}             // it saves power by itself while nothing touches it
+// Its supply goes off then, so nothing may feed it through its reset. Until then it saves power by itself while nothing touches it.
+static void go_to_sleep(void) {
+    port_input(RESET);
+}
 
 const sensor_driver_t iqs5xx_driver = {start, look, works, go_to_sleep, READY, true};

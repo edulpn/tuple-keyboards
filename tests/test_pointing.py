@@ -17,6 +17,7 @@ BENCH = Path(__file__).parent / "pointing"
 STRICT = ("gcc", "-std=gnu11", "-g", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-fsanitize=address,undefined",
           "-fno-sanitize-recover=all")
 STEP, SPEED, FN, SYSTEM = 128, 0.5, 2, 4        # of the trackball: counts per step of scrolling, dots per count. And the layers' bits
+OURS = ("qmk/pointing", "zmk/central", "zmk/hold", "zmk/pointing", "zmk/tell")        # the others are the tests' own
 KEYS = {name: int(code.removeprefix("QK_KB_")) + 0x7E00 for name, (code, _) in keycodes._OTHER.items() if name.startswith("Ptr")}
 
 
@@ -26,21 +27,21 @@ def settings(build):
     return pointing.sources(resolve(load_keyboards()["tuple58"], build, load_plugins()), "")["pointing/settings.c"]
 
 
-def compiled(folder, name, says, mains, change=lambda name, text: text):
+def compiled(folder, name, says, mains, change=lambda name, text: text, includes=(BENCH / "qmk",), defines=()):
     """A program from the pointing code, these settings and a test's own files."""
-    shutil.copytree(pointing.CODE, folder / "code", ignore=shutil.ignore_patterns("__pycache__", "zmk", "*.py"))
+    shutil.copytree(pointing.CODE, folder / "code", ignore=shutil.ignore_patterns("__pycache__", "*.py"))
     (folder / "code/settings.c").write_text(says)
-    for file in (folder / "code/core").glob("*.c"):
+    for file in (folder / "code").glob("*/*.c"):
         file.write_text(change(file.name, file.read_text()))
     ours = [*(folder / "code/core").glob("*.c"), folder / "code/settings.c"]
-    ours += [folder / "code" / main if main.startswith("qmk/p") else BENCH / main for main in mains]
-    where = (folder / "code", folder / "code/core", BENCH, BENCH / "qmk")
-    subprocess.run([*STRICT, *(f"-I{path}" for path in where), "-o", folder / name, *ours], check=True, timeout=60)
+    ours += [folder / "code" / main if main.startswith(OURS) else BENCH / main for main in mains]
+    where = (folder / "code", folder / "code/core", BENCH, *includes)
+    subprocess.run([*STRICT, *defines, *(f"-I{path}" for path in where), "-o", folder / name, *ours], check=True, timeout=60)
     return folder / name
 
 
 def bench(folder, says, change=lambda name, text: text):
-    program = compiled(folder, "bench", says, ("bench.c", "ball.c", "pad.c"), change)
+    program = compiled(folder, "bench", says, ("bench.c", "module.c", "ball.c", "pad.c"), change)
 
     def run(*commands, side="rhs"):
         done = subprocess.run([program, side], input="\n".join(commands) + "\n", capture_output=True, text=True, timeout=60)
@@ -117,7 +118,17 @@ def test_a_module_that_answers_late_still_starts(ball):
 
 def test_the_sensor_sleeps_with_the_keyboard(ball):
     """Its supply goes off then, so nothing may feed it through a pin that is still driven."""
-    assert ball(READY, "driven", "sleep", "get 0x3B", "rest", "driven") == [[4], [0xE7], [0xFFFF], [0]]
+    assert ball(READY, "fed", "sleep", "get 0x3B", "rest", "fed") == [[6], [0xE7], [0xFFFF], [0]]
+
+
+def test_the_trackpad_isnt_fed_while_the_keyboard_sleeps(pad):
+    assert pad(READY, "fed", "sleep", "rest", "fed") == [[1], [0xFFFF], [0]]
+
+
+def test_the_trackpad_looks_after_itself(pad):
+    """Its watchdog and its own calibration are on, and a palm is no finger."""
+    (control,), (palm,) = pad(READY, "get 0x58E", "get 0x669")
+    assert control & 0x24 == 0x24 and palm == 0x08
 
 
 def test_nothing_runs_while_nothing_moves(ball):
@@ -297,6 +308,138 @@ def test_a_tap_while_typing_is_no_click(with_pad):
     tap = with_pad(*BEGUN, "type 4", "hold 1", "buttons", "wait 300", "buttons", "hold 0", "buttons", "hold 1", "buttons")
     assert tap[1:] == [[0], [0], [0], [1]]
     assert with_pad(*BEGUN, "hold 1", "buttons", "type 4", "buttons", "hold 0", "buttons")[1:] == [[1], [1], [0]]
+
+
+# ---- a key that is a layer while it is held
+
+ENTER, RIGHT_BUTTON = 0x4000 | 3 << 8 | 0x28, 0x4000 | 4 << 8 | 0xD2         # QMK's LT(3, KC_ENT) and LT(4, MS_BTN2)
+
+
+def test_the_ball_scrolls_from_the_moment_that_enter_goes_down(halves):
+    """QMK only knows after 0.2 s that it is held. If it is let go of before that but the ball has scrolled, it sends no Enter."""
+    reports = halves(*BEGUN, f"down {ENTER}", f"look 0 {STEP}", "send", f"up {ENTER}", "look 0 10", "send")
+    assert reports[1:] == [[0, 0, 0, -1], [0], [0, 5, 0, 0]]
+
+
+def test_enter_is_enter_unless_the_ball_has_scrolled(halves):
+    """Also right after it did, and when the ball was only touched."""
+    scrolled = (f"down {ENTER}", f"look 0 {STEP}", "send", f"up {ENTER}")
+    said = halves(*BEGUN, *scrolled, f"down {ENTER}", f"up {ENTER}", f"down {ENTER}", "look 0 5", "send", f"up {ENTER}")
+    assert [line for line in said if len(line) == 1] == [[0], [1], [1]]
+
+
+def test_the_pointer_is_slow_from_the_moment_that_the_button_goes_down(halves):
+    """And a button is a button, however far the pointer went meanwhile."""
+    assert halves(*BEGUN, f"down {RIGHT_BUTTON}", "look 60 0", "send", f"up {RIGHT_BUTTON}")[1:] == [[10, 0, 0, 0], [1]]
+
+
+def test_the_wheel_doesnt_turn_round_at_its_end(with_pad):
+    """More in one report than it can hold, the other way round."""
+    keys = tuned(*["PtrScrollFaster"] * 6, "PtrScrollFlip")
+    assert with_pad(*MOVED, *keys, "wheel 0 -128", "send")[-1] == [0, 0, 0, 127]
+
+
+# ---- under ZMK
+
+HEADERS = ("drivers/behavior.h", "zephyr/device.h", "zephyr/drivers/gpio.h", "zephyr/init.h", "zephyr/input/input.h", "zephyr/kernel.h",
+           "zephyr/settings/settings.h", "zmk/behavior.h", "zmk/event_manager.h", "zmk/events/activity_state_changed.h",
+           "zmk/events/keycode_state_changed.h", "zmk/hid.h", "zmk/keymap.h", "zmk/keys.h")
+AXES = {(2, 0): "x", (2, 1): "y", (2, 6): "h", (2, 8): "v"}
+AWAKE = "run 1000"
+
+
+def under_zmk(folder, says, on_rhs=True, central=True, theirs_too=False, change=lambda name, text: text):
+    """One half. The other one's events can be given to it."""
+    for header in HEADERS:
+        (folder / "headers" / header).parent.mkdir(parents=True, exist_ok=True)
+        (folder / "headers" / header).write_text('#include "zmk.h"\n')
+    code = ("zmk/pointing.c", "zmk/tell.c", *(("zmk/central.c", "zmk/hold.c") if central else ()))
+    program = compiled(folder, "half", says, (*code, "zmk/half.c", "module.c", "ball.c", "pad.c"), change,
+                       (folder / "headers", BENCH / "zmk"),
+                       [f"-D{name}={int(value)}" for name, value in (("ON_RHS", on_rhs), ("CENTRAL", central), ("THEIRS_TOO", theirs_too))])
+
+    def run(*commands):
+        done = subprocess.run([program], input="\n".join(commands) + "\n", capture_output=True, text=True, timeout=60)
+        assert done.returncode == 0 and not done.stderr, done.stdout[-200:] + done.stderr
+        return [numbers(line) for line in done.stdout.splitlines()]
+    return run
+
+
+def moved(events):
+    """How far, by axis, and the buttons in the order that they changed."""
+    out, buttons = dict.fromkeys("xyhv", 0), []
+    for type_, code, value, _ in (event for event in events if len(event) == 4):
+        if type_ == 1:
+            buttons.append((code - 0x100, value))
+        else:
+            out[AXES[type_, code]] += value
+    return [*out.values(), *([buttons] if buttons else [])]
+
+
+@pytest.fixture(scope="module")
+def ball_half(tmp_path_factory):
+    """The one with the trackball, which talks to the computer. The other one has a trackpad."""
+    says = settings("wireless-trackball").replace("{NULL, &rhs}", "{&lhs, &rhs}").replace(
+        "\nconst", re.search(r"static const.*?\n};\n", settings("wireless"), re.DOTALL)[0].replace("rhs", "lhs") + "\nconst")
+    return under_zmk(tmp_path_factory.mktemp("ball-half"), says, theirs_too=True)
+
+
+@pytest.fixture(scope="module")
+def pad_half(tmp_path_factory):
+    return under_zmk(tmp_path_factory.mktemp("pad-half"), settings("wireless"), central=False)
+
+
+def test_zmk_moves_the_pointer(ball_half):
+    assert moved(ball_half(AWAKE, "move 40 -20", "run 50")) == [20, -10, 0, 0]
+
+
+def test_zmk_loses_no_movement(ball_half):
+    dice, commands, went = random.Random(2), [], [0, 0]
+    for _ in range(2000):
+        x, y = dice.randint(-100, 200), dice.randint(-200, 100)
+        went = [went[0] + x, went[1] + y]
+        commands += [f"move {x} {y}", f"run {dice.randint(0, 30)}"]
+    assert moved(ball_half(AWAKE, *commands, "run 100")) == pytest.approx([way * SPEED for way in went] + [0, 0], abs=1)
+
+
+def test_what_the_other_half_says_gets_to_the_computer(ball_half, pad_half):
+    """Its movement, its scrolling and its taps, each as what it is."""
+    told = pad_half(AWAKE, "pad 0 0 1 -12 6", "run 20", "pad 1 0 0 0 0", "run 100", "pad 0 2 2 0 -360", "run 20")
+    assert moved(told) == [12, -6, 0, -16, [(0, 1), (0, 0)]]
+    events = [f"theirs {' '.join(map(str, event))}" for event in told]
+    speed = int(re.search(r"\.speed = (\d+)", settings("wireless"))[1]) / 100
+    assert moved(ball_half(AWAKE, *(line for event in events for line in (event, "run 20")))) == [
+        12 * speed, -6 * speed, 0, -4, [(0, 1), (0, 0)]]
+
+
+def test_a_tap_ends_when_the_other_half_goes_missing(ball_half):
+    before, after = (moved(ball_half(AWAKE, "theirs 1 256 1 1", f"run {ms}")) for ms in (400, 600))
+    assert before[-1] == [(0, 1)] and after[-1] == [(0, 1), (0, 0)]
+
+
+def test_zmk_scrolls_from_the_moment_that_enter_goes_down(ball_half):
+    down = ("down", f"move 0 {STEP}", "run 50", "up")
+    said = ball_half(AWAKE, *down, "down", "run 50", "up", "down", "run 300", "up", "move 0 20", "run 50")
+    assert moved(said) == [0, 10, 0, -1] and [line for line in said if len(line) == 1] == [[0], [1], [0]]
+
+
+def test_zmk_leaves_the_pointer_alone_while_somebody_types(ball_half):
+    brush = ("move 40 0", "run 50")
+    typed = [moved(ball_half(AWAKE, "run 1000", f"type {key}", *brush))[0] for key in ("7 4", "7 0xE0", "12 0xE9")]
+    assert typed == [0, 20, 20]
+
+
+def test_zmk_stores_what_was_set(ball_half):
+    faster = ["move 40 0", "run 50"] + [f"tune {KEYS['PtrFaster'] - 0x7E00}"] * 3
+    kept, too_soon = (moved(ball_half(AWAKE, *faster, f"run {ms}", "again", "move 40 0", "run 50"))[0] for ms in (6000, 3000))
+    assert (kept, too_soon) == (20 + 40, 20 + 20)
+
+
+def test_a_zmk_half_sleeps_and_wakes(ball_half, pad_half):
+    """If ZMK can't switch itself off after all, the pointer goes on."""
+    fed, asleep, *after = ball_half(AWAKE, "fed", "sleep", "fed", "run 100", "awake", AWAKE, "move 40 0", "run 50")
+    assert (fed, asleep, moved(after)) == ([6], [0], [20, 0, 0, 0])
+    assert pad_half(AWAKE, "fed", "sleep", "fed") == [[1], [0]]
 
 
 # ---- what the keys change

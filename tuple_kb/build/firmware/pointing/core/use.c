@@ -8,6 +8,7 @@
 #define SLOW 3                              // times slower
 #define ONE 1024                            // the sine of a right angle
 #define PERCENT 100
+#define MOST_STEPS 127                      // of the wheel in one report
 
 // Of steps of 5 degrees
 static const int16_t sine[] = {0, 89, 178, 265, 350, 433, 512, 587, 658, 724, 784, 839, 887};
@@ -26,6 +27,8 @@ typedef struct {
 static parts_t rest[2];
 static scroll_t scrolled[2];
 static uint8_t down[2], brushed[2], moved_last;
+static uint32_t held_layers;                // by keys that may turn out to be taps
+static bool has_scrolled;
 
 pointer_t use_since(pointer_t before, pointer_t now) {
     now.x -= before.x;
@@ -62,10 +65,16 @@ static int16_t scroll(scroll_t *scroll, bool along, int32_t counts, int32_t step
     return 0;
 }
 
-static void turn_into_scrolling(uint8_t half, int32_t x, int32_t y, uint16_t step, pointer_t *out) {
+static void turn_into_scrolling(uint8_t half, int32_t x, int32_t y, uint16_t step, int32_t *h, int32_t *v) {
     int32_t wide = (int32_t)step * ONE / tuning_percent(tuning[half].scroll) * PERCENT;
-    out->h = scroll(&scrolled[half], false, x, wide);
-    out->v = scroll(&scrolled[half], true, -y, wide);
+    *h = scroll(&scrolled[half], false, x, wide);
+    *v = scroll(&scrolled[half], true, -y, wide);
+    if (*h || *v) has_scrolled = true;
+}
+
+static int8_t wheel(int32_t steps, bool flipped) {
+    if (abs(steps) > MOST_STEPS) steps = steps < 0 ? -MOST_STEPS : MOST_STEPS;
+    return flipped ? -steps : steps;
 }
 
 pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
@@ -76,20 +85,29 @@ pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
     if (since.x || since.y || since.h || since.v) moved_last = half;
 
     pointer_t out = {.buttons = since.buttons};
-    int32_t x = pointer_possible(since.x), y = pointer_possible(since.y), scrolling = tuning_percent(tuned->scroll);
+    int32_t x = pointer_possible(since.x), y = pointer_possible(since.y), h = 0, v = 0, scrolling = tuning_percent(tuned->scroll);
+    uint32_t layers = keys.layers | held_layers;
     turn(tuned->angle, &x, &y);
     // Moving with a button held drags something, also while a layer is on in which it scrolls and which has the button
-    if (settings->scroll_layers & keys.layers && !keys.held) {
-        turn_into_scrolling(half, x, y, settings->scroll_step, &out);
+    if (settings->scroll_layers & layers && !keys.held) {
+        turn_into_scrolling(half, x, y, settings->scroll_step, &h, &v);
     } else {
-        int64_t speed = (int64_t)settings->speed * tuning_percent(tuned->speed) * (settings->slow_layers & keys.layers ? 1 : SLOW);
+        int64_t speed = (int64_t)settings->speed * tuning_percent(tuned->speed) * (settings->slow_layers & layers ? 1 : SLOW);
         out.x = pointer_steps(&rest[half].x, x * speed, ONE * PERCENT * PERCENT * SLOW);
         out.y = pointer_steps(&rest[half].y, y * speed, ONE * PERCENT * PERCENT * SLOW);
     }
-    out.h += pointer_steps(&rest[half].h, since.h * scrolling, STEP_PARTS * PERCENT);
-    out.v += pointer_steps(&rest[half].v, since.v * scrolling, STEP_PARTS * PERCENT);
-    if (tuned->flipped) out.h = -out.h, out.v = -out.v;
+    out.h = wheel(h + pointer_steps(&rest[half].h, since.h * scrolling, STEP_PARTS * PERCENT), tuned->flipped);
+    out.v = wheel(v + pointer_steps(&rest[half].v, since.v * scrolling, STEP_PARTS * PERCENT), tuned->flipped);
     return out;
+}
+
+void use_hold(uint8_t layer, bool down) {
+    if (down) held_layers |= UINT32_C(1) << layer, has_scrolled = false;
+    else held_layers &= ~(UINT32_C(1) << layer);
+}
+
+bool use_has_scrolled(void) {
+    return has_scrolled;
 }
 
 void use_tune(tune_t what) {

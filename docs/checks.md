@@ -75,9 +75,9 @@ Part of `check`: the [firmware's](firmware.md) source files are read back as tex
 - **LEDs:** in the order of the data line on the board, on its pin, and never brighter than the [supply](#circuit-simulation) is made for.
 - **Wireless:** the NFC pins are freed, an unused half goes to sleep and any key wakes it, and the half with the pointer talks to the computer.
 
-A [test](../tests/test_firmware.py) plants a fault of each kind, over a hundred in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
+A [test](../tests/test_firmware.py) plants a fault of each kind, over 120 in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
 
-The [pointing modules' code](pointing.md#how-it-works) is also run: a [test](../tests/test_pointing.py) compiles it for the computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, and counts whether every movement gets through.
+The [pointing modules' code](pointing.md#how-it-works) is also run: a [test](../tests/test_pointing.py) compiles it for the computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, and counts whether every movement gets through. What joins it to QMK and to ZMK is run too, against stand-ins for both.
 
 What it doesn't cover: how it behaves on a real controller. The [firmware page](firmware.md#not-proven-yet) lists what to try first.
 
@@ -97,5 +97,5 @@ What it doesn't cover: static discharge, interference, contacts that bounce, and
 ## Rules for every check
 
 - **Negative controls:** every check is also run on an input broken on purpose, and has to fail. One can't: a half whose capacitors are still full has no way to pull the other one's 3.3 V down.
-- **CI** runs all of it on pull requests, skips what a change can't reach, and compares the outputs with the base. A change that is not a design change must leave them identical.
+- **CI** runs all of it on every pull request. A change that is not a design change must leave the outputs identical; for now that is looked at by hand.
 - Simulation does not prove a part works in the hand. Pages say plainly what has been built and what has only been checked.

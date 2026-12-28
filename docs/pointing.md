@@ -9,7 +9,7 @@ A ball or a pad in the [bay](modules.md#bays), on either half or on both. They a
 | | |
 |---|---|
 | move | the pointer moves |
-| hold `Enter` or `fn` and move the [ball](../plugins/modules/trackball_34/README.md) | it scrolls, one step per 2 mm. If the ball rolls nearly straight, it scrolls straight |
+| hold `Enter` or `fn` and move the [ball](../plugins/modules/trackball_34/README.md) | it scrolls, one step per 2 mm, from the moment that the key goes down. If the ball rolls nearly straight, it scrolls straight |
 | hold the left half's inner thumb key, or `system`, and move | the pointer goes a third as fast, for small targets |
 | tap the two inner thumb keys | left click on the right half's, right click on the left half's |
 | hold `Enter` and press `N` or `H` | right click, `Y` a middle click: so the hand on the ball can do everything by itself |
@@ -17,6 +17,7 @@ A ball or a pad in the [bay](modules.md#bays), on either half or on both. They a
 | on the [trackpad](../plugins/modules/trackpad_tps43/README.md) | tap for a click, tap with two fingers for a right click, move two fingers to scroll |
 
 - **While you type it keeps still:** for 0.2 s after a key the pointer doesn't move, as the hand may only have brushed it. Modifiers and mouse buttons don't count as typing.
+- **Enter stays Enter:** tapped, it is sent as usual, unless the ball has scrolled meanwhile.
 - **While a mouse button is held it moves,** also with `fn` held, so things can be dragged.
 
 ## Making it yours
@@ -55,6 +56,7 @@ What matters for how it feels:
 - **The sensor stays awake.** The trackball's would doze off an eighth of a second after the ball stops, and be late for the next movement. By cable it never rests. On battery it does so after 8 s, and then still looks every 20 ms.
 - **Nothing is lost between the halves.** The wired link only carries the latest report, so a half sends how far its module has gone in all, and the other one takes the difference.
 - **Slow movements are smooth.** The ball is read at 1600 counts per inch, twice as finely as the pointer moves, and what is left over from one report counts in the next.
+- **A held key works at once.** Both firmwares take 0.2 s to tell a held `Enter` from a tapped one. The pointer doesn't wait for that, or a quick scroll would first push it out of the window.
 - **A sensor that fails for a moment** is found and set up again, within 2 s.
 
-A [test](../tests/test_pointing.py) runs all of `core` on a computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, a simulated [trackpad](../tests/pointing/pad.c), and two halves under QMK. What only a real module can show is under [not proven yet](firmware.md#not-proven-yet).
+A [test](../tests/test_pointing.py) runs all of `core` on a computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, a simulated [trackpad](../tests/pointing/pad.c), two halves under QMK, and each half under ZMK. What only a real module can show is under [not proven yet](firmware.md#not-proven-yet).
