@@ -1,3 +1,9 @@
+config TUPLE_WHEEL
+    bool "A knob that scrolls"
+    default y
+    depends on DT_HAS_TUPLE_BEHAVIOR_WHEEL_ENABLED && ZMK_SPLIT_ROLE_CENTRAL
+    select INPUT
+
 config TUPLE_POINTING
     bool "The pointing module in this half"
     default y

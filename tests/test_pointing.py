@@ -17,7 +17,8 @@ BENCH = Path(__file__).parent / "pointing"
 STRICT = ("gcc", "-std=gnu11", "-g", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter", "-fsanitize=address,undefined",
           "-fno-sanitize-recover=all")
 STEP, SPEED, FN, SYSTEM = 128, 0.5, 2, 4        # of the trackball: counts per step of scrolling, dots per count. And the layers' bits
-OURS = ("qmk/pointing", "zmk/central", "zmk/hold", "zmk/pointing", "zmk/tell")        # the others are the tests' own
+MODULE = ("module.c", "ball.c", "pad.c")
+OURS = ("qmk/p", "zmk/central", "zmk/hold", "zmk/p", "zmk/tell", "zmk/wheel")        # the others are the tests' own
 KEYS = {name: int(code.removeprefix("QK_KB_")) + 0x7E00 for name, (code, _) in keycodes._OTHER.items() if name.startswith("Ptr")}
 
 
@@ -41,7 +42,7 @@ def compiled(folder, name, says, mains, change=lambda name, text: text, includes
 
 
 def bench(folder, says, change=lambda name, text: text):
-    program = compiled(folder, "bench", says, ("bench.c", "module.c", "ball.c", "pad.c"), change)
+    program = compiled(folder, "bench", says, ("bench.c", "port.c", *MODULE), change)
 
     def run(*commands, side="rhs"):
         done = subprocess.run([program, side], input="\n".join(commands) + "\n", capture_output=True, text=True, timeout=60)
@@ -125,6 +126,10 @@ def test_the_trackpad_isnt_fed_while_the_keyboard_sleeps(pad):
     assert pad(READY, "fed", "sleep", "rest", "fed") == [[1], [0xFFFF], [0]]
 
 
+def test_two_fingers_that_dont_scroll_yet_move_nothing(pad):
+    assert pad(READY, "pad 0 0 2 30 40", "run 20", "pointer") == [[0] * 5]
+
+
 def test_the_trackpad_looks_after_itself(pad):
     """Its watchdog and its own calibration are on, and a palm is no finger."""
     (control,), (palm,) = pad(READY, "get 0x58E", "get 0x669")
@@ -195,12 +200,12 @@ def test_a_bus_that_is_held_low(tmp_path, held_for, scl_held, wanted):
     assert said == wanted and us <= 100 and scl_is_the_drivers
 
 
-def under_qmk(folder, says):
-    program = compiled(folder, "halves", says, ("qmk/pointing.c", "qmk/halves.c"))
+def under_qmk(folder, says, change=lambda name, text: text):
+    program = compiled(folder, "halves", says, ("qmk/pointing.c", "qmk/port.c", "qmk/halves.c", *MODULE), change)
 
-    def run(*commands):
-        done = subprocess.run([program], input="\n".join(commands), capture_output=True, text=True, timeout=60)
-        assert done.returncode == 0 and not done.stderr, done.stderr
+    def run(*commands, usb="lhs"):
+        done = subprocess.run([program, usb], input="\n".join(commands), capture_output=True, text=True, timeout=60)
+        assert done.returncode == 0 and not done.stderr, done.stdout[-200:] + done.stderr
         return [numbers(line) for line in done.stdout.splitlines()]
     return run
 
@@ -216,6 +221,7 @@ def with_pad(tmp_path_factory):
 
 
 BEGUN = ("look 2 2", "send")                    # the first report only says where it is
+STARTED = ("run 1000", "move 2 2", "run 30")    # the same for the half with USB, once its sensor runs
 MOVED = (*BEGUN, "look 2 0", "send", "look -2 0", "send")
 
 
@@ -246,10 +252,25 @@ def test_a_half_that_restarts_doesnt_throw_the_pointer(halves, meanwhile):
     assert reports[-1][:2] == [1, 2] and {tuple(report) for report in reports[2:-1]} == {(0,) * 4}
 
 
+def test_the_half_with_usb_moves_the_pointer_too(halves, with_pad):
+    """Through QMK's own start, its loop and its pins, on either half."""
+    for usb in ("lhs", "rhs"):
+        *_, went = halves(*STARTED, "move 40 -20", "run 30", usb=usb)
+        assert went == ([20, -10, 0, 0, 0] if usb == "rhs" else [-20, 10, 0, 0, 0])
+    speed = int(re.search(r"\.speed = (\d+)", settings("wired"))[1]) / 100
+    *_, went, tapped = with_pad("run 1000", "pad 0 0 1 9 9", "run 30", "pad 0 0 1 -12 6", "run 30", "pad 1 0 0 0 0", "run 100", usb="rhs")
+    assert went == [12 * speed, -6 * speed, 0, 0, 0] and tapped[4] == 1
+
+
 def test_what_moves_while_the_computer_sleeps_doesnt_count(halves):
-    """QMK asks for no reports then, and the desk may have been bumped."""
-    reports = halves(*BEGUN, "wait 100", "look 30 0", "send", "wait 60000", "look 300 40", "send", "look 2 4", "send")
-    assert [report[:2] for report in reports] == [[0, 0], [15, 0], [0, 0], [1, 2]]
+    """The desk may have been bumped. QMK goes on asking for reports, but doesn't look at the sensor."""
+    said = halves(*STARTED, "move 40 0", "run 30", "move 1000 -750", "suspend 60000", "run 30", "move 2 4", "run 30", usb="rhs")
+    assert [went[:2] for went in said[1:]] == [[0, 0], [20, 0], [0, 0], [0, 0], [1, 2]]
+
+
+@pytest.mark.parametrize("usb", ["lhs", "rhs"])
+def test_a_button_ends_when_the_link_is_lost(halves, usb):
+    assert halves("hold 1", "buttons", "link 0", "buttons", usb=usb) == [[1], [0]]
 
 
 def test_a_long_silence_doesnt_scroll_the_wrong_way(halves):
@@ -328,6 +349,29 @@ def test_enter_is_enter_unless_the_ball_has_scrolled(halves):
     assert [line for line in said if len(line) == 1] == [[0], [1], [1]]
 
 
+@pytest.mark.parametrize("left, moves, scrolls, sent", [
+    (0, 64, 0, 1), (100, 28, 0, 1), (120, 8, 0, 1), (127, 1, 0, 1),         # what was left of the last scroll doesn't count
+    (0, 128, -1, 0), (100, 128, -1, 0),
+])
+def test_a_touch_doesnt_swallow_enter(halves, left, moves, scrolls, sent):
+    before = (f"down {ENTER}", f"look 0 {STEP}", "send", f"look 0 {left}", "send", f"up {ENTER}", "wait 5000")
+    *_, wheel, enter = halves(*BEGUN, *before, f"down {ENTER}", f"look 0 {moves}", "send", f"up {ENTER}")
+    assert (wheel[3], enter) == (scrolls, [sent])
+
+
+def test_a_touch_doesnt_swallow_enter_when_steps_are_small(halves):
+    """At the fastest setting half a millimetre is a step."""
+    fastest = (*MOVED, *tuned(*["PtrScrollFaster"] * 6))
+    for moves, sent in ((33, 1), (70, 0)):
+        assert halves(*fastest, f"down {ENTER}", f"look 0 {moves}", "send", f"up {ENTER}")[-1] == [sent]
+
+
+def test_the_angle_turns_scrolling_with_two_fingers_too(with_pad):
+    """By a sixth of a turn, up becomes mostly sideways."""
+    straight, turned = (total(with_pad(*MOVED, *tuned(*["PtrRight"] * steps), *["wheel 0 8", "send"] * 50)) for steps in (0, 12))
+    assert straight[2:] == [0, 100] and turned[2:] == pytest.approx([87, 50], abs=1)
+
+
 def test_the_pointer_is_slow_from_the_moment_that_the_button_goes_down(halves):
     """And a button is a button, however far the pointer went meanwhile."""
     assert halves(*BEGUN, f"down {RIGHT_BUTTON}", "look 60 0", "send", f"up {RIGHT_BUTTON}")[1:] == [[10, 0, 0, 0], [1]]
@@ -341,9 +385,9 @@ def test_the_wheel_doesnt_turn_round_at_its_end(with_pad):
 
 # ---- under ZMK
 
-HEADERS = ("drivers/behavior.h", "zephyr/device.h", "zephyr/drivers/gpio.h", "zephyr/init.h", "zephyr/input/input.h", "zephyr/kernel.h",
-           "zephyr/settings/settings.h", "zmk/behavior.h", "zmk/event_manager.h", "zmk/events/activity_state_changed.h",
-           "zmk/events/keycode_state_changed.h", "zmk/hid.h", "zmk/keymap.h", "zmk/keys.h")
+HEADERS = ("drivers/behavior.h", "zephyr/device.h", "zephyr/drivers/gpio.h", "zephyr/drivers/i2c.h", "zephyr/init.h",
+           "zephyr/input/input.h", "zephyr/kernel.h", "zephyr/settings/settings.h", "zmk/behavior.h", "zmk/event_manager.h",
+           "zmk/events/activity_state_changed.h", "zmk/events/keycode_state_changed.h", "zmk/hid.h", "zmk/keymap.h", "zmk/keys.h")
 AXES = {(2, 0): "x", (2, 1): "y", (2, 6): "h", (2, 8): "v"}
 AWAKE = "run 1000"
 
@@ -353,8 +397,8 @@ def under_zmk(folder, says, on_rhs=True, central=True, theirs_too=False, change=
     for header in HEADERS:
         (folder / "headers" / header).parent.mkdir(parents=True, exist_ok=True)
         (folder / "headers" / header).write_text('#include "zmk.h"\n')
-    code = ("zmk/pointing.c", "zmk/tell.c", *(("zmk/central.c", "zmk/hold.c") if central else ()))
-    program = compiled(folder, "half", says, (*code, "zmk/half.c", "module.c", "ball.c", "pad.c"), change,
+    code = ("zmk/pointing.c", "zmk/port.c", "zmk/tell.c", *(("zmk/central.c", "zmk/hold.c", "zmk/wheel.c") if central else ()))
+    program = compiled(folder, "half", says, (*code, "zmk/half.c", *MODULE), change,
                        (folder / "headers", BENCH / "zmk"),
                        [f"-D{name}={int(value)}" for name, value in (("ON_RHS", on_rhs), ("CENTRAL", central), ("THEIRS_TOO", theirs_too))])
 
@@ -410,6 +454,26 @@ def test_what_the_other_half_says_gets_to_the_computer(ball_half, pad_half):
     speed = int(re.search(r"\.speed = (\d+)", settings("wireless"))[1]) / 100
     assert moved(ball_half(AWAKE, *(line for event in events for line in (event, "run 20")))) == [
         12 * speed, -6 * speed, 0, -4, [(0, 1), (0, 0)]]
+
+
+def test_what_didnt_fit_in_zephyrs_queue_is_told_soon(ball_half, pad_half):
+    """The end of a tap most of all: nothing else would tell it, as nothing moves then."""
+    tap = ("pad 1 0 0 0 0", "run 30", "full 1", "run 60", "full 0", "run 20")
+    assert moved(pad_half(AWAKE, *tap)) == [0, 0, 0, 0, [(0, 1), (0, 0)]]
+    assert moved(ball_half(AWAKE, "theirs 1 256 1 1", "run 20", "full 1", "theirs 1 256 0 1", "run 60", "full 0", "run 20"))[-1] == [
+        (0, 1), (0, 0)]
+    assert moved(ball_half(AWAKE, "full 1", "move 40 0", "run 60", "full 0", "run 20")) == [20, 0, 0, 0]
+
+
+def test_a_click_of_the_knob_is_one_step_of_the_wheel(ball_half):
+    assert moved(ball_half(AWAKE, *["wheel 1"] * 5, "wheel 0")) == [0, 0, 0, 4]
+    assert moved(ball_half(AWAKE, "full 1", *["wheel 1"] * 5, "full 0", "wheel 1")) == [0, 0, 0, 6]
+
+
+def test_a_sensor_that_hangs_is_found_on_battery_too(ball_half):
+    """Its line is quiet then, so nothing else would start the code again."""
+    (good,), (lost,), (found,) = ball_half(AWAKE, "get 0x11", "power", "get 0x11", "run 6000", "get 0x11")
+    assert lost != good and found == good
 
 
 def test_a_tap_ends_when_the_other_half_goes_missing(ball_half):
@@ -492,10 +556,10 @@ def test_what_was_set_is_stored(halves):
 
 def test_a_key_changes_the_module_that_was_moved_last(halves):
     """With one on each half."""
-    begun = (*BEGUN, "other 2 2", "send")
-    reports = halves(*begun, "other 20 0", "send", *tuned("PtrFaster", "PtrFaster", "PtrFaster"), "other 20 0", "send", "look 20 0", "send")
-    assert [report[0] for report in reports[2:]] == [10, 20, 10]
+    own = ("move -20 0", "run 30")                  # the module lies the other way round on the lhs
+    reports = halves(*STARTED, *BEGUN, *own, *tuned("PtrFaster", "PtrFaster", "PtrFaster"), *own, "look 20 0", "send")
+    assert [report[0] for report in reports[3:]] == [10, 20, 10]
 
 
 def test_both_halves_modules_move_the_pointer(halves):
-    assert halves(*BEGUN, "other 2 2", "send", "look 10 0", "other 0 20", "send")[-1] == [5, 10, 0, 0]
+    assert halves(*STARTED, *BEGUN, "look 10 0", "move 0 -20", "run 30")[-1] == [5, 10, 0, 0, 0]

@@ -39,7 +39,9 @@ def sources(design: Design) -> dict[str, str]:
     name = design.keyboard.id
     shield, sides = f"boards/shields/{name}", list(design.halves)
     adds = {plugin.id: plugin.firmware["zmk"] for half in design.halves.values() for plugin in half.plugins}.values()
-    config = {"CONFIG_ZMK_POINTING": "y"} | {key: value for added in adds for key, value in added.config.items()}
+    # room for what moves while the radio is busy: a mouse button whose end doesn't fit stays down
+    config = {"CONFIG_ZMK_POINTING": "y", "CONFIG_INPUT_QUEUE_MAX_MSGS": 64}
+    config |= {key: value for added in adds for key, value in added.config.items()}
     main = {key: value for added in adds for key, value in added.main.items()}
     knob = {"CONFIG_EC11": "y", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD": "y"}
     own = {side: (main if side == central(design) else {}) | (knob if side in common.encoders(design) else {})
@@ -65,16 +67,13 @@ def sources(design: Design) -> dict[str, str]:
 
 def _module(design: Design) -> dict[str, str]:
     """What tells Zephyr that this folder is a module, and which code of its own it has."""
-    out = f"# {NOTE}\nname: {design.keyboard.id}\nbuild:\n"
-    code = pointing.sources(design, NOTE)
-    if not code:
-        return {"zephyr/module.yml": out + "  settings:\n    board_root: .\n"}
-    folder = pointing.CODE / "zmk"
+    out, folder = f"# {NOTE}\nname: {design.keyboard.id}\nbuild:\n", pointing.CODE / "zmk"
     return {
         "zephyr/module.yml": out + "  cmake: .\n  kconfig: Kconfig\n  settings:\n    board_root: .\n    dts_root: .\n",
         **{name: (folder / name).read_text() for name in ("CMakeLists.txt", "Kconfig")},
         **{f"dts/bindings/{file.name}": file.read_text() for file in sorted((folder / "bindings").glob("*.yaml"))},
-        **code,
+        "pointing/zmk/wheel.c": (folder / "wheel.c").read_text(),          # for a knob, also without a pointing module
+        **pointing.sources(design, NOTE),
     }
 
 
@@ -397,9 +396,13 @@ TUNE = '''        // what the keys for the pointing module do, by number: pointi
 '''
 
 
-# ZMK's wheel moves on for as long as its key is down: by speed / 1000 every so many ms, in whole steps, from the first of those times on
-WHEEL_PERIOD, WHEEL_SPEED, WHEEL_TAP = 16, 70, 24           # so that a tap this long is one step
-WHEEL = {"WheelUp": f"&msc MOVE_Y({WHEEL_SPEED})", "WheelDown": f"&msc MOVE_Y(-{WHEEL_SPEED})"}
+WHEEL = {"WheelUp": "&wheel 1", "WheelDown": "&wheel 0"}     # pointing/zmk/wheel.c
+WHEEL_NODE = '''        wheel: wheel {
+            compatible = "tuple,behavior-wheel";
+            #binding-cells = <1>;
+            display-name = "One step of the wheel";
+        };
+'''
 
 
 def _turned(name: str, left: str, right: str, known: list[str], lacks: tuple[str, ...]) -> tuple[str, str]:
@@ -411,7 +414,7 @@ def _turned(name: str, left: str, right: str, known: list[str], lacks: tuple[str
             compatible = "zmk,behavior-sensor-rotate";
             #sensor-binding-cells = <0>;
             bindings = <{to_right}>, <{to_left}>;
-            tap-ms = <{WHEEL_TAP}>;
+            tap-ms = <1>;
         }};
 '''
 
@@ -443,8 +446,8 @@ def _keymap(design: Design) -> str:
         shown += "        };\n"
     includes = "".join(f"#include <dt-bindings/zmk/{name}.h>\n" for name in ("bt", "keys", "outputs", "pointing"))
     numbers = "".join(f"#define {keycodes.layer(name, known)} {i}\n" for i, name in enumerate(known))
-    wheel = f"\n&msc {{\n    trigger-period-ms = <{WHEEL_PERIOD}>;\n}};\n" if "&msc MOVE" in own else ""
-    return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{REPEATS}{wheel}\n/ {{\n"
+    own += WHEEL_NODE if "&wheel" in own else ""
+    return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{REPEATS}\n/ {{\n"
             + f"    behaviors {{\n{own}    }};\n\n"
             + f"    macros {{\n{COMPUTERS}    }};\n\n"
             + f'    keymap {{\n        compatible = "zmk,keymap";\n{shown}{FREE}    }};\n}};\n')

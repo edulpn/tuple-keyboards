@@ -3,6 +3,7 @@
 //   sleep, awake       what ZMK says          layers BITS      that are on                 button BUTTONS   keys have them down
 //   type PAGE KEY      a key goes down        tune N           a key for the pointer       fed              see bench.h
 //   down, up           a key that is layer 3 while it is held. `up` says whether ZMK took it for a tap
+//   wheel UP           a knob's click        full 0|1      the queue for events     power, get AT    see bench.c
 //   theirs TYPE CODE VALUE SYNC               an event from the other half                 again            starts anew, with what was stored
 // It says TYPE CODE VALUE SYNC of every event that it reports.
 #include <stdio.h>
@@ -13,7 +14,7 @@
 #define TAPPING_TERM 200
 #define HELD_LAYER 3
 
-extern int (*zephyr_starts)(void), (*tuple_pointing_hears)(const zmk_event_t *);
+extern int (*zephyr_starts)(void), (*tuple_pointing_hears_zmk_activity_state_changed)(const zmk_event_t *);
 
 // ---- work
 
@@ -37,14 +38,9 @@ static bool forget(struct k_work *work) {
 void k_work_init_delayable(struct k_work_delayable *work, void (*handler)(struct k_work *)) { work->work.handler = handler; }
 void k_work_cancel_delayable(struct k_work_delayable *work) { forget(&work->work); }
 
-void k_work_submit(struct k_work *work) {
-    forget(work);
-    wait_for(work, port_now());
-}
-
 void k_work_reschedule(struct k_work_delayable *work, k_timeout_t after) {
     forget(&work->work);
-    wait_for(&work->work, port_now() + after);
+    wait_for(&work->work, k_uptime_get_32() + after);
 }
 
 // ---- pins
@@ -65,7 +61,7 @@ void gpio_pin_interrupt_configure(const struct device *port, uint8_t pin, int le
 
 static void look_at_pins(void) {
     for (int i = 0; i < LINES; i++)
-        if (when[i] && port_read(i) == (when[i] == GPIO_INT_LEVEL_HIGH)) watchers[i]->handler(NULL, watchers[i], BIT(i));
+        if (when[i] && module_reads(i) == (when[i] == GPIO_INT_LEVEL_HIGH)) watchers[i]->handler(NULL, watchers[i], BIT(i));
 }
 
 static void run(int ms) {
@@ -73,23 +69,52 @@ static void run(int ms) {
         look_at_pins();
         for (size_t i = 0; i < ARRAY_SIZE(waiting); i++) {
             struct k_work *work = waiting[i].work;
-            if (!work || (int32_t)(waiting[i].due - port_now()) > 0) continue;
+            if (!work || (int32_t)(waiting[i].due - k_uptime_get_32()) > 0) continue;
             waiting[i].work = NULL;
             work->handler(work);
         }
     }
 }
 
+int gpio_pin_configure(const struct device *port, uint8_t pin, uint32_t flags) {
+    if (flags & GPIO_OUTPUT) module_output(pin, flags & GPIO_HIGH);
+    else if (flags & GPIO_PULL_UP) module_input_high(pin);
+    else module_input(pin);
+    return !(flags & (GPIO_INPUT | GPIO_OUTPUT));
+}
+
+int gpio_pin_set_raw(const struct device *port, uint8_t pin, int value) { return module_write(pin, value), 0; }
+int gpio_pin_get_raw(const struct device *port, uint8_t pin) { return module_reads(pin); }
+
+// ---- I2C and the clock
+
+int i2c_write(const struct device *on, const uint8_t *data, uint32_t count, uint16_t address) {
+    return module_i2c_write(address, data, count) ? 0 : -EIO;
+}
+
+int i2c_write_read(const struct device *on, uint16_t address, const void *from, size_t from_count, void *into, size_t count) {
+    return module_i2c_read(address, from, from_count, into, count) ? 0 : -EIO;
+}
+
+void k_busy_wait(uint32_t us) { module_waits(us); }
+uint32_t k_uptime_get_32(void) { return now / 1000000; }
+
+// ---- what it reports
+
+static bool full;                           // Zephyr's queue, which nobody waits for on the work queue
+
 int input_report(const struct device *from, uint8_t type, uint16_t code, int32_t value, bool sync, k_timeout_t patience) {
+    if (full) return -ENOMSG;
     printf("%d %d %d %d\n", type, code, value, sync);
     return 0;
 }
 
 #if CENTRAL
 
-extern int (*tuple_typing_hears)(const zmk_event_t *);
+extern int (*tuple_typing_hears_zmk_keycode_state_changed)(const zmk_event_t *);
 extern int (*settings_restore)(const char *, size_t, settings_read_cb, void *);
-extern const struct device behavior_tuple_behavior_tune_0, behavior_tuple_behavior_layer_tap_0;
+extern const struct device behavior_tuple_behavior_tune_0, behavior_tuple_behavior_layer_tap_0,
+    behavior_tuple_behavior_wheel_0;
 
 static uint32_t layers = 1, stored;
 static struct zmk_hid_mouse_report mouse;
@@ -129,7 +154,7 @@ int zmk_behavior_invoke_binding(const struct zmk_behavior_binding *binding, stru
 static void use_key(const struct device *of, uint32_t one, uint32_t two, bool down) {
     const struct behavior_driver_api *does = of->api;
     struct zmk_behavior_binding binding = {"layer-tap", one, two};
-    (down ? does->binding_pressed : does->binding_released)(&binding, (struct zmk_behavior_binding_event){port_now()});
+    (down ? does->binding_pressed : does->binding_released)(&binding, (struct zmk_behavior_binding_event){k_uptime_get_32()});
 }
 
 #if THEIRS_TOO
@@ -141,8 +166,9 @@ static bool acts(const char *what) {
     if (!strcmp(what, "layers") && scanf("%d", &a)) layers = a;
     else if (!strcmp(what, "button") && scanf("%d", &a)) mouse.body.buttons = a;
     else if (!strcmp(what, "type") && scanf("%i %i", &a, &b) == 2)
-        tuple_typing_hears((const zmk_event_t *)&(struct zmk_keycode_state_changed){a, b, true});
+        tuple_typing_hears_zmk_keycode_state_changed((const zmk_event_t *)&(struct zmk_keycode_state_changed){a, b, true});
     else if (!strcmp(what, "tune") && scanf("%d", &a)) use_key(&behavior_tuple_behavior_tune_0, a, 0, true);
+    else if (!strcmp(what, "wheel") && scanf("%d", &a)) use_key(&behavior_tuple_behavior_wheel_0, a, 0, true);
     else if (!strcmp(what, "down") || !strcmp(what, "up")) use_key(&behavior_tuple_behavior_layer_tap_0, HELD_LAYER, 40, what[0] == 'd');
     else if (!strcmp(what, "again")) {
         tuning_unpack(0);
@@ -164,7 +190,7 @@ static bool acts(const char *what) { return !what; }
 #endif
 
 static void becomes(enum zmk_activity_state state) {
-    tuple_pointing_hears((const zmk_event_t *)&(struct zmk_activity_state_changed){state});
+    tuple_pointing_hears_zmk_activity_state_changed((const zmk_event_t *)&(struct zmk_activity_state_changed){state});
 }
 
 int main(void) {
@@ -178,6 +204,9 @@ int main(void) {
         else if (!strcmp(what, "pad") && scanf("%d %d %d %d %d", &a, &b, &c, &x, &y) == 5) pad_says(a, b, c, x, y);
         else if (!strcmp(what, "sleep")) becomes(ZMK_ACTIVITY_SLEEP);
         else if (!strcmp(what, "awake")) becomes(ZMK_ACTIVITY_ACTIVE);
+        else if (!strcmp(what, "power")) module_loses_power();
+        else if (!strcmp(what, "get") && scanf("%i", &a)) printf("%d\n", module_register(a));
+        else if (!strcmp(what, "full") && scanf("%d", &a)) full = a;
         else if (!strcmp(what, "fed")) printf("%d\n", module_fed());
         else if (!acts(what)) stop(what);
     }

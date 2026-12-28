@@ -1,4 +1,4 @@
-// The module port of a half as the pointing code finds it, with a simulated ball or trackpad on it: see bench.h.
+// The module port of a half as a controller finds it, with a simulated ball or trackpad on it: see bench.h.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,28 +26,28 @@ static void change(line_t line, bool high) {
     else pad_line(line, high);
 }
 
-void port_input(line_t line) {
+void module_input(line_t line) {
     output[line] = pulled_up[line] = false;
 }
 
-void port_input_high(line_t line) {
+void module_input_high(line_t line) {
     output[line] = false;
     pulled_up[line] = true;
     change(line, true);
 }
 
-void port_output(line_t line, bool high) {
+void module_output(line_t line, bool high) {
     output[line] = true;
     pulled_up[line] = false;
     change(line, high);
 }
 
-void port_write(line_t line, bool high) {
+void module_write(line_t line, bool high) {
     if (!output[line]) stop("a line that isn't an output yet");
     change(line, high);
 }
 
-bool port_read(line_t line) {
+bool module_reads(line_t line) {
     return !there || (is_ball ? ball_reads(line) : pad_reads(line));
 }
 
@@ -56,20 +56,16 @@ static bool bus(uint8_t address, int bytes) {
     return there && address == 0x74 && !is_ball;
 }
 
-bool port_i2c_write(uint8_t address, const uint8_t *data, uint8_t count) {
+bool module_i2c_write(uint8_t address, const uint8_t *data, uint8_t count) {
     return bus(address, count) && pad_written(data, count);
 }
 
-bool port_i2c_read(uint8_t address, const uint8_t *from, uint8_t from_count, uint8_t *into, uint8_t count) {
+bool module_i2c_read(uint8_t address, const uint8_t *from, uint8_t from_count, uint8_t *into, uint8_t count) {
     return bus(address, from_count + count) && pad_read(from, into, count);
 }
 
-void port_wait_us(uint16_t us) {
+void module_waits(uint32_t us) {
     now += us ? (us - 1) * 1000LL : 0;
-}
-
-uint32_t port_now(void) {
-    return now / 1000000;
 }
 
 void module_in(const pointing_t *settings) {

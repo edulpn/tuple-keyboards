@@ -15,7 +15,7 @@
 #include "../core/use.h"
 #include "pointing.h"
 
-void tell_used(uint8_t half, pointer_t all) {
+bool tell_used(uint8_t half, pointer_t all) {
     static pointer_t last[2], result;
     static uint8_t buttons[2];
     keys_t keys = {.layers = zmk_keymap_layer_state(), .held = zmk_hid_get_mouse_report()->body.buttons};
@@ -27,7 +27,7 @@ void tell_used(uint8_t half, pointer_t all) {
     result.h += out.h;
     result.v += out.v;
     result.buttons = buttons[LHS] | buttons[RHS];
-    tell(result);
+    return tell(result);
 }
 
 // ---- a module on the other half
@@ -40,15 +40,16 @@ void tell_used(uint8_t half, pointer_t all) {
 static pointer_t theirs;
 
 static void use_theirs(struct k_work *work) {
-    tell_used(THEIRS, theirs);
+    if (!tell_used(THEIRS, theirs)) k_work_reschedule(k_work_delayable_from_work(work), AGAIN);
 }
+
+static K_WORK_DELAYABLE_DEFINE(theirs_work, use_theirs);
 
 static void let_go(struct k_work *work) {
     theirs.buttons = 0;
-    tell_used(THEIRS, theirs);
+    k_work_reschedule(&theirs_work, K_NO_WAIT);
 }
 
-static K_WORK_DEFINE(theirs_work, use_theirs);
 static K_WORK_DELAYABLE_DEFINE(let_go_work, let_go);
 
 static void take_button(uint16_t code, bool down) {
@@ -63,7 +64,7 @@ static void receive(struct input_event *event, void *unused) {
     else if (event->code == INPUT_REL_Y) theirs.y += event->value;
     else if (event->code == INPUT_REL_HWHEEL) theirs.h += event->value;
     else if (event->code == INPUT_REL_WHEEL) theirs.v += event->value;
-    if (event->sync) k_work_submit(&theirs_work);
+    if (event->sync) k_work_reschedule(&theirs_work, K_NO_WAIT);
 }
 
 INPUT_CALLBACK_DEFINE(DEVICE_DT_GET(DT_INST(0, zmk_input_split)), receive, NULL);

@@ -1,3 +1,6 @@
+if(CONFIG_TUPLE_WHEEL)
+  target_sources(app PRIVATE ${CMAKE_CURRENT_LIST_DIR}/pointing/zmk/wheel.c)
+endif()
 if(CONFIG_TUPLE_POINTING)
   set(here ${CMAKE_CURRENT_LIST_DIR}/pointing)
   set(names core/iqs5xx core/pmw3610 core/pointer settings zmk/pointing zmk/port zmk/tell)

@@ -31,6 +31,9 @@
 #define DT_INST_FOREACH_PROP_ELEM_SEP(n, name, how, between) {0, 0}, {0, 1}, {0, 2}, {0, 3}, {0, 4}, {0, 5}
 #define DT_INST_FOREACH_STATUS_OKAY(define) define(0)
 #define DT_INST_PHANDLE(n, name) "hold-tap"
+#define DT_FOREACH_PROP_ELEM_SEP(node, name, how, between) DT_INST_FOREACH_PROP_ELEM_SEP(0, name, how, between)
+#define DT_PHANDLE(node, name) 0
+#define DT_NODELABEL(name) 0
 #define DEVICE_DT_NAME(name) name
 #define DEVICE_DT_GET(node) NULL
 #define DEVICE_DT_INST_GET(n) NULL
@@ -51,16 +54,29 @@ struct k_work_delayable {
 #define K_NO_WAIT 0
 #define K_MSEC(ms) (ms)
 #define K_SECONDS(s) ((s) * 1000)
-#define K_WORK_DEFINE(name, does) struct k_work name = {does}
 #define K_WORK_DELAYABLE_DEFINE(name, does) struct k_work_delayable name = {{does}}
 void k_work_init_delayable(struct k_work_delayable *work, void (*handler)(struct k_work *));
-void k_work_submit(struct k_work *work);
+#define k_work_delayable_from_work(some) ((struct k_work_delayable *)(some))
 void k_work_reschedule(struct k_work_delayable *work, k_timeout_t after);
 void k_work_cancel_delayable(struct k_work_delayable *work);
 #define SYS_INIT(start, ...) int (*zephyr_starts)(void) = start
 
-// Pins
-typedef uint32_t gpio_port_pins_t;
+// Pins, I2C and the clock
+typedef uint32_t gpio_port_pins_t, gpio_flags_t;
+#define GPIO_INPUT BIT(16)
+#define GPIO_OUTPUT BIT(17)
+#define GPIO_HIGH BIT(19)
+#define GPIO_OUTPUT_LOW GPIO_OUTPUT
+#define GPIO_OUTPUT_HIGH (GPIO_OUTPUT | GPIO_HIGH)
+#define GPIO_PULL_UP BIT(4)
+int gpio_pin_configure(const struct device *port, uint8_t pin, uint32_t flags);
+int gpio_pin_set_raw(const struct device *port, uint8_t pin, int value);
+int gpio_pin_get_raw(const struct device *port, uint8_t pin);
+int i2c_write(const struct device *on, const uint8_t *data, uint32_t count, uint16_t address);
+int i2c_write_read(const struct device *on, uint16_t address, const void *from, size_t from_count, void *into, size_t count);
+void k_busy_wait(uint32_t us);
+uint32_t k_uptime_get_32(void);
+#define BUILD_ASSERT(true_) _Static_assert(true_, "")
 struct gpio_dt_spec {
     const struct device *port;
     uint8_t pin;
@@ -84,6 +100,7 @@ struct input_event {
     int32_t value;
 };
 int input_report(const struct device *from, uint8_t type, uint16_t code, int32_t value, bool sync, k_timeout_t patience);
+#define input_report_rel(from, code, value, sync, patience) input_report(from, INPUT_EV_REL, code, value, sync, patience)
 #define INPUT_CALLBACK_DEFINE(of, receives, unused) void (*split_receives)(struct input_event *, void *) = receives
 
 // Events
@@ -102,8 +119,8 @@ struct zmk_keycode_state_changed {
 #define as_zmk_activity_state_changed(event) ((const struct zmk_activity_state_changed *)(event))
 #define as_zmk_keycode_state_changed(event) ((const struct zmk_keycode_state_changed *)(event))
 #define ZMK_EV_EVENT_BUBBLE 0
-#define ZMK_LISTENER(name, hears) int (*name##_hears)(const zmk_event_t *) = hears
-#define ZMK_SUBSCRIPTION(name, event) NOTHING_HERE
+#define ZMK_LISTENER(name, hears) static int (*const name##_hears)(const zmk_event_t *) = hears
+#define ZMK_SUBSCRIPTION(name, event) int (*name##_hears_##event)(const zmk_event_t *) = name##_hears
 
 // What the computer is told
 #define HID_USAGE_KEY 7

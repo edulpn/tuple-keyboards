@@ -6,7 +6,7 @@
 #include "quantum.h"
 #include "split_util.h"
 
-#define ASLEEP_MS 500                       // without a report: the computer slept, and what moved meanwhile was nobody's hand
+static bool woke;
 
 bool pointing_device_driver_init(void) {
     pointer_start(pointing[is_keyboard_left() ? LHS : RHS]);
@@ -20,6 +20,14 @@ void pointing_device_init_kb(void) {
 // On both halves, however often the other one asks
 void housekeeping_task_kb(void) {
     pointer_task();
+}
+
+// While the computer sleeps QMK goes on asking for reports, but nobody looks at the sensor. So whatever has moved it by now, which was
+// nobody's hand, comes in one go.
+void suspend_wakeup_init_kb(void) {
+    pointer_task();
+    woke = true;
+    suspend_wakeup_init_user();
 }
 
 report_mouse_t pointing_device_driver_get_report(report_mouse_t report) {
@@ -64,11 +72,11 @@ static bool is_zero(pointer_t all) {
 }
 
 // Since the last time. A half that has just started counts from 0 again.
-static pointer_t difference(uint8_t half, report_mouse_t report, bool slept) {
+static pointer_t difference(uint8_t half, report_mouse_t report) {
     static pointer_t last[2];
     pointer_t all = {report.x, report.y, report.h, report.v, report.buttons}, before = last[half], since = use_since(before, all);
     last[half] = all;
-    if (slept || is_zero(before) || is_zero(all) || MAX(abs(since.x), abs(since.y)) > FURTHEST) since.x = since.y = since.h = since.v = 0;
+    if (woke || is_zero(before) || is_zero(all) || MAX(abs(since.x), abs(since.y)) > FURTHEST) since.x = since.y = since.h = since.v = 0;
     return since;
 }
 
@@ -83,12 +91,10 @@ static void let_go(report_mouse_t *of_the_other_half) {
 }
 
 report_mouse_t pointing_device_task_combined_kb(report_mouse_t lhs, report_mouse_t rhs) {
-    static uint32_t last;
-    bool slept = timer_elapsed32(last) > ASLEEP_MS;
-    last = timer_read32();
     let_go(is_keyboard_left() ? &rhs : &lhs);
     uint8_t held = mousekey_get_report().buttons | lhs.buttons | rhs.buttons;
-    lhs = used(LHS, difference(LHS, lhs, slept), held);
-    rhs = used(RHS, difference(RHS, rhs, slept), held);
+    lhs = used(LHS, difference(LHS, lhs), held);
+    rhs = used(RHS, difference(RHS, rhs), held);
+    woke = false;
     return pointing_device_task_combined_user(lhs, rhs);
 }

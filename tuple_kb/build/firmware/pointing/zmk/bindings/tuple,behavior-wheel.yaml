@@ -1,0 +1,5 @@
+description: One step of the scroll wheel. Its parameter is 1 for up and 0 for down.
+
+compatible: "tuple,behavior-wheel"
+
+include: one_param.yaml

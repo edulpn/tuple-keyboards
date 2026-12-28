@@ -21,12 +21,15 @@ ALWAYS = {
         Setting("volume and brightness keys", "keyboard.json", r'"extrakey": true'),
         Setting("mouse keys", "keyboard.json", r'"mousekey": true'),
         Setting("no key that wipes the settings while it is plugged in", "keyboard.json", r'"bootmagic": false'),
-        Setting("as many keys at once as there are", "keyboard.json", r'"nkro": true'),
+        Setting("as many keys at once as there are", "keyboard.json", r'"host": \{\s*"default": \{\s*"nkro": true'),
+        Setting("and the code for that", "keyboard.json", r'"features": \{[^}]*"nkro": true'),
         Setting("a half that started before the computer looks for USB again", "keyboard.json", r'"watchdog": true'),
         Setting("500 mA from USB", "keyboard.json", r'"max_power": 500\b'),
         Setting("time for a slow crystal to start", "config.h", r"#define PICO_XOSC_STARTUP_DELAY_MULTIPLIER 64\n"),
     ),
     "zmk": (
+        Setting("our code", "zephyr/module.yml", r"cmake: \.\n  kconfig: Kconfig\n  settings:\n    board_root: \.\n    dts_root: \."),
+        Setting("room for what moves while the radio is busy", ".conf", r"CONFIG_INPUT_QUEUE_MAX_MSGS=64\n"),
         Setting("the matrix", ".dtsi", r"chosen \{[^}]*zmk,kscan = &kscan;"),
         Setting("the layout", ".dtsi", r"chosen \{[^}]*zmk,physical-layout = &layout;"),
         Setting("the layout's keys", ".dtsi", r"&layout \{[^}]*transform = <&transform>;[^}]*kscan = <&kscan>;"),
@@ -59,6 +62,7 @@ KNOB = {
     "zmk": (
         Setting("encoders", "_$side.conf", r"CONFIG_EC11=y"),
         Setting("the encoder's interrupts", "_$side.conf", r"CONFIG_EC11_TRIGGER_GLOBAL_THREAD=y"),
+        Setting("a knob that keeps up with a fast hand", ".keymap", r"\A(?![\s\S]*sensor-rotate\"[^}]*tap-ms = <(?!1>))"),
         Setting("the knob among the sensors", ".dtsi", r"sensors = <[^>]*&encoder_$side\b"),
     ),
 }
@@ -75,7 +79,6 @@ POINTER = {
         Setting("a fast I2C", "config.h", r"#define I2C1_CLOCK_SPEED 400000\n"),
     ),
     "zmk": (
-        Setting("our code", "zephyr/module.yml", r"cmake: \.\n  kconfig: Kconfig\n  settings:\n    board_root: \.\n    dts_root: \."),
         Setting("the module's lines", "_$side.overlay", r'compatible = "tuple,pointing";[^}]*i2c = <&i2c0>;'),
         Setting("the module's I2C", "_$side.overlay",
                 r'&i2c0 \{\s+status = "okay";[^}]*pinctrl-0 = <&pointing_bus>;[^}]*clock-frequency = <I2C_BITRATE_FAST>;'),

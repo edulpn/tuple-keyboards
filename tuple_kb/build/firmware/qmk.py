@@ -95,6 +95,7 @@ def _keyboard(design: Design, added: Mapping) -> dict:
         "usb": {"vid": "0x7470", "pid": f"0x{design.keyboard.id.removeprefix('tuple'):0>4}", "device_version": "1.0.0",
                 "max_power": round(design.usb.limit_ma)},
         "matrix_pins": _matrix_pins(design, "lhs"),
+        "host": {"default": {"nkro": True}},                        # as many keys at once as there are
         "features": {"bootmagic": False, "extrakey": True, "mousekey": True, "nkro": True},
     }
     if _matrix_pins(design, "rhs") != out["matrix_pins"]:

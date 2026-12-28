@@ -51,6 +51,7 @@ uint32_t eeconfig_read_kb(void);
 void eeconfig_update_kb(uint32_t value);
 void pointing_device_init_user(void);
 void housekeeping_task_user(void);
+void suspend_wakeup_init_user(void);
 bool process_record_user(uint16_t keycode, keyrecord_t *record);
 bool pre_process_record_user(uint16_t keycode, keyrecord_t *record);
 bool is_keyboard_left(void);

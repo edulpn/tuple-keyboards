@@ -1,5 +1,6 @@
 // Looks after the pointing module on this half. Everything here runs on the system's work queue, one after the other.
-// While nothing moves nothing runs: the line on which the sensor says that it has news starts it again.
+// While nothing moves nothing runs, but for a look at the sensor every few seconds while the keyboard is in use: the line on which it says
+// that it has news starts it again.
 #define DT_DRV_COMPAT tuple_pointing
 
 #include "pointing.h"
@@ -12,12 +13,15 @@
 static const struct gpio_dt_spec lines[] = {DT_INST_FOREACH_PROP_ELEM_SEP(0, line_gpios, GPIO_DT_SPEC_GET_BY_IDX, (, ))};
 static struct gpio_callback watchers[ARRAY_SIZE(lines)];
 static struct k_work_delayable work;
+static bool rests, sleeps;                  // nobody has used this half for a while
 
-static void pass_on(void) {
+#define CHECK K_SECONDS(5)                  // whether the sensor is still there: one that hangs doesn't move its line
+
+static bool pass_on(void) {
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
-    tell_used(DT_INST_PROP(0, on_rhs) ? RHS : LHS, pointer);
+    return tell_used(DT_INST_PROP(0, on_rhs) ? RHS : LHS, pointer);
 #else
-    tell(pointer);
+    return tell(pointer);
 #endif
 }
 
@@ -38,12 +42,14 @@ static void watch(line_t line, bool was_high) {
 static void run(struct k_work *unused) {
     ignore();
     pointer_task();
-    pass_on();
+    bool told = pass_on();
     line_t line = pointer_line();
     bool high = line != LINES && port_read(line);
     uint16_t rest = pointer_rest();
     if (rest != UINT16_MAX) k_work_reschedule(&work, K_MSEC(MAX(rest, 1)));
     else watch(line, high);
+    if (rest == UINT16_MAX && !rests) k_work_reschedule(&work, CHECK);
+    if (!told) k_work_reschedule(&work, AGAIN);
 }
 
 static void start(void) {
@@ -61,8 +67,6 @@ static int init(void) {
     return 0;
 }
 
-static bool sleeps;
-
 // Before the controller switches itself off. It then starts from the beginning, unless ZMK changes its mind at the last moment.
 static void go_to_sleep(void) {
     sleeps = true;
@@ -74,6 +78,7 @@ static void go_to_sleep(void) {
 // Coming back from a rest is also when to look whether the sensor has kept its settings.
 static int activity_changed(const zmk_event_t *event) {
     enum zmk_activity_state state = as_zmk_activity_state_changed(event)->state;
+    rests = state != ZMK_ACTIVITY_ACTIVE;
     if (state == ZMK_ACTIVITY_SLEEP) go_to_sleep();
     if (state == ZMK_ACTIVITY_ACTIVE) {
         if (sleeps) start();

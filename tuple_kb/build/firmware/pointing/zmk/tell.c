@@ -7,24 +7,23 @@
 #include <zephyr/kernel.h>
 
 #define BUTTONS 3
-#define PATIENCE K_MSEC(10)
 
 DEVICE_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL, CONFIG_INPUT_INIT_PRIORITY, NULL);
 
 static pointer_t told;
 static uint8_t left;                        // to be told this time
 
-// Zephyr has a queue for these, and forgets what doesn't fit. That is then told the next time.
+// Zephyr has a queue for these, and forgets what doesn't fit. It doesn't wait for room on the work queue, where this runs.
 static bool one(uint8_t type, uint16_t code, int32_t value) {
     left--;
-    return !input_report(DEVICE_DT_INST_GET(0), type, code, value, !left, PATIENCE);
+    return !input_report(DEVICE_DT_INST_GET(0), type, code, value, !left, K_NO_WAIT);
 }
 
 static bool movement(uint16_t code, int16_t by) {
     return by && one(INPUT_EV_REL, code, by);
 }
 
-void tell(pointer_t all) {
+bool tell(pointer_t all) {
     int16_t x = all.x - told.x, y = all.y - told.y;
     int8_t h = all.h - told.h, v = all.v - told.v;
     uint8_t changed = all.buttons ^ told.buttons;
@@ -35,4 +34,5 @@ void tell(pointer_t all) {
     if (movement(INPUT_REL_WHEEL, v)) told.v = all.v;
     for (int i = 0; i < BUTTONS; i++)
         if (changed & BIT(i) && one(INPUT_EV_KEY, INPUT_BTN_0 + i, all.buttons >> i & 1)) told.buttons ^= BIT(i);
+    return !((all.x - told.x) | (all.y - told.y) | (all.h - told.h) | (all.v - told.v) | (all.buttons ^ told.buttons));
 }

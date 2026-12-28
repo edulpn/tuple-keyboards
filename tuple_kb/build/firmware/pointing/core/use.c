@@ -15,7 +15,7 @@ static const int16_t sine[] = {0, 89, 178, 265, 350, 433, 512, 587, 658, 724, 78
 static const int16_t cosine[] = {1024, 1020, 1008, 989, 962, 928, 887, 839, 784, 724, 658, 587, 512};
 
 typedef struct {
-    int32_t x, y, h, v;
+    int32_t x, y;
 } parts_t;
 
 // A ball never rolls quite straight: of its two ways, across and along, only the one it mostly goes scrolls, or both when it goes about as
@@ -24,10 +24,13 @@ typedef struct {
     int32_t rest[2], went[2];
 } scroll_t;
 
+typedef enum { BY_LAYER, BY_FINGERS, WAYS_TO_SCROLL } way_t;
+
 static parts_t rest[2];
-static scroll_t scrolled[2];
+static scroll_t scrolled[2][WAYS_TO_SCROLL];
 static uint8_t down[2], brushed[2], moved_last;
 static uint32_t held_layers;                // by keys that may turn out to be taps
+static int32_t went_since;                  // counts, since the last of them went down
 static bool has_scrolled;
 
 pointer_t use_since(pointer_t before, pointer_t now) {
@@ -65,11 +68,11 @@ static int16_t scroll(scroll_t *scroll, bool along, int32_t counts, int32_t step
     return 0;
 }
 
-static void turn_into_scrolling(uint8_t half, int32_t x, int32_t y, uint16_t step, int32_t *h, int32_t *v) {
-    int32_t wide = (int32_t)step * ONE / tuning_percent(tuning[half].scroll) * PERCENT;
-    *h = scroll(&scrolled[half], false, x, wide);
-    *v = scroll(&scrolled[half], true, -y, wide);
-    if (*h || *v) has_scrolled = true;
+// `x` and `y` are in parts of ONE
+static void add_scrolling(uint8_t half, way_t way, int32_t x, int32_t y, uint16_t step, int32_t *h, int32_t *v) {
+    int32_t wide = (int32_t)step * ONE * PERCENT / tuning_percent(tuning[half].scroll);
+    *h += scroll(&scrolled[half][way], false, x, wide);
+    *v += scroll(&scrolled[half][way], true, -y, wide);
 }
 
 static int8_t wheel(int32_t steps, bool flipped) {
@@ -85,25 +88,34 @@ pointer_t use(uint8_t half, pointer_t since, keys_t keys) {
     if (since.x || since.y || since.h || since.v) moved_last = half;
 
     pointer_t out = {.buttons = since.buttons};
-    int32_t x = pointer_possible(since.x), y = pointer_possible(since.y), h = 0, v = 0, scrolling = tuning_percent(tuned->scroll);
+    int32_t x = pointer_possible(since.x), y = pointer_possible(since.y), right = since.h, towards = -since.v, h = 0, v = 0;
     uint32_t layers = keys.layers | held_layers;
+    went_since += abs(x) + abs(y);
     turn(tuned->angle, &x, &y);
+    turn(tuned->angle, &right, &towards);
     // Moving with a button held drags something, also while a layer is on in which it scrolls and which has the button
     if (settings->scroll_layers & layers && !keys.held) {
-        turn_into_scrolling(half, x, y, settings->scroll_step, &h, &v);
+        add_scrolling(half, BY_LAYER, x, y, settings->scroll_step, &h, &v);
+        // Not by a touch, which can be enough for a step when steps are set to be small
+        if ((h || v) && went_since >= settings->scroll_step / 2) has_scrolled = true;
     } else {
         int64_t speed = (int64_t)settings->speed * tuning_percent(tuned->speed) * (settings->slow_layers & layers ? 1 : SLOW);
         out.x = pointer_steps(&rest[half].x, x * speed, ONE * PERCENT * PERCENT * SLOW);
         out.y = pointer_steps(&rest[half].y, y * speed, ONE * PERCENT * PERCENT * SLOW);
     }
-    out.h = wheel(h + pointer_steps(&rest[half].h, since.h * scrolling, STEP_PARTS * PERCENT), tuned->flipped);
-    out.v = wheel(v + pointer_steps(&rest[half].v, since.v * scrolling, STEP_PARTS * PERCENT), tuned->flipped);
+    add_scrolling(half, BY_FINGERS, right, towards, STEP_PARTS, &h, &v);
+    out.h = wheel(h, tuned->flipped);
+    out.v = wheel(v, tuned->flipped);
     return out;
 }
 
 void use_hold(uint8_t layer, bool down) {
-    if (down) held_layers |= UINT32_C(1) << layer, has_scrolled = false;
-    else held_layers &= ~(UINT32_C(1) << layer);
+    held_layers &= ~(UINT32_C(1) << layer);
+    if (!down) return;
+    held_layers |= UINT32_C(1) << layer;
+    went_since = 0;
+    has_scrolled = false;
+    for (int half = 0; half < 2; half++) scrolled[half][BY_LAYER] = (scroll_t){0};     // what is left of the last time isn't meant now
 }
 
 bool use_has_scrolled(void) {

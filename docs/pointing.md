@@ -28,7 +28,7 @@ Hold `system` and press a key under the right hand. It changes the module that y
 |---|---|
 | `I`, `K` | the pointer goes faster, slower |
 | `L`, `J` | scrolling goes faster, slower |
-| `U`, `O` | turns "up" to the left, to the right, by 5° a time. A half stands at an angle on the desk, and so does your hand |
+| `U`, `O` | turns "up" to the left, to the right, by 5° a time, for scrolling too. A half stands at an angle on the desk, and so does your hand |
 | `P` | scrolls the other way round |
 | `;` | the pointer no longer keeps still while you type, for games. Press it again to go back |
 | `-` | everything as it was |
@@ -57,6 +57,6 @@ What matters for how it feels:
 - **Nothing is lost between the halves.** The wired link only carries the latest report, so a half sends how far its module has gone in all, and the other one takes the difference.
 - **Slow movements are smooth.** The ball is read at 1600 counts per inch, twice as finely as the pointer moves, and what is left over from one report counts in the next.
 - **A held key works at once.** Both firmwares take 0.2 s to tell a held `Enter` from a tapped one. The pointer doesn't wait for that, or a quick scroll would first push it out of the window.
-- **A sensor that fails for a moment** is found and set up again, within 2 s.
+- **A sensor that fails for a moment** is found and set up again, within 2 s, or 5 s on battery. After half a minute without a key a wireless half only looks again when something moves or a key is pressed.
 
 A [test](../tests/test_pointing.py) runs all of `core` on a computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, a simulated [trackpad](../tests/pointing/pad.c), two halves under QMK, and each half under ZMK. What only a real module can show is under [not proven yet](firmware.md#not-proven-yet).

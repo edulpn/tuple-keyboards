@@ -19,6 +19,14 @@ void module_in(const pointing_t *settings);
 void module_loses_power(void);
 int module_register(int at);
 int module_fed(void);                       // the lines that the firmware drives or pulls up
+void module_input(line_t line);
+void module_input_high(line_t line);
+void module_output(line_t line, bool high);
+void module_write(line_t line, bool high);
+bool module_reads(line_t line);
+bool module_i2c_write(uint8_t address, const uint8_t *data, uint8_t count);
+bool module_i2c_read(uint8_t address, const uint8_t *from, uint8_t from_count, uint8_t *into, uint8_t count);
+void module_waits(uint32_t us);
 
 // The trackball's sensor: ball.c
 void ball_in(void);

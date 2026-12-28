@@ -173,17 +173,12 @@ def _zmk_layers(keymap: str) -> tuple[Layer, ...]:
 
 
 def _zmk_turn(keymap: str, does: str, right: str, left: str) -> tuple[str, str]:
-    """What a knob does in a layer, turned left and turned right. A tap on the wheel has to last for one of its steps, of one line."""
+    """What a knob does in a layer, turned left and turned right. ZMK's own wheel would go on for as long as its key is down."""
     if does == "inc_dec_kp":
         return f"&kp {left}", f"&kp {right}"
     node = _node(keymap, f"{does}: {does}")
-    taps, every = (re.search(rf"{name} = <(\d+)>", some) for name, some in (("tap-ms", node), ("trigger-period-ms", _node(keymap, "&msc"))))
-    out = []
-    for code in re.findall(r"<(&[^>]+)>", _property(node, "bindings")):
-        if speed := re.fullmatch(r"&msc MOVE_Y\((-?)(\d+)\)", code):
-            once = taps and every and int(every[1]) <= int(taps[1]) < 2 * int(every[1]) and 1 <= int(speed[2]) * int(every[1]) / 1000 < 2
-            code = f"&msc SCRL_{'DOWN' if speed[1] else 'UP'}" if once else f"{code}, not one step"
-        out.append(code)
+    steps = {"&wheel 1": "&msc SCRL_UP", "&wheel 0": "&msc SCRL_DOWN"} if "tuple,behavior-wheel" in _node(keymap, "wheel: wheel") else {}
+    out = [steps.get(code, code) for code in re.findall(r"<(&[^>]+)>", _property(node, "bindings"))]
     return tuple(reversed(out)) if len(out) == 2 and "zmk,behavior-sensor-rotate" in node else ("nothing", "nothing")
 
 
