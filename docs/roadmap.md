@@ -23,7 +23,7 @@ A PS/2 pointing stick on the nRF52840 is a known sixth. Its clock runs at 10 kHz
 1. **Core:** the [design model](code.md#the-design-model), parts, plugin interface, resolver, layer test, CI. Done when [Tuple58](../keyboards/tuple58/README.md) resolves in all its builds and every resolver rule has a test that breaks it.
 2. **[Risks](#risks-to-settle-first) 1 to 5**, alongside phase 1 where they need no code from it.
 3. **[Half board](half-board.md):** placement, hand-laid copper, and the [checks](checks.md) of both halves as built, copper and circuit.
-4. **[Modules](modules.md):** the knob, the trackpad adapter and the trackball.
+4. **[Modules](modules.md):** the trackball, the trackpad, the knob, the knob with a screen, the four keys.
 5. **[Case](case.md)**, with the bays.
 6. **[Firmware](firmware.md)** for every build.
 7. **[Ordering](ordering.md), the [build guide](building.md) and a release** with every file it takes.
@@ -31,4 +31,4 @@ A PS/2 pointing stick on the nRF52840 is a known sixth. Its clock runs at 10 kHz
 
 **1 to 7 are designed and pass their checks; the first build is next.**
 
-After that, in no fixed order: the pointing stick, firmware for [modules with a matrix](port.md#keys-on-a-module), a screen, the second trackpad, the Choc version, Tuple42.
+After that, in no fixed order: the pointing stick, a second trackpad, the Choc version, Tuple42.

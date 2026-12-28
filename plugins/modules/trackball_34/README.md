@@ -55,6 +55,9 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 2. **Sensor:** from below, with its lens side up. Its first pin goes in the hole marked `PIN 1`. **It also fits turned the wrong way round,** so look twice. Leave its two protective tapes on.
 3. **Inserts:** four M2 into the posts under the lid.
 4. **Bearings:** smooth the rims with fine sandpaper, or glue the ceramic balls in with a little superglue and let it dry. Then set them to their height:
+
+   ![the cup cut open: the orange gauge holds the ball up while thin pins push the green bearings against it](images/gauge.png)
+
    - Screw the gauge under the cup, where the sensor's board goes later, with its peg up. Push the three bars into their holes from inside, all the way, and lay the ball in. It rests on the peg.
    - Behind each bar is a small hole in the outside of the cup. Push the bar against the ball through it with a paper clip or a thin wire, until it just touches. The ball must not rise off the peg.
    - Put a small drop of superglue into each of these holes, and wait until it is dry. Then take the ball out and the gauge off.

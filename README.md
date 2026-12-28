@@ -8,7 +8,7 @@ Split keyboards generated entirely from Python, wired or wireless from the same 
 
 ## Keyboards
 
-- **[Tuple58](keyboards/tuple58/README.md):** the Lily58 layout (58 keys), by kata0510, with a knob and a trackpad or a trackball.
+- **[Tuple58](keyboards/tuple58/README.md):** the Lily58 layout (58 keys), by kata0510, with a bay on each half for a trackball, a trackpad, a knob, a knob with a screen or four more keys.
 
 ## Docs
 
@@ -16,7 +16,7 @@ Split keyboards generated entirely from Python, wired or wireless from the same 
   - **[Controllers](docs/controllers.md):** which boards fit, and what every pin does.
   - **[Half board](docs/half-board.md):** one reversible board, the key matrix, RGB, the solder jumpers.
   - **[Power and link](docs/power-and-link.md):** 5 V, the cable or Bluetooth between the halves, the battery.
-  - **[Modules](docs/modules.md):** the bays, a module's own board, the knob, the trackpad and the trackball.
+  - **[Modules](docs/modules.md):** the bays, and the modules that go in them.
   - **[Pointing modules](docs/pointing.md):** what the ball and the pad do, and the keys that tune them.
   - **[Module port](docs/port.md):** the 22 contacts between a half and its module, and what they are good for.
   - **[Case](docs/case.md):** the four printed parts, the tent, the openings, printing, screws.

@@ -30,6 +30,7 @@ ALWAYS = {
         Setting("the split, on both halves", "Kconfig.defconfig",
                 r"if SHIELD_\w+_LHS \|\| SHIELD_\w+_RHS\s+config ZMK_SPLIT\s+default y"),
         Setting("a build for each half", "build.yaml", r"shield: \w+_lhs\n(?:.*\n)*.*shield: \w+_rhs\n"),
+        Setting("two free layers for Studio", ".keymap", r'(?:extra\d \{\s+status = "reserved";\s+\};\s+){2}\};\s+\};\s*$'),
         *(Setting(f"the key for computer {n}, which also leaves USB", ".keymap",
                   rf"bt{n}: bt{n} \{{\s+compatible = \"zmk,behavior-macro\";[^}}]*bindings = <&out OUT_BLE>, <&bt BT_SEL {n - 1}>;")
           for n in range(1, 6)),

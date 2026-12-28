@@ -26,7 +26,7 @@ To compile one yourself:
 
 A keyboard's keymap is one file with the same names for both firmwares, such as [Tuple58's](../keyboards/tuple58/keymap.py). A key that a build has no use for, such as RGB on a wireless one, does nothing there. What a [knob](../plugins/modules/knob_ec11/README.md) does is there too, whichever half it is on. The names are in [`keycodes.py`](../tuple_kb/build/firmware/keycodes.py).
 
-To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Studio](https://zmk.dev/docs/features/studio) over USB on a wireless build, after pressing `Unlock`.
+To change keys without this repository: edit `keymap.c` in QMK, or use [ZMK Studio](https://zmk.dev/docs/features/studio) over USB on a wireless build, after pressing `Unlock`. Two layers are free there for your own. **What Studio has saved stays when you put a new firmware on,** and hides the new one's keymap: *Restore Stock Settings* in Studio brings that back.
 
 ## Putting it on
 

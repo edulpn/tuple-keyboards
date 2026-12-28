@@ -396,6 +396,8 @@ COMPUTERS = "".join(f'''        bt{n}: bt{n} {{
             bindings = <&out OUT_BLE>, <&bt BT_SEL {n - 1}>;
         }};
 ''' for n in keycodes.COMPUTERS)
+# Studio can only add layers that were kept free for it
+FREE = "".join(f'\n        extra{n} {{\n            status = "reserved";\n        }};\n' for n in (1, 2))
 
 
 def _keymap(design: Design) -> str:
@@ -417,4 +419,4 @@ def _keymap(design: Design) -> str:
     return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{wheel}\n/ {{\n"
             + (f"    behaviors {{\n{own}    }};\n\n" if own else "")
             + f"    macros {{\n{COMPUTERS}    }};\n\n"
-            + f'    keymap {{\n        compatible = "zmk,keymap";\n{shown}    }};\n}};\n')
+            + f'    keymap {{\n        compatible = "zmk,keymap";\n{shown}{FREE}    }};\n}};\n')
