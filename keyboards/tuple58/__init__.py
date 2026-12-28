@@ -41,6 +41,9 @@ PLACES = {
     "link-resistor-rx": Place(143.4, 10.9, 180),
     "link-capacitor-tx": Place(143.4, 18.2),
     "link-capacitor-rx": Place(143.4, 6.7),
+    "link-surge-tx": Place(148.7, 3.3),
+    "link-surge-rx": Place(148.7, 6.9),
+    "module-fuse": Place(106.2, 23.2, -90),
     "reset-button": Place(147.4, -5.0),
     "module-connector": Place(112.0, -31.2, 90),
 }
@@ -73,13 +76,14 @@ TEXTS = (
     # each beside its part, and clearly nearer to it than to any other: a check compares them
     *_both("5V", 139.9, 25.3), *_both("RHS", 137.4, -13.4), *_both("BYPASS", 108.4, 11.87), *_both("LINK", 105.7, 18.0),
     *_both("COL5", 116.6, 11.4),
-    *_both("680p", 142.4, 19.92), *_both("470", 139.8, 14.9), *_both("470", 139.8, 11.0), *_both("680p", 143.1, 8.45),
-    *_both("FUSE", 148.6, 25.7), *_both("330", 111.4, 0.1), *_both("100n", 105.75, 4.0, turn=90),
+    *_both("560p", 142.0, 19.92), *_both("680", 139.8, 14.9), *_both("680", 139.8, 11.0), *_both("560p", 143.1, 8.45),
+    *_both("FUSE", 148.6, 25.7), *_both("FUSE", 105.1, 19.6), *_both("TVS", 148.7, 1.9), *_both("TVS", 148.7, 5.4),
+    *_both("330", 111.4, 0.1), *_both("100n", 105.75, 4.0, turn=90),
     *_both("RESET", 147.4, -8.7), *_both("BATTERY", 112.4, 20.8),
     # above the holes for a socket on that face, where the socket doesn't cover them
     Text("+", (110.4, 19.1), "F", 1.2), Text("-", (112.4, 19.1), "F", 1.2),
     Text("+", (114.4, 19.1), "B", 1.2), Text("-", (112.4, 19.1), "B", 1.2),
-    *_both("ON", 106.2, 24.0),                  # where the battery switch's lever points to
+    *_both("ON", 103.4, 24.0),                  # where the battery switch's lever points to
     # inside the controller's outline, for whoever measures there before it goes in
     *_both("D1", 123.9, 22.24), *_both("D0", 123.9, 19.7), *_both("GND", 124.4, 17.16),
     # Swift on the lhs's upper face, Kotlin on the rhs's, Haskell on both: a keyboard is a pair of halves

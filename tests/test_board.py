@@ -104,7 +104,7 @@ def test_the_prints_are_right():
 @pytest.mark.parametrize(("one", "other", "what"), [
     ("+", "-", "+ and - at the battery's holes"),
     ("5V", "RHS", "labels beside their own parts"),
-    ("470", "680p", "labels beside their own parts"),
+    ("680", "560p", "labels beside their own parts"),
     ("RAW", "GND", "names at the holes to measure"),
     ("D0", "D1", "names at the holes to measure"),
 ])
@@ -124,7 +124,7 @@ def test_a_mark_under_the_socket_and_a_label_between_two_parts_are_found():
     for x in (118.6, 110.0):                    # at the switch's other end, and hidden under it
         assert printed(lambda t, x=x: replace(t, at=(x, 24.0)) if t.text == "ON" else t) == {"ON at the battery switch"}
     middle = (143.4, (18.2 + 14.9) / 2)
-    assert printed(lambda t: replace(t, at=middle) if t.text == "470" and t.at[1] > 14 else t) == {"labels beside their own parts"}
+    assert printed(lambda t: replace(t, at=middle) if t.text == "680" and t.at[1] > 14 else t) == {"labels beside their own parts"}
 
 
 # ---------------------------------------------------------------- what fits beside what
@@ -145,6 +145,8 @@ def test_everything_fits_and_each_misfit_is_found():
     assert "parts apart from each other" in misfits(moved("link-jack", (131.0, 10.0)))
     assert "parts inside the board's edge" in misfits(moved("reset-button", (152.0, -5.0)))
     assert misfits(whole, screws=((129.0, 16.2),)) == {screws}
+    across = Track("RST", "F", 0.25, ((125.0, -31.0), (139.0, -31.0)))             # the bay's opening
+    assert misfits(replace(whole, tracks=(*whole.tracks, across))) == {"tracks clear of the board's edge and openings"}
     assert misfits(whole, places={"module-connector": Place(112.0, -18.0, 90)}) == {"module connector on the bay's middle line"}
     x, y = design("wired-rgb").keyboard.screws[0]
     assert misfits(replace(whole, tracks=(*whole.tracks, Track("RST", "F", 0.25, ((x - 3, y + 1.5), (x + 3, y + 1.5)))))) == {screws}
@@ -205,6 +207,8 @@ def test_either_cable_connector_fits_the_pads():
 
 @pytest.mark.parametrize(("part", "library", "name", "numbers"), [
     ("sn74lv1t34", "Package_TO_SOT_SMD", "SOT-23-5_HandSoldering", {"A": "2", "GND": "3", "Y": "4", "VCC": "5"}),
+    ("pesd5v0u1ba", "Diode_SMD", "D_SOD-323_HandSoldering", {"1": "1", "2": "2"}),
+    ("smd1206p050tf", "Fuse", "Fuse_1206_3216Metric_Pad1.42x1.75mm_HandSolder", {"1": "1", "2": "2"}),
     ("sk6812-mini-e", "LED_SMD", "LED_SK6812MINI-E_3.2x2.8mm_P1.5mm_ReverseMount", {"VDD": "1", "DOUT": "2", "GND": "3", "DIN": "4"}),
     ("port-fpc-22", "Connector_FFC-FPC", "Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
      {name: " ".join(str(n) for n, (other, _) in enumerate(contacts.FITTED["port-fpc-22"].contacts, 1) if other == name)

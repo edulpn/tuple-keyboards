@@ -24,7 +24,7 @@ Write `L up` and `R up` on the faces you now see. **What faces you is the upper 
 All of these go on the **underside**, on both halves. They have pads on both faces; use only the underside's. Which of them a build has is in its [parts list](../keyboards/tuple58/parts.md).
 
 1. **Diodes:** the stripe on the part goes on the side with the printed stripe.
-2. **Resistors, capacitors, fuse:** either way round. The value is printed beside each place, except for the capacitors beside the LEDs: those are all 100 nF.
+2. **Resistors, capacitors, fuses, and the link's two surge diodes** (`TVS`): either way round. The value is printed beside each place, except for the capacitors beside the LEDs: those are all 100 nF. The larger `FUSE` is the link's, the smaller one beside the battery switch the module port's.
 3. **LED buffer** (RGB only): pin 1 at the short printed line.
 4. **LEDs** (RGB only): they lie in their cutouts and shine up through the board. One of its four legs is cut at a slant: that is [ground](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf), and goes to the pad with the printed corner. They don't stand much heat (the same data sheet allows 240 °C for ten seconds), so touch each leg briefly and let the LED cool before the next one.
 5. **Hotswap sockets:** press each one flat on the board before soldering, and give both pads plenty of solder. They take the force of every switch that goes in.
@@ -72,7 +72,7 @@ A capacitor can make the meter beep for a moment.
 
 **Wireless:** plug the battery in and slide the switch on. Between RAW and GND there have to be **3.0 to 4.2 V, plus on RAW**. With minus in front of the figure, stop and go back to step 5. Then unplug it again.
 
-**Wired:** connect the halves with the link cable. RAW is joined to the other half's RAW, D1 to the other half's D0, and D0 to its D1 (about 940 Ω, for the two resistors on the way).
+**Wired:** connect the halves with the link cable. RAW is joined to the other half's RAW, D1 to the other half's D0, and D0 to its D1 (about 1.4 kΩ, for the two 680 Ω resistors on the way).
 
 ## 7. Controller
 

@@ -12,6 +12,7 @@ from tuple_kb.core.resolver import Design
 
 TOUCHING = 0.01                         # mm2: less than this is rounding
 AT_THE_EDGE = ("link-jack", "battery-switch")   # they are reached from outside the case
+TO_THE_EDGE = 0.3                       # mm from copper; JLCPCB asks for 0.2
 JOINT = 0.35                            # mm: a wider plated hole takes a pin, a narrower one is a via
 SIDEWAYS = 0.25                         # mm a cable's two ends may be apart sideways
 ANTENNA_COPPER = 12.0                   # % of the area round the antenna: the tracks from the pins there, and nothing broad
@@ -34,6 +35,9 @@ def parts(board: Board) -> Iterator[Check]:
                                                      if a != b and body.intersects(joint)])
     yield _none("parts inside the board's edge", [ref for ref, _, body in bodies if ref not in AT_THE_EDGE
                                                   and body.difference(board.whole()).area > TOUCHING])
+    inside = board.whole().buffer(TOUCHING - TO_THE_EDGE)
+    yield _none("tracks clear of the board's edge and openings", [f"a track of {net}" for net, shape in _lines(board)
+                                                                  if not inside.contains(shape)])
 
 
 def _none(what: str, faults: list[str]) -> Check:

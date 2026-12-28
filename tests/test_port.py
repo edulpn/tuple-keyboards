@@ -17,6 +17,7 @@ TUPLE58 = load_keyboards()["tuple58"]
 MODULES = {name: plugin for name, plugin in PLUGINS.items() if plugin.carrier}
 BUILDS = ("wired", "wired-rgb", "wireless")
 PULLED, REVERSED = "port: pull-ups for I2C, if it uses that", "port: a reversed cable joins no supply to anything else"
+FUSED = "port: RAW goes through a fuse before the cable"
 BOTH = {f"port: the connector's contacts on face {face}" for face in "FB"}
 
 
@@ -59,8 +60,13 @@ def test_the_half_board_keeps_to_it():
 def test_a_supply_that_a_reversed_cable_joins_to_a_signal_is_found():
     board = half()
     nets = connector(board).nets
-    assert faults(board, nets={**nets, "RAW": nets["GND"], "GND": nets["RAW"]}) == BOTH             # still a supply on itself
+    assert faults(board, nets={**nets, "RAW": nets["GND"], "GND": nets["RAW"]}) == {*BOTH, FUSED}   # still a supply on itself
     assert faults(board, nets={**nets, "GPIO1": "GND"}) == {*BOTH, REVERSED}
+
+
+def test_a_supply_without_its_fuse_is_found():
+    board = half()
+    assert faults(board, nets={**connector(board).nets, "RAW": "RAW"}) == {FUSED}
 
 
 def test_a_cable_that_is_a_contact_off_joins_the_unregulated_supply_to_no_signal():

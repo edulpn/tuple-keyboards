@@ -57,7 +57,7 @@ PLUGIN = Plugin(
     firmware={"qmk": Qmk(), "zmk": Zmk()},
     encoder=Encoder(S.GPIO1, S.GPIO2, pulses=15, detents=30),       # Alps EC11E15244G1
     needs=Needs(signals=(S.GPIO1, S.GPIO2), button=True),        # A and B, held high by the controller's own pull-ups
-    parts={"module-connector": parts.PORT_CONNECTOR},
+    parts=parts.FOR_A_MODULE,
     carrier=CARRIER,
     body=BODY,
     outline=((-SIZE / 2, -SIZE / 2), (SIZE / 2, -SIZE / 2), (SIZE / 2, SIZE / 2), (-SIZE / 2, SIZE / 2)),

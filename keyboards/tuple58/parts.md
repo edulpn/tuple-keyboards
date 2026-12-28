@@ -22,8 +22,10 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | 6 mm push button, through-hole | 2 | 2 | 2 | TS-1002-04326 | [C455089](https://www.lcsc.com/product-detail/C455089.html) |
 | resettable fuse, 0.75 A, 1812 (Bourns MF-MSMF075) | 2 | 2 |  | MF-MSMF075-2 | [C84140](https://www.lcsc.com/product-detail/C84140.html) |
 | USB-C jack, through-hole (GCT USB4085) | 2 | 2 |  | USB4085-GF-A | [C7095263](https://www.lcsc.com/product-detail/C7095263.html) |
-| 470 Ω resistor, 0805 | 4 | 4 |  | 0805W8F4700T5E | [C17710](https://www.lcsc.com/product-detail/C17710.html) |
-| 680 pF ceramic capacitor, C0G, 0805 | 4 | 4 |  | C0805C681J5GACTU | [C2169158](https://www.lcsc.com/product-detail/C2169158.html) |
+| 680 Ω resistor, 0805 | 4 | 4 |  | 0805W8F6800T5E | [C17798](https://www.lcsc.com/product-detail/C17798.html) |
+| surge protection diode for 5 V, either way round, SOD-323 (Nexperia PESD5V0U1BA) | 4 | 4 |  | PESD5V0U1BA,115 | [C552574](https://www.lcsc.com/product-detail/C552574.html) |
+| 560 pF ceramic capacitor, C0G, 0805 | 4 | 4 |  | CC0805JRNPO9BN561 | [C107119](https://www.lcsc.com/product-detail/C107119.html) |
+| resettable fuse, 0.4 A, 6 V, 1206 (Ruilon SMD1206P050TF) | 2 | 2 | 2 | SMD1206P050TF | [C20799](https://www.lcsc.com/product-detail/C20799.html) |
 | module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 2 | 2 | 2 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
 | SK6812 MINI-E LED |  | 58 |  | SK6812MINI-E | [C5149201](https://www.lcsc.com/product-detail/C5149201.html) |
 | 100 nF ceramic capacitor, X7R, 0805 |  | 60 |  | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
@@ -45,7 +47,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | M2 × 5 pan head screw | 4 | 4 | 4 |  |  |
 | M2 heat-set insert, 3.6 mm wide, 3 mm long | 4 | 4 | 4 |  |  |
 | trackpad, Azoteq TPS43 | 1 | 1 | 1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |
-| 4700 Ω resistor, 0805 | 2 | 2 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
+| 4.7 kΩ resistor, 0805 | 2 | 2 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
 | 100 nF ceramic capacitor, X7R, 0805 | 1 | 1 | 1 | CC0805KRX7R9BB104 | [C49678](https://www.lcsc.com/product-detail/C49678.html) |
 | stiff bare wire, 0.5 to 0.8 mm thick, 15 mm | 6 | 6 | 6 |  |  |
 
@@ -91,7 +93,7 @@ As above, with these more or fewer:
 | 34 mm ball, as in Logitech's M570, M575 and MX Ergo | +1 | PERIPRO-303 |  |
 | lens for the sensor, PixArt LM18-LSI | +1 |  |  |
 | 2 mm ball of silicon nitride (Si3N4) or zirconia, if you want bearings that run lighter | +3 |  |  |
-| 4700 Ω resistor, 0805 | −1 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
+| 4.7 kΩ resistor, 0805 | −1 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
 | Azoteq TPS43 trackpad, its board, 1.6 mm: `trackpad-tps43-gerbers.zip` | −1 |  |  |
 | trackpad, Azoteq TPS43 | −1 | TPS43-201A-S | [C7073363](https://www.lcsc.com/product-detail/C7073363.html) |
 | stiff bare wire, 0.5 to 0.8 mm thick, 15 mm | −6 |  |  |

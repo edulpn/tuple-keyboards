@@ -129,7 +129,7 @@ report_mouse_t pointing_device_task_kb(report_mouse_t report) {
         ),
     },
     needs=Needs(signals=(S.SDA, S.SCL, S.GPIO1, S.GPIO2), current_ma={"3V3": 5.0}, i2c=(0x74,)),
-    parts={"module-connector": parts.PORT_CONNECTOR},
+    parts=parts.FOR_A_MODULE,
     carrier=CARRIER,
     body=BODY,
     outline=((-W / 2, -H / 2), (W / 2, -H / 2), (W / 2, H / 2), (-W / 2, H / 2)),

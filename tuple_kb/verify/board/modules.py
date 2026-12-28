@@ -77,12 +77,10 @@ def _value(title: str) -> str:
     """As it is printed: 4.7 µF is 4u7, and a regulator for 1.8 V is 1V8."""
     if volts := re.match(r"(\d)\.(\d) V regulator", title):
         return f"{volts[1]}V{volts[2]}"
-    found = re.match(r"([\d.]+) (nF|µF|Ω) ", title)
+    found = re.match(r"([\d.]+) (nF|µF|Ω|kΩ) ", title)
     if not found:
         return ""
-    number, unit = float(found[1]), {"nF": "n", "µF": "u", "Ω": ""}[found[2]]
-    if number >= 1000:
-        number, unit = number / 1000, "k"
+    number, unit = float(found[1]), {"nF": "n", "µF": "u", "Ω": "", "kΩ": "k"}[found[2]]
     whole, rest = f"{number:g}".split(".") if number % 1 else (f"{number:g}", "")
     return f"{whole}{unit}{rest}"
 

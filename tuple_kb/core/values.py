@@ -4,9 +4,10 @@ The half board is built with them, the parts list orders them and the simulation
 """
 
 # ---------------------------------------------------------------- what we choose
-LINK_OHMS = 470.0                           # in series with each data line of the link, on each half
-LINK_CAPACITOR = 680e-12                     # from each of the link's pins to ground
+LINK_OHMS = 680.0                           # in series with each data line of the link, on each half
+LINK_CAPACITOR = 560e-12                     # from each of the link's pins to ground
 LINK_FARADS = (0.8 * LINK_CAPACITOR, 1.2 * LINK_CAPACITOR)
+LINK_SURGE_FARADS = 5e-12                   # of the surge diode at each data contact of the jack, at most
 LINK_BAUD = 115_200                         # half of QMK's default, which these resistors would round off too much
 ONE_LINE_OHMS = 4700.0                      # from MOSI to the one data line of a sensor that has no two
 ONE_LINE_HZ = 500_000                       # its clock, with that resistor. The trackball's sensor takes up to 2 MHz

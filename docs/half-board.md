@@ -16,7 +16,7 @@ The controller, the LEDs' light, the keys, the USB-C jack, the battery switch an
 | [link jack](power-and-link.md#why-usb-c) | one set of holes: the USB-C jack's pattern is its own mirror image, with the two data lines swapped |
 | [battery socket](power-and-link.md#battery) | three holes, `+ − +`: the socket goes in the pair marked on the face it sits on, the underside. In a plain two-hole footprint the battery would be reversed on one half. In the wrong pair it is reversed too, so check with a meter before the controller goes in |
 | battery switch | works either way round. The lever joins the middle contact to [the end it points to](https://www.littelfuse.com/assetdocs/littelfuse-ck-slide-js-series-datasheet?assetguid=aba42b08-0d2c-423b-813d-a2faa5a3bb14), so on is towards the keys on both halves. Both faces have `ON` on that side |
-| diodes, resistors, capacitors, fuse | pads on both faces, joined through the board |
+| diodes, resistors, capacitors, fuses | pads on both faces, joined through the board |
 | reset button | works either way round |
 
 The [board check](checks.md#the-board) puts every part on both halves and compares what each contact touches with what the circuit needs, battery polarity included.

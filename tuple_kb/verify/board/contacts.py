@@ -53,6 +53,9 @@ FITTED: Mapping[str, Fitted] = {
     # C&K JS202011AQN, from above with the lever at +y: two poles, each with its common in the middle
     "slide-switch": Fitted((*_row(("end", "common", "other end"), -2.5, 2.5, 0.0), *_row(("end", "common", "other end"), -2.5, 2.5, -3.3)),
                            "up", True),
+    # two that work either way round, on pads on the face that is up: Nexperia PESD5V0U1BA, SOD-323, and a fuse in 1206
+    "pesd5v0u1ba": Fitted((("1", (-1.25, 0.0)), ("2", (1.25, 0.0))), "holes"),
+    "smd1206p050tf": Fitted((("1", (-1.5, 0.0)), ("2", (1.5, 0.0))), "holes"),
     # 6 mm button: the contacts above each other are apart, those beside each other are joined inside
     "button-6mm": Fitted((("a", (-3.25, 2.25)), ("a", (3.25, 2.25)), ("b", (-3.25, -2.25)), ("b", (3.25, -2.25))), "up", True),
 }

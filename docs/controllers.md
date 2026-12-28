@@ -17,7 +17,7 @@ An RP2040 board without the bottom row, such as SparkFun's Pro Micro RP2040, doe
 
 **The Liatris doesn't fit**, although it has the bottom row. As delivered, [its VCC pin gives 5 V and its RAW pin is not connected](https://splitkb.com/products/liatris), and it runs at 3.6 V, which leaves the trackpad no margin.
 
-**Test an RP2040 board before soldering it in:** on USB, measure 3.3 V on VCC and 5 V on RAW. On a low-cost one, also try every pin. Some units of the TENSTAR one have [misplaced parts](https://github.com/bgkendall/keyboard_mcu_list) that leave GPIO 26 to 29 dead, and Tuple uses all four.
+**Test an RP2040 board before soldering it in:** on USB, measure 3.3 V on VCC and 5 V on RAW, or a few tenths less with a diode before it. On a low-cost one, also try every pin. Some units of the TENSTAR one have [misplaced parts](https://github.com/bgkendall/keyboard_mcu_list) that leave GPIO 26 to 29 dead, and Tuple uses all four.
 
 **Two firmwares** rather than one, because each is the mature choice on its side: ZMK describes its [wired split link](https://zmk.dev/docs/features/split-keyboards) as a recent addition for early adopters, and QMK has the better per-key RGB. A plugin says which firmwares it supports, and a build that asks for the other one stops with a message.
 

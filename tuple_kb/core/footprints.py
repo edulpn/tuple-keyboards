@@ -106,6 +106,8 @@ CHIP_0805_BELOW = Footprint(                        # for boards that aren't tur
 CHIP_0805_ABOVE = replace(CHIP_0805_BELOW, id="0805-above", bodies=((CHIP_0805_BELOW.bodies[0][0], "up"),),
                           pads=tuple(replace(pad, faces="F") for pad in CHIP_0805_BELOW.pads))
 CHIP_0805 = _two_ends("0805-both-faces", (2.0, 0.15), (1.2, 1.4), (3.4, 1.6))        # R_0805_2012Metric_HandSolder
+CHIP_1206 = _two_ends("1206-both-faces", (3.12, 0.15), (1.33, 1.8), (4.6, 2.0))      # C_1206_3216Metric_Pad1.33x1.80mm_HandSolder
+SURGE = _two_ends("sod-323-both-faces", (2.5, 0.15), (1.0, 1.0), (3.1, 1.6))         # D_SOD-323_HandSoldering
 FUSE_1812 = _two_ends("fuse-1812-both-faces", (4.45, 0.15), (1.3, 3.4), (5.9, 3.6))  # Fuse_1812_4532Metric_HandSolder
 
 # ---------------------------------------------------------------- battery, buttons, module, LEDs' buffer, jumpers
@@ -192,5 +194,6 @@ JUMPER = Footprint(                                 # two pads a blob of solder 
 )
 
 FOOTPRINTS: Mapping[str, Footprint] = {f.id: f for f in (
-    MX_HOTSWAP, SK6812_MINI_E, DIODE, DIODE_BELOW, PRO_MICRO, USB4085, CHIP_0805, FUSE_1812, JST_PH, SLIDE_SWITCH, BUTTON_6MM,
+    MX_HOTSWAP, SK6812_MINI_E, DIODE, DIODE_BELOW, PRO_MICRO, USB4085, CHIP_0805, CHIP_1206, SURGE, FUSE_1812, JST_PH, SLIDE_SWITCH,
+    BUTTON_6MM,
     PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}

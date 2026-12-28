@@ -78,6 +78,7 @@ def _half(c: Circuit, name: str, state: State, supply: Corner, amps: Mapping[str
     for line in LINES:
         pin = f"{name}.{line}"
         c.resistor(f"{name}.jack.{line}", pin, v.LINK_OHMS)
+        c.capacitor(f"{name}.jack.{line}", ground, v.LINK_SURGE_FARADS, sends if state.charged and line == "tx" else 0.0)
         c.capacitor(pin, ground, v.PIN_FARADS + v.LINK_FARADS[0], sends if state.charged and line == "tx" else 0.0)
         if line == "tx" and state.charged:
             c.voltage(f"{pin}.out", ground, sends)
@@ -159,7 +160,7 @@ def data() -> Iterator[Check]:
     c.resistor("out", "tx", v.PIN_DRIVE_OHMS[1])
     c.capacitor("tx", GROUND, v.PIN_FARADS + v.LINK_FARADS[1], high)
     c.resistor("tx", "jack", v.LINK_OHMS)
-    c.capacitor("jack", GROUND, v.LINK_CABLE_FARADS, high)
+    c.capacitor("jack", GROUND, v.LINK_CABLE_FARADS + 2 * v.LINK_SURGE_FARADS, high)
     c.resistor("jack", "rx", v.LINK_OHMS)
     c.capacitor("rx", GROUND, v.PIN_FARADS + v.LINK_FARADS[1], high)
     c.resistor("rx", GROUND, 50e3)                              # the pull of an input set up the wrong way
