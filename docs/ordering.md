@@ -34,7 +34,7 @@ docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --bui
 | half board | 2: it is the same for both halves and all builds |
 | one for each module | 1 per module |
 
-Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has it. The case is made for that thickness. Board makers usually sell five at least, enough for two keyboards. If one asks about the thin copper rings at the USB-C jack, 0.15 mm wide: they are meant to be so, as the jack's pins are only 0.85 mm apart.
+Order them with **2 layers, 1.6 mm thick**, and leave the rest as the shop has it. The case is made for that thickness. Board makers usually sell five at least, enough for two keyboards. If one asks about the thin copper rings at the USB-C jack, 0.15 mm at their narrowest: they are meant to be so, as the jack's pins are only 0.85 mm apart.
 
 **Check two things on paper first,** as makers change them without telling: print the board's picture at its true size (`tuple58-half-board.kicad_pcb`, in [KiCad](https://www.kicad.org) 10: File, Print, scale 1:1), then lay on it
 

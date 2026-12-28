@@ -89,7 +89,7 @@ _BEHIND = _half(_mirrored((GROOVE + WALL, LID_UNDER + 1), (GROOVE + WALL, _hole_
 _middle_of_turn = tuple(turn + TURN / 2 for turn in NOTCHES)
 _wide = TAB + 1.0                                               # a notch, on both sides of its middle
 
-_POST, _INSERT = 2.4, 1.6
+_POST, _INSERT = 2.6, 1.6
 _BOARD = MIDDLE + SEAT - 3.4            # its top, below the lid's: PixArt's distance again
 _POST_END = _BOARD + 0.1                # so that the screws press the lens against the cup
 _posts = tuple(Cylinder(at, _POST, _POST_END, -6.0) for at in CARRIER.screws)

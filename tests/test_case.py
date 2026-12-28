@@ -152,6 +152,45 @@ def test_a_part_that_is_too_tall_for_the_case_is_found(design):
         assert (cad.overlap(board, lid) < verify.SHARED) == clear
 
 
+@pytest.mark.parametrize("size, wrong, part, content", (
+    ("SWITCH", 13.0, "plate", "switches"),
+    ("SCREW", 1.3, "tub", "frame's screws"),
+    ("LID_SCREW", 0.8, "lid", "lid's screws"),
+    ("SMALL_INSERT", 0.9, "frame", "lid's screws"),
+    ("SMALL_INSERT_DEEP", 2.5, "plate", "half board"),
+))
+def test_a_hole_that_its_screw_or_switch_doesnt_fit_is_found(design, monkeypatch, size, wrong, part, content):
+    def shared():
+        inside = next(solid for solid in contents.of(design, "lhs") if solid.name == content)
+        return cad.overlap(cad.build(case.parts(design, "lhs")[part]), cad.gather(inside))
+    assert shared() < verify.SHARED
+    monkeypatch.setattr(s, size, wrong)
+    assert shared() > verify.SHARED
+
+
+def test_two_layers_of_tape_under_the_battery_would_be_too_much(monkeypatch):
+    """The trackball's board is above it."""
+    trackball = resolve(registry.load_keyboards()["tuple58"], "wireless-trackball", registry.load_plugins())
+    (sensor,) = (cad.gather(solid) for solid in contents.modules(trackball, "rhs") if solid.name == "trackball-34")
+    assert cad.overlap(cad.gather(contents.battery(trackball)), sensor) < verify.SHARED
+    monkeypatch.setattr(contents, "BATTERY", contents.BATTERY + 1.0)
+    assert cad.overlap(cad.gather(contents.battery(trackball)), sensor) > verify.SHARED
+
+
+def test_a_module_that_nearly_touches_the_frame_is_found(design):
+    away, pad = block(design, "tub", 90, 90, 99, 99, 0, 1), {"pad": block(design, "pad", 0, 0, 20, 20, 5, 8)}
+    for gap, good in ((0.5, True), (0.3, False)):
+        around = {"tub": away, "frame": block(design, "frame", 20 + gap, 0, 30, 20, 5, 11)}
+        assert (failed(verify.fits(around, pad, "rhs", ["pad"])) == set()) == good
+
+
+def test_a_seam_without_room_for_the_first_layers_is_found(design):
+    lid = block(design, "lid", 0, 0, 20, 20, 10.9, 11)
+    for gap, good in ((0.5, True), (0.2, False)):
+        (check,) = verify._seam(lid, block(design, "frame", 20 + gap, 0, 30, 20, 10.9, 11), "lhs")
+        assert check.ok == good
+
+
 def test_the_files_lie_on_the_bed(design, tmp_path):
     other = resolve(design.keyboard, "wired-trackball", registry.load_plugins())
     written = files.files([design, other], tmp_path)

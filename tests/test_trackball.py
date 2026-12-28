@@ -17,6 +17,14 @@ from tuple_kb.registry import load_keyboards, load_plugins
 from tuple_kb.verify.board import port
 
 
+def test_the_sensor_sees_the_ball_from_where_pixart_wants_it():
+    """2.4 mm from the lens to the ball, and 3.4 mm from there to the board, by figure 5 of its data sheet. The cup holds the lens there."""
+    lowest = body.AT[2] - 34.0 / 2
+    (lens,) = (shape for shape in body.BODY.fills if isinstance(shape, Prism))
+    assert lowest - lens.z1 == pytest.approx(2.4) and lens.z1 - body.BODY.board == pytest.approx(3.4)
+    assert printed("cup-to-try").BoundingBox().zmin <= lens.z1 and body.SEAT + body.MIDDLE == pytest.approx(lens.z1)
+
+
 def test_the_balls_directions_follow_from_the_pins():
     """Seen from its back, the sensor counts up towards pin 1 and to the side of pins 9 to 16 when a mouse moves that way. Here it lies on
     its back under a ball, whose upper side moves against its lower one: the same signs, by the sensor's own directions."""

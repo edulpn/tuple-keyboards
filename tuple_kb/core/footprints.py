@@ -102,8 +102,8 @@ USB4085 = Footprint(                                # USB_C_Receptacle_GCT_USB40
     (*(Pad(name, (x - 2.975, 0), (0.7, 0.7), drill=(0.4, 0.4), round=True) for name, xs in _USB_C.items() for x in xs),
      *(Pad(name, (2.975 - x, -1.35), (0.7, 0.7), drill=(0.4, 0.4), round=True) for name, xs in _USB_C.items() for x in xs),
      *(Pad("", (side * x, y), (0.7, 0.7), drill=(0.4, 0.4), round=True) for side in (1, -1) for x, y in ((1.275, 0), (1.275, -1.35))),
-     *(Pad("GND", (side * 4.325, y), (0.9, h), drill=(0.6, h - 0.3), round=True)
-       for side in (1, -1) for y, h in ((-4.36, 1.7), (-0.98, 2.4)))),
+     *(Pad("GND", (side * 4.325, y), (1.05, h + 0.45), drill=(0.6, h), round=True)
+       for side in (1, -1) for y, h in ((-4.36, 1.4), (-0.98, 2.1)))),
     bodies=(((-4.475, -8.61, 4.475, 0.56), "up"),),
     clearance=0.15,
 )
@@ -184,7 +184,7 @@ EC11 = Footprint(                                   # RotaryEncoder_Alps_EC11E-S
     "ec11-switch",
     (*(Pad(name, (x, y), (2.0, 2.0), drill=(1.0, 1.0), round=True) for name, x, y in (
         ("A", -7.5, 2.5), ("C", -7.5, 0.0), ("B", -7.5, -2.5), ("S1", 7.0, -2.5), ("S2", 7.0, 2.5))),
-     *(Pad("", (0.0, y), (3.2, 2.0), drill=(2.8, 1.5), round=True) for y in (5.6, -5.6))),
+     *(Pad("", (0.0, y), (3.4, 2.0), drill=(3.0, 1.5), round=True) for y in (5.6, -5.6))),
     bodies=(((-6.2, -7.0, 6.2, 7.0), "up"),),
 )
 SCREEN_WIRES = Footprint(                           # four thin wires to the board of a screen

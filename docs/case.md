@@ -43,6 +43,8 @@ Every opening crosses the line where tub and frame meet, so neither part has a r
 
 **Round the lid's screws** the lid has tabs whose edge slopes by 45° all the way down to a line. They lie in grooves of the same shape in the frame, so the frame's inserts, which sit below the grooves, are printed without anything hanging in the air.
 
+**The seam between lid and frame** opens up over its last 0.4 mm. Both faces lie on the printer's bed, where the first layers come out a little wider, and would otherwise meet there first.
+
 ## Screws and inserts
 
 For one half:

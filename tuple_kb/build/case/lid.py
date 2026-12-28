@@ -18,9 +18,14 @@ def lid(design: Design, side: str) -> Solid:
     rib = box(x0, y0 + off, x0 + s.RIB, y1 - off - 1)
     body = [module.body for module in design.halves[side].modules.values() if module.body]
     pillar = _pressed_from_above(design)
-    whole = Prism(o.inset(top, s.LID_SLOPE), under, s.TOP, top=top, within=o.lid_side(design))
-    tabs = [replace(tab, z0=under, shape=_at(tab, under)) for tab in o.lid_tabs(design, s.FIT)]
-    return (Solid("lid", (Step("add", (whole, *tabs)),), o.tent(design))
+    # its edge widens on its way up, but not at the very top: the printer lays that down first, a little wider than the rest
+    face = s.TOP - s.EDGE
+    bottom, widest, narrower = (o.inset(top, by) for by in (s.LID_SLOPE, s.LID_SLOPE * s.EDGE / s.LID, s.EDGE))
+    whole = (Prism(bottom, under, face, top=widest, within=o.lid_side(design)),
+             Prism(widest, face, s.TOP, top=narrower, within=o.lid_side(design)))
+    tabs = [part for tab in o.lid_tabs(design, s.FIT)
+            for part in (replace(tab, z0=under, shape=_at(tab, under), z1=face, top=_at(tab, face)), Prism(_at(tab, face), face, s.TOP))]
+    return (Solid("lid", (Step("add", (*whole, *tabs)),), o.tent(design))
             .add(Prism(rib, s.SEAM + 0.5, under + 0.5), *(Cylinder(at, s.PILLAR, s.PAD, under + 0.5) for at in pillar))
             .add(*(in_bay(design, side, shape) for b in body for shape in b.lid_add))
             .cut(*(in_bay(design, side, shape) for b in body for shape in b.lid_cut))

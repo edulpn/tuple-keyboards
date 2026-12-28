@@ -123,7 +123,7 @@ KEYBOARD = Keyboard(
         tent=6.0,
         plate_ends=104.8,
         lid_screws=(LidScrew((117.0, 27.3), lid=-90), LidScrew((151.5, 26.5), lid=-135), LidScrew((153.3, -3.0), lid=180),
-                    LidScrew((153.0, -53.4), lid=135, notch=False), LidScrew((134.0, -55.5), lid=90, notch=False)),
+                    LidScrew((150.2, -55.4), lid=90, notch=False), LidScrew((134.0, -55.5), lid=90, notch=False)),
         pillars=((107.0, -20.0), (147.0, -46.0), (142.8, 2.0)),
         battery=(127.0, -31.2),
         feet=((-4.0, -68.0), (-4.0, 6.0), (92.0, -102.0), (150.0, -56.0), (150.0, 24.0)),       # the third under the thumb keys
