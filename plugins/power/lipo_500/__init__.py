@@ -16,6 +16,7 @@ PLUGIN = Plugin(
     needs=Needs(features=frozenset({"charger"})),
     provides=Provides(features=frozenset({"battery"})),
     parts={"battery-socket": parts.BATTERY_SOCKET, "battery-switch": parts.SLIDE_SWITCH},
-    items=(parts.Item("lithium cell, 3.7 V, 500 mAh, with protection and a JST PH plug, 5.5 × 30 × 35 mm at most (503035)"),
+    items=(parts.Item("lithium cell, 3.7 V, 500 mAh, with protection and a JST PH plug, 5.5 × 30 × 35 mm at most (503035), "
+                      "wires of 80 mm or more"),
            parts.Item("double-sided foam tape, 1 mm thick, 10 × 30 mm", 2)),
 )

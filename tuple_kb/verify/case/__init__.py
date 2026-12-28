@@ -13,7 +13,7 @@ from tuple_kb.build.case.sizes import TOP
 from tuple_kb.core.check import Check
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import THINNEST, Cylinder, Prism, Solid, Step, Tent
-from tuple_kb.verify.case import stands
+from tuple_kb.verify.case import rests, stands
 
 Bodies = Mapping[str, cad.Body]
 Inserts = Mapping[str, list[Cylinder]]
@@ -25,7 +25,7 @@ WAYS = {"up": (0, 0, MOVED), "down": (0, 0, -MOVED), "left": (-ASIDE, 0, 0), "ri
 SEATED = 0.15                           # how much the lid can be moved in the frame, to any side, before the two touch
 SPREADS = 0.45                          # and how much where the printer's first layers come out wider
 IN_LID = 0.4                            # how much a module can be off its place, with its lid, to one side and to the front or back
-HANGS = ("plate", "half board", "switches", "keycaps", "usb plug", "link plug")
+HANGS = ("plate", "half board", "switches", "keycaps", "usb plug", "link plug", "switch's lever", "paper clip")
 DROPS = (3.0, 8.0, 15.0)                # mm above its place, on its way in
 STEEPEST = 52.0                         # degrees from upright that prints without support: 45, and the tent on top
 STICKS = 6.0                            # mm2: a smaller piece of the first layer comes loose before the next ones join it
@@ -49,7 +49,8 @@ def checks(design: Design) -> Iterator[Check]:
         work += [(_print, name, body, tent, side) for name, body in whole.items() if side == "lhs" or name == "lid"]
         work += [(_print, name, cad.stood(cad.build(solid), up), None, side) for name, (solid, up) in own.items()]
         modules = tuple(module.id for module in design.halves[side].modules.values())
-        work += [(_together, whole, held_by, tent, side), (_fits, whole, some, side, modules)]
+        work += [(_together, whole, held_by, tent, side), (_fits, whole, some, side, modules),
+                 (rests.foam, whole, tent, rests.places(design), side), (rests.posts, whole["lid"], rests.rings(design, side), side)]
     yield from stands.checks(design, bodies[0].values())
     for found in cad.side_by_side(_done, work + seams):
         yield from found
@@ -66,6 +67,8 @@ def _print(name: str, body: cad.Body, tent: Tent | None, side: str) -> Iterator[
 def _together(bodies: Bodies, inserts: Inserts, tent: Tent, side: str) -> Iterator[Check]:
     yield held(bodies, inserts, tent, side)
     yield seated(bodies["lid"], bodies["frame"], side)
+    lying = _pairs(_aside(bodies["frame"], rests.LIES, "frame"), {"tub": bodies["tub"]})
+    yield _apart(f"{side}: the frame lies in the tub with {rests.LIES:.2f} mm to spare", lying)
 
 
 def _seam(lid: cad.Body, frame: cad.Body, side: str) -> Iterator[Check]:
@@ -111,9 +114,9 @@ def seated(lid: cad.Body, frame: cad.Body, side: str) -> Check:
     return _apart(f"{side}: the lid lies in the frame with {SEATED:.2f} mm to spare", _pairs(_aside(lid, SEATED), {"frame": frame}))
 
 
-def _aside(lid: cad.Body, far: float) -> Bodies:
+def _aside(body: cad.Body, far: float, name: str = "lid") -> Bodies:
     ways = {"left": (-far, 0), "right": (far, 0), "to the back": (0, far), "to the front": (0, -far)}
-    return {f"lid, moved {way}": cad.moved(lid, *by) for way, by in ways.items()}
+    return {f"{name}, moved {way}": cad.moved(body, *by) for way, by in ways.items()}
 
 
 def fits(bodies: Bodies, inside: Bodies, side: str, modules: Collection[str] = ()) -> Iterator[Check]:

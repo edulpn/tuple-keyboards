@@ -1,15 +1,18 @@
-"""What goes into the case, as plain blocks: the half board with its parts, the module, the battery, the keycaps and the plugs."""
+"""What goes into the case, as plain blocks: the half board with its parts, the module, the battery, the keycaps, and what gets at them
+from outside."""
+from dataclasses import replace
+
 from shapely import affinity
 from shapely.geometry import box
 
 from tuple_kb.build.case import sizes as s
 from tuple_kb.build.case.lid import in_bay
 from tuple_kb.build.case.outlines import tent
-from tuple_kb.build.case.ports import tunnels
 from tuple_kb.build.case.screws import screws as frame_screws
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.build.module_board import lay_out as lay_out_module
 from tuple_kb.core.geometry import key_centre
+from tuple_kb.core.parts import RESET_BUTTON
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import XY, Cylinder, Prism, Shape, Solid, Step, Tunnel, cone, rectangle
 
@@ -17,13 +20,19 @@ KEYCAP, CAP_PRESSED, CAP_TOP = 18.2, 2.5, 13.0      # its width, and its lowest 
 SWITCH = 13.9                                       # an MX switch, where it goes through the plate
 M3, M3_HEAD, M3_LONG = 1.5, 2.95, 12.0              # countersunk screws: radii of the thread and the head, and the length with the head
 M2, M2_HEAD, M2_LONG, M2_PAN_LONG = 1.0, 1.9, 6.0, 5.0      # the pan head ones are measured without it
+# what comes in from outside, up from the half board's top, or a mistake in sizes.py would move it along with its opening
+PLUG = 12.35, 6.5                                   # the largest USB-C plug's body that USB-IF allows
+USB_UP = 2.5, 4.1                                   # the middle of a controller's port, with its components down and up: the port is 3.2 mm
+                                                    # high and sunk into a board of 1.6 mm, which is 2.5 mm up on its headers
+JACK_UP, LEVER_UP, LEVER = 1.88, 2.5, (3.5, 1.5)    # by GCT's and C&K's drawings; the lever's width with its way, and its height
+CLIP = 0.5                                          # a paper clip's radius
 BATTERY = 1.0 + 5.5 + 0.5                           # foam tape, the cell, and what it may swell by
 
 
 def of(design: Design, side: str) -> list[Solid]:
-    """All of it. The battery and the plugs are there on every build, as the case is the same for all."""
+    """All of it. The battery and what comes in from outside are there on every build, as the case is the same for all."""
     return [half_board(design, side), switches(design), keycaps(design), battery(design), *screws(design),
-            *modules(design, side), *plugs(design)]
+            *modules(design, side), *from_outside(design)]
 
 
 def half_board(design: Design, side: str) -> Solid:
@@ -106,16 +115,21 @@ def battery(design: Design) -> Solid:
     return _solid(design, "battery", [Prism(cell, -s.DEEP, 0, floor=s.FLOOR + BATTERY)]).cut(below)
 
 
-def plugs(design: Design) -> list[Solid]:
-    """The largest plugs, as far in as they go: up to the mouth of the port."""
-    ports, out = tunnels(design), []
-    jack = next(part for part in lay_out(design).parts if part.ref == "link-jack")
-    for name, mouth in (("usb", design.keyboard.controller.y1 + 1.0), ("link", jack.bodies("up")[0].bounds[2])):
-        way = ports[name]
-        start = (way.start[0], mouth, way.start[2]) if name == "usb" else (mouth, *way.start[1:])
-        stop = tuple(a + 3 * (b - a) for a, b in zip(way.start, way.stop, strict=True))
-        out.append(_solid(design, f"{name} plug", [Tunnel(start, stop, s.PLUG, corner=2.0)]))
-    return out
+def from_outside(design: Design) -> list[Solid]:
+    """What has to get at the parts on the board: the largest plugs, as far in as they go, what slides the switch, and a paper clip."""
+    parts = {part.ref: part for part in lay_out(design).parts}
+    controller, jack, switch = (parts[ref].bodies("up")[0].bounds for ref in ("controller", "link-jack", "battery-switch"))
+    usb, link, lever = (controller[0] + controller[2]) / 2, parts["link-jack"].at[1], (switch[0] + switch[2]) / 2
+    wide, high = PLUG
+    low, top = USB_UP
+    middle, port = (low + top) / 2, controller[3] + 0.5
+    ways = {
+        "usb plug": Tunnel((usb, port, middle), (usb, port + 40, middle), (wide, high + top - low)),
+        "link plug": Tunnel((jack[2], link, JACK_UP), (jack[2] + 40, link, JACK_UP), PLUG),
+        "switch's lever": Tunnel((lever, switch[3] + 0.05, LEVER_UP), (lever, switch[3] + 20, LEVER_UP), LEVER, corner=0.1),
+        "paper clip": Cylinder(parts["reset-button"].at, CLIP, -s.DEEP, -s.BOARD - RESET_BUTTON.height - 0.05),
+    }
+    return [_solid(design, name, [replace(way, corner=2.0) if name in ("usb plug", "link plug") else way]) for name, way in ways.items()]
 
 
 def _solid(design: Design, name: str, shapes: list[Shape]) -> Solid:

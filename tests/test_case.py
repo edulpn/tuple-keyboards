@@ -15,7 +15,7 @@ from tuple_kb.core.parts import M2_INSERT
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.solids import Cylinder, Prism, Solid, Step
 from tuple_kb.verify import case as verify
-from tuple_kb.verify.case import stands
+from tuple_kb.verify.case import rests, stands
 
 
 @pytest.fixture(scope="module")
@@ -97,6 +97,51 @@ def test_whatever_is_in_the_way_is_found(design):
     assert failed(verify.fits(good, high, "lhs")) == {f"the plate is free to move up by {verify.MOVED:.2f} mm"}
     roofed = cad.build(Solid("tub", (Step("add", (Prism(box(0, 0, 50, 50), -9, -5), Prism(box(0, 0, 50, 5), 8, 9))),), case.tent(design)))
     assert failed(verify.fits(good | {"tub": roofed}, {}, "lhs")) == {"the plate goes in with the board on it"}
+
+
+def built(design, side="lhs"):
+    solids = case.parts(design, side)
+    return dict(zip(solids, cad.build_all(list(solids.values())), strict=True))
+
+
+def beside(design, name, x, y):
+    """A keyboard whose case takes a part to be somewhere else than it is."""
+    place = design.keyboard.places[name]
+    elsewhere = {**design.keyboard.places, name: replace(place, x=place.x + x, y=place.y + y)}
+    return replace(design, keyboard=replace(design.keyboard, places=elsewhere))
+
+
+@pytest.mark.parametrize(("wrong", "reaches"), [
+    ({"JACK_UP": s.JACK_UP + 3}, "link plug"), ({"HEADER": s.HEADER + 3}, "usb plug"), ({"HEADER": s.HEADER - 3}, "usb plug"),
+    (("link-jack", 0, 5), "link plug"), (("battery-switch", -8, 0), "switch's lever"), (("reset-button", 0, -6), "paper clip"),
+])
+def test_an_opening_in_the_wrong_place_is_found(design, monkeypatch, wrong, reaches):
+    """What comes in from outside is placed by the parts on the board, so it doesn't move along with its opening."""
+    what = {solid.name: cad.gather(solid) for solid in contents.from_outside(design)}
+    if isinstance(wrong, dict):
+        for size, value in wrong.items():
+            monkeypatch.setattr(s, size, value)
+    bodies = built(design if isinstance(wrong, dict) else beside(design, *wrong))
+    found = next(verify.fits(bodies, {reaches: what[reaches]}, "lhs"))
+    assert not found.ok and reaches in found.found
+
+
+def test_what_has_to_touch_does(design, monkeypatch):
+    tent, bodies = case.tent(design), built(design)
+    assert not failed(rests.foam(bodies, tent, rests.places(design), "lhs"))
+    monkeypatch.setattr(s, "PAD", 3.0)                              # as thick as the tape: nothing presses it
+    assert len(failed(rests.foam(built(design), tent, rests.places(design), "lhs"))) == 4
+    monkeypatch.undo()
+    monkeypatch.setattr(s, "LIP_GAP", 0.0)
+    assert "the frame lies in the tub with 0.15 mm to spare" in failed(verify._together(built(design), {}, tent, "lhs"))
+
+
+def test_posts_that_end_too_high_are_found(monkeypatch):
+    trackball = resolve(registry.load_keyboards()["tuple58"], "wireless-trackball", registry.load_plugins())
+    lid, rings = cad.build(case.parts(trackball, "rhs")["lid"]), rests.rings(trackball, "rhs")
+    assert not failed(rests.posts(lid, rings, "rhs"))
+    monkeypatch.setattr(rests, "OVER", rests.OVER - 1.5)            # the board that much lower than the posts end
+    assert failed(rests.posts(lid, rests.rings(trackball, "rhs"), "rhs"))
 
 
 def test_what_cant_be_printed_is_found(design):

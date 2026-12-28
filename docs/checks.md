@@ -47,11 +47,12 @@ Also part of `check`, for each module the keyboard uses:
 
 ## The case
 
-Also part of `check`. The CAD model of the [case](case.md) is compared with everything that goes in it: the half board with every part at its full height, the switches where they go through the plate, the module, every screw, the battery on its tape and a little swollen, the keycaps up and pressed, and the largest USB-C plugs in both ports.
+Also part of `check`. The CAD model of the [case](case.md) is compared with everything that goes in it: the half board with every part at its full height, the switches where they go through the plate, the module, every screw, the battery on its tape and a little swollen, the keycaps up and pressed, and what comes in from outside: the largest USB-C plugs in both ports, whatever slides the battery's switch, and a paper clip at the reset button. Those are placed by the parts on the board, so an opening in the wrong place is in their way.
 
 - **Nothing overlaps**, on either half.
-- **The plate moves:** pushed up, down and to all four sides as far as it can go, with the board, the keycaps, the module's cable and both plugs, it touches nothing.
+- **The plate moves:** pushed up, down and to all four sides as far as it can go, with the board, the keycaps, the module's cable, both plugs, the switch's lever and the paper clip, it touches nothing.
 - **The lid lies free in the frame,** with 0.15 mm to spare on every side.
+- **What has to touch does:** the foam under and over the plate, under the board and on the lid's post is squeezed by 20 to 40 %, and a module's posts end at its board. The frame lies in the tub with 0.15 mm to spare.
 - **It goes together:** the plate with the board on it can be lowered into the tub.
 - **It prints:** every part is one whole piece, and lying as it is printed, no face leans out by more than 52° from upright. That is 45° and the tent. A flat step may reach 0.5 mm past the layer before it.
 - **Nothing starts in the air:** every layer lies within 0.5 mm of the one below it. A tip that hangs down has sloping faces, so only this finds it.

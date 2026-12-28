@@ -13,7 +13,7 @@ What to know once the keyboard is built. Which key does what is on the keyboard'
 
 ## Your hands
 
-The keys are 27 mm above the desk at the little finger and 35 mm at the index finger, and the ball's top is 54 mm up. **A palm rest helps,** about 20 mm high, and so does a chair that is a little higher than usual.
+On 3 mm rubber feet the keys are 30 mm above the desk at the little finger and 38 mm at the index finger, and the ball's top is 57 mm up. **A palm rest helps,** 20 to 25 mm high, and so does a chair that is a little higher than usual.
 
 ## Wired
 
@@ -38,14 +38,17 @@ A wireless keyboard remembers five computers.
 
 - **Charge each half by itself,** at its own USB port, [with its switch on](power-and-link.md#battery). From empty that takes five to six hours.
 - **After 2 hours without a key, the knob or the pointer a half sleeps,** unless it is on USB. Press a key on each half to wake both; the trackpad and the ball don't wake it.
+- **When it is empty,** any USB charger will do, also for the half that doesn't talk to the computer. Leave its switch on.
+- **To replace one that is old or has swollen:** switch off, open the case and pull its plug out. Then slide a thread or dental floss through the foam tape under it. **Never pry with metal or bend it:** a cell that is pierced burns. It goes to a battery collection point.
 
 ## Changing a module
 
 1. **Power off:** USB out, and the battery's switch off.
-2. Take the lid's five screws out, and the module's flat cable out of the half board.
-3. Put the other module in with its own lid, and that build's [firmware](firmware.md#putting-it-on) on both halves.
-4. **Wireless, if the pointing module moves to the other half:** put `settings_reset.uf2` on both halves before the firmware, and pair every computer again. [The half with the pointer](pointing.md#which-half-talks-to-the-computer) talks to the computer, and without this the halves wouldn't find each other in their new roles.
-5. **Another pointing module on the same half** starts with the speed and the angle that you had set for the old one. `system` and `-` puts them [back](pointing.md#making-it-yours).
+2. **With a trackball, take the ball out first.** It falls out when the lid is tipped.
+3. Take the lid's five screws out, lift the lid, and take the module's flat cable out of the half board. The trackball's lid comes out [the way it went in](../plugins/modules/trackball_34/README.md#into-the-case), a little sideways: straight up, the cable's end catches under the half board.
+4. Put the other module in with its own lid, and that build's [firmware](firmware.md#putting-it-on) on both halves.
+5. **Wireless, if the pointing module moves to the other half:** put `settings_reset.uf2` on both halves before the firmware, and pair every computer again. [The half with the pointer](pointing.md#which-half-talks-to-the-computer) talks to the computer, and without this the halves wouldn't find each other in their new roles.
+6. **Another pointing module on the same half** starts with the speed and the angle that you had set for the old one. `system` and `-` puts them [back](pointing.md#making-it-yours).
 
 ## If something is wrong
 

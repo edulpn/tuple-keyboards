@@ -64,4 +64,4 @@ def hardware(design: Design) -> list[Item]:
             Item("M2 × 6 countersunk screw", len(keyboard.case.lid_screws)), Item("M2 × 5 pan head screw", len(keyboard.screws)),
             replace(M2_INSERT, count=len(keyboard.case.lid_screws) + len(keyboard.screws)),
             Item(f"closed-cell foam tape, 3 × 5 mm, sticky on one side, {foam(design):.1f} m"),
-            Item("rubber foot, stick-on, 10 mm wide", len(keyboard.case.feet))]
+            Item("rubber foot, stick-on, 10 mm wide, about 3 mm high", len(keyboard.case.feet))]

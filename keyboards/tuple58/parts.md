@@ -61,7 +61,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | M2 × 5 pan head screw | 8 | 8 | 8 |  |  |
 | M2 heat-set insert, 3.6 mm wide, 3 mm long | 18 | 18 | 18 |  |  |
 | closed-cell foam tape, 3 × 5 mm, sticky on one side, 1.0 m | 2 | 2 | 2 |  |  |
-| rubber foot, stick-on, 10 mm wide | 10 | 10 | 10 |  |  |
+| rubber foot, stick-on, 10 mm wide, about 3 mm high | 10 | 10 | 10 |  |  |
 
 ## The rest
 
@@ -73,7 +73,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | 1u keycap for MX | 56 | 56 | 56 |  |  |
 | 1.5u keycap for MX | 2 | 2 | 2 |  |  |
 | USB-C cable with data lines, from a half to the computer | 1 | 1 | 1 |  |  |
-| lithium cell, 3.7 V, 500 mAh, with protection and a JST PH plug, 5.5 × 30 × 35 mm at most (503035) |  |  | 2 |  |  |
+| lithium cell, 3.7 V, 500 mAh, with protection and a JST PH plug, 5.5 × 30 × 35 mm at most (503035), wires of 80 mm or more |  |  | 2 |  |  |
 | double-sided foam tape, 1 mm thick, 10 × 30 mm |  |  | 4 |  |  |
 
 ## `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball`
@@ -82,6 +82,7 @@ As above, with these more or fewer:
 
 | | | maker's number | LCSC |
 |---|---|---|---|
+| flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | +1 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
 | M2 × 5 pan head screw | +4 |  |  |
 | M2 heat-set insert, 3.6 mm wide, 3 mm long | +4 |  |  |
 | 34 mm trackball, its board, 1.6 mm: `trackball-34-gerbers.zip` | +1 |  |  |

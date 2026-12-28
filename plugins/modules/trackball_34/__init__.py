@@ -22,7 +22,8 @@ PLUGIN = Plugin(
     pointer=Pointer("pmw3610", turn=180, cpi=1600, speed=50, scroll_step=128,
                     scroll_layers=("fn", "scroll"), slow_layers=("system", "aim")),
     outline=((-17.0, -20.0), (22.0, -20.0), (22.0, 20.0), (-17.0, 20.0)),
-    items=(parts.MODULE_CABLE, parts.Item("34 mm ball, as in Logitech's M570, M575 and MX Ergo", maker="PERIPRO-303"),
+    items=(replace(parts.MODULE_CABLE, count=2),        # one is a spare: its stiff end gets creased
+            parts.Item("34 mm ball, as in Logitech's M570, M575 and MX Ergo", maker="PERIPRO-303"),
            parts.Item("lens for the sensor, PixArt LM18-LSI"),
            parts.Item("2 mm ball of silicon nitride (Si3N4) or zirconia, for the bearings: they run lighter than printed ones", 3),
            parts.Item("M2 × 5 pan head screw", len(CARRIER.screws)), replace(parts.M2_INSERT, count=len(CARRIER.screws))),

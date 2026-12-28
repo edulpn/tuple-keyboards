@@ -55,7 +55,7 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 2. **Measure the regulators, before the sensor goes in.** Take a half that already works, with its power off, plug this board in with the flat cable, and switch it on. Between the two legs on the same side of each regulator there have to be **1.8 V at the one marked `1V8`** and **3.0 V at the one marked `3V0`**. Then switch it off and unplug the board.
 3. **Sensor:** from below, with its lens side up. Its first pin goes in the hole marked `PIN 1`. **It also fits turned the wrong way round,** so look twice. Leave its two protective tapes on.
 4. **Inserts:** four M2 into the posts under the lid.
-5. **Bearings:** smooth the rims with fine sandpaper, or glue the ceramic balls in with a little gel superglue and let it dry. Then set them to their height:
+5. **Bearings:** smooth the rims with fine sandpaper, or glue the ceramic balls in with a little gel superglue and let it dry. If one doesn't go into its hole, open that with a 2 mm drill, turned by hand. Then set them to their height:
 
    ![the cup cut open: the orange gauge holds the ball up while thin pins push the green bearings against it](images/gauge.png)
 
@@ -70,9 +70,10 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 
 Once the [frame is on](../../../docs/building.md#10-case):
 
-1. **Cable:** the first few millimetres of its ends are stiff. Bend the half board's end down by hand first, round something 2 mm thick, as the opening begins 2 mm from the connector. Plug it into the half board, bring its other end up through the opening, and plug it into the sensor's board. Its contacts face down at both ends.
-2. **Lid:** the cable's stiff end sticks out of the sensor's board, so the lid doesn't go straight down. Hold it about 1.5 mm away from the cable's side, with that side a little lower. Once the end is under the half board, move the lid back and lay it down. The rest of the cable folds away under the board.
-3. Five M2 × 6 screws, and lay the ball in.
+1. **Cable:** the first few millimetres of its ends are stiff. Bend the half board's end down by hand first, round something 2 mm thick, as the opening begins 2 mm from the connector. **Bend it once and leave it bent:** the wires in it can break if it is folded again and again, and that is what the spare cable is for. Plug it into the half board, bring its other end up through the opening, and plug it into the sensor's board. Its contacts face down at both ends.
+2. **Bend the other end too:** where it leaves the sensor's board, up by about 45°. Straight, it sticks out too far for the lid to go in.
+3. **Lid:** hold it level, about 1.5 mm away from the cable's side, and lower it. Once the cable's end is under the half board, 3 to 4 mm before the lid is down, move it back and lay it down. The rest of the cable folds away under the board.
+4. Five M2 × 6 screws, and lay the ball in.
 
 ## What it does
 

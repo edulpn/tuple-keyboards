@@ -6,7 +6,7 @@ From loose parts to a keyboard. [Ordering](ordering.md) has what to get first.
 
 **Nobody has built one yet.** The steps follow from the design and its [checks](checks.md), and will change with the first build.
 
-**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw, a magnifier, tips for the iron that fit M2 and M3 inserts (the M2 one no wider than 3.8 mm over its last 4 mm: the lid's inserts sit down a narrow hole), a paper clip for the reset button. Tape to cover the encoder's pins, for a knob. For the trackball also a caliper, fine sandpaper, a needle and gel superglue.
+**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw (for the M3 ones, one whose shaft is at least 25 mm long and thinner than 6 mm: their heads lie deep in the case, where a common bit doesn't fit), a magnifier, tips for the iron that fit M2 and M3 inserts (the M2 one no wider than 3.8 mm over its last 4 mm: the lid's inserts sit down a narrow hole), a paper clip for the reset button. Tape to cover the encoder's pins, for a knob. For the trackball also a caliper, fine sandpaper, a needle and gel superglue.
 
 **On this page:** [1 Sort the boards](#1-sort-the-boards) · [2 Small parts](#2-small-parts) · [3 Jumpers](#3-solder-jumpers) · [4 Large parts](#4-large-parts) · [5 Battery](#5-battery-wireless-only) · [6 Measure](#6-measure-before-the-controller) · [7 Controller](#7-controller) · [8 Try it](#8-try-it) · [9 Modules](#9-modules) · [10 Case](#10-case) · [Taking it apart](#taking-it-apart) · [Wireless later](#from-wired-to-wireless-later) · [If something doesn't work](#if-something-doesnt-work)
 
@@ -118,7 +118,7 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 | the frame's five holes round the lid, from above | M2, pushed on down to where the hole narrows, its top 3.6 mm below the frame's |
 | the four posts under the knob's lid, with or without a screen, and under the trackball's | M2 |
 
-**Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, and on the three pillars. The ledge is narrower than the tape in a few places: trim it there.
+**Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, on the three pillars, and on the end of the post under the lid, which holds the board down beside the reset button. The ledge is narrower than the tape in a few places: trim it there.
 
 **Quieter and heavier, if you like:** the tub is hollow. A sheet of soft open-cell foam on its floor, thin enough not to press on the sockets (10 mm at the high side, 3 mm at the low one), takes the echo out. Flat steel weights under it, stuck down and covered with tape, keep the half from sliding. Leave the battery's place, the screw posts and the reset tube free.
 
@@ -126,7 +126,7 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 
 1. Screw the board under the plate with the four M2 × 5 screws.
 2. Push the switches in from above, straight. Each one clicks into the plate and into its socket. Support the socket with a finger from below.
-3. **Wireless:** stick the battery into its place on the tub's floor with two strips of double-sided foam tape, 1 mm thick and in one layer: the trackball's board is close above it, and a cell swells as it ages. It must not rattle, and nothing sharp may touch it. With the switch off, lead its wires to the socket and plug it in; they have to reach while you hold the plate over the tub.
+3. **Wireless:** stick the battery into its place on the tub's floor with two strips of double-sided foam tape, 1 mm thick and in one layer: the trackball's board is close above it, and a cell swells as it ages. The end with the wires goes to the back. It must not rattle, and nothing sharp may touch it. With the switch off, lead its wires to the socket and plug it in; they have to reach while you hold the plate over the tub.
 4. Lower the plate with the board into the tub.
 5. Put the frame on, hold both together and turn them over. Put in the seven M3 screws, first loosely, then crosswise until they are snug.
 6. Screw the knob's board to its lid, or stick the trackpad into its pocket. The trackball's board is under its cup already. The four keys' switches click into the lid and hold their board. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
