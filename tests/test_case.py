@@ -99,9 +99,32 @@ def test_whatever_is_in_the_way_is_found(design):
     assert failed(verify.fits(good | {"tub": roofed}, {}, "lhs")) == {"the plate goes in with the board on it"}
 
 
-def built(design, side="lhs"):
-    solids = case.parts(design, side)
-    return dict(zip(solids, cad.build_all(list(solids.values())), strict=True))
+BUILT = {}                              # what a test didn't change is there from the one before
+
+
+def built(design, side="lhs", only=()):
+    """In other processes, which give their memory back."""
+    solids = {name: solid for name, solid in case.parts(design, side).items() if name in only or not only}
+    new = [solid for solid in solids.values() if solid not in BUILT]
+    BUILT.update(zip(new, cad.build_all(new), strict=True))
+    return {name: BUILT[solid] for name, solid in solids.items()}
+
+
+def alone(work, *given):
+    """In a process of its own: two whole parts that are compared take up to 4 GB, which a test's own process would keep."""
+    return cad.side_by_side(work, *([each] for each in given))[0]
+
+
+def fits(bodies, inside):
+    return next(verify.fits(bodies, inside, "lhs"))
+
+
+def foam(bodies, tent, places):
+    return list(rests.foam(bodies, tent, places, "lhs"))
+
+
+def together(bodies, tent):
+    return list(verify._together(bodies, {}, tent, "lhs"))
 
 
 def beside(design, name, x, y):
@@ -123,21 +146,22 @@ def test_an_opening_in_the_wrong_place_is_found(design, monkeypatch, wrong, reac
         for size, value in wrong.items():
             monkeypatch.setattr(s, size, value)
     bodies = built(design if isinstance(wrong, dict) else beside(design, *wrong))
-    found = next(verify.fits(bodies, {reaches: what[reaches]}, "lhs"))
+    found = alone(fits, bodies, {reaches: what[reaches]})
     assert not found.ok and reaches in found.found
 
 
 def test_what_has_to_touch_does(design, monkeypatch):
     tent, bodies = case.tent(design), built(design)
-    assert not failed(rests.foam(bodies, tent, rests.places(design), "lhs"))
+    assert not failed(alone(foam, bodies, tent, rests.places(design)))
     gone = Prism(box(-200, -200, outlines.inside(design).bounds[0] + 6, 200), -20, 5)
-    cut = bodies | {"tub": cad.build(case.parts(design, "lhs")["tub"].cut(gone))}
-    assert failed(rests.foam(cut, tent, rests.places(design), "lhs")) == {"foam between plate and tub is squeezed"}
+    (tub,) = cad.build_all([case.parts(design, "lhs")["tub"].cut(gone)])
+    cut = bodies | {"tub": tub}
+    assert failed(alone(foam, cut, tent, rests.places(design))) == {"foam between plate and tub is squeezed"}
     monkeypatch.setattr(s, "PAD", 3.0)                              # as thick as the tape: nothing presses it
-    assert len(failed(rests.foam(built(design), tent, rests.places(design), "lhs"))) == 4
+    assert len(failed(alone(foam, built(design), tent, rests.places(design)))) == 4
     monkeypatch.undo()
     monkeypatch.setattr(s, "LIP_GAP", 0.0)
-    assert "the frame lies in the tub with 0.15 mm to spare" in failed(verify._together(built(design), {}, tent, "lhs"))
+    assert "the frame lies in the tub with 0.15 mm to spare" in failed(alone(together, built(design), tent))
 
 
 def test_a_thread_goes_under_the_battery(design):
@@ -145,12 +169,12 @@ def test_a_thread_goes_under_the_battery(design):
     x, y = design.keyboard.case.battery
     thread = Solid("thread", (Step("add", (Prism(box(x - 20, y - 8, x + 20, y + 8), -s.DEEP, 0, floor=s.FLOOR + 1.0),)),
                               Step("cut", (Prism(box(-200, -200, 200, 200), -s.DEEP, 0, floor=s.FLOOR + 0.01),))), case.tent(design))
-    assert cad.overlap(cad.build(thread), built(design)["tub"]) < 0.01
+    assert alone(cad.overlap, cad.build(thread), built(design, only=["tub"])["tub"]) < 0.01
 
 
 def test_posts_that_end_too_high_are_found(monkeypatch):
     trackball = resolve(registry.load_keyboards()["tuple58"], "wireless-trackball", registry.load_plugins())
-    lid, rings = cad.build(case.parts(trackball, "rhs")["lid"]), rests.rings(trackball, "rhs")
+    lid, rings = built(trackball, "rhs", ["lid"])["lid"], rests.rings(trackball, "rhs")
     assert not failed(rests.posts(lid, rings, "rhs"))
     monkeypatch.setattr(rests, "OVER", rests.OVER - 1.5)            # the board that much lower than the posts end
     assert failed(rests.posts(lid, rests.rings(trackball, "rhs"), "rhs"))
@@ -203,10 +227,10 @@ def test_a_part_that_is_too_tall_for_the_case_is_found(design):
     """The battery socket on the upper face, where it was first."""
     half = design.halves["lhs"]
     tall = replace(half, parts={**half.parts, "battery-switch": replace(half.parts["battery-switch"], height=10.5)})
-    lid = cad.build(case.parts(design, "lhs")["lid"])
+    lid = built(design, only=["lid"])["lid"]
     for changed, clear in ((half, True), (tall, False)):
         board = cad.gather(contents.half_board(replace(design, halves={**design.halves, "lhs": changed}), "lhs"))
-        assert (cad.overlap(board, lid) < verify.SHARED) == clear
+        assert (alone(cad.overlap, board, lid) < verify.SHARED) == clear
 
 
 @pytest.mark.parametrize("size, wrong, part, content", (
@@ -219,7 +243,7 @@ def test_a_part_that_is_too_tall_for_the_case_is_found(design):
 def test_a_hole_that_its_screw_or_switch_doesnt_fit_is_found(design, monkeypatch, size, wrong, part, content):
     def shared():
         inside = next(solid for solid in contents.of(design, "lhs") if solid.name == content)
-        return cad.overlap(cad.build(case.parts(design, "lhs")[part]), cad.gather(inside))
+        return alone(cad.overlap, built(design, only=[part])[part], cad.gather(inside))
     assert shared() < verify.SHARED
     monkeypatch.setattr(s, size, wrong)
     assert shared() > verify.SHARED

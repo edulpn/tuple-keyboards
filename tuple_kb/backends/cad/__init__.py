@@ -19,6 +19,7 @@ Body = cq.Shape
 SPOT = 0.3                              # mm2: a smaller thin spot is a corner's
 MESH = (0.05, 0.2)                      # mm and radians a mesh may be off the real shape
 BESIDE = 1.23e-6                        # mm: so that no cut goes quite through a corner
+AT_ONCE = 4                             # processes side by side: building one part of the case takes up to 2.5 GB
 
 
 def build(solid: Solid) -> cq.Shape:
@@ -43,7 +44,7 @@ def build_all(solids: Iterable[Solid]) -> list[cq.Shape]:
 
 def side_by_side(work: Callable, *each: Iterable) -> list:
     """Like `map`, in new processes: a copy of one where CAD has already run can hang."""
-    with ProcessPoolExecutor(max_workers=4, mp_context=get_context("spawn")) as pool:
+    with ProcessPoolExecutor(max_workers=AT_ONCE, mp_context=get_context("spawn")) as pool:
         return list(pool.map(work, *each))
 
 

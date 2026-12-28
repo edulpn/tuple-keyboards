@@ -73,7 +73,7 @@ Lying as the files have them, without supports, like the [case](../../../docs/ca
 Once the [frame is on](../../../docs/building.md#10-case):
 
 1. **Bend the cable first,** as the first few millimetres of its ends are stiff. The end for the half board goes down, towards its bare contacts: bend it round something 2 mm thick, as the opening begins 2 mm from the connector. The end for the sensor's board stands up, away from its contacts: bend it over the edge of a ruler, 5 mm from its tip, until it is nearly upright, 75° or more. Flatter than that, it sticks out too far for the lid to go in. **Bend each end once and leave it bent:** the wires in it can break if it is folded again and again, and that is what the spare cable is for.
-2. **Plug it in,** contacts down at both ends: first into the half board, then, with its other end up through the opening, into the sensor's board.
+2. **Plug it in,** contacts down at both ends: first into the half board, then, with its other end up through the opening, into the sensor's board. Then push the loop between them down through the opening with a finger, before the lid is in the way. In our simulation of the cable it then stays under the board by itself; left alone, it folds above the connector, where the lid pinches it.
 3. **Lid:** hold it level, about 1 mm away from the cable's side, and lower it. About 2.5 mm before it is down the cable's end is under the half board: move it back and lay it down. The rest of the cable folds away under the board.
 4. Five M2 × 6 screws, and lay the ball in.
 

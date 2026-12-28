@@ -16,7 +16,8 @@ env:
   DOCKER_BUILD_RECORD_UPLOAD: false     # they would end up among the files to download
 
 jobs:
-  # in three parts that take about as long; what isn't named in the first two is in the third
+  # in parts that take about as long; what isn't named in the others is in the last of the case's and in the boards'.
+  # CAD needs up to 5 GB a test, so the case's run two at a time
   tests:
     name: tests (${{ matrix.part.name }})
     runs-on: ubuntu-24.04
@@ -26,7 +27,9 @@ jobs:
       matrix:
         part:
           - {name: circuits, files: tests/test_circuits.py tests/test_cli.py}
-          - {name: case, files: tests/test_case.py}
+          - {name: case openings, files: tests/test_case.py -k opening, at-once: 2}
+          - {name: case holes and foam, files: tests/test_case.py -k 'hole or has_to', at-once: 2}
+          - {name: case, files: tests/test_case.py -k 'not (opening or hole or has_to)', at-once: 2}
           - {name: boards, files: tests --ignore=tests/test_circuits.py --ignore=tests/test_cli.py --ignore=tests/test_case.py}
     steps:
       - uses: actions/checkout@v7
@@ -39,7 +42,7 @@ jobs:
           tags: tuple
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - run: docker run --rm -e CI=1 -v "$PWD":/work tuple python3 -m pytest -n auto --dist worksteal ${{ matrix.part.files }}
+      - run: docker run --rm -e CI=1 -v "$PWD":/work tuple python3 -m pytest -n ${{ matrix.part.at-once || 'auto' }} --dist worksteal ${{ matrix.part.files }}
 
   checks:
     runs-on: ubuntu-24.04
