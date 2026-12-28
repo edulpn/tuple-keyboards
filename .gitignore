@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 out/
 out_cache/
+# written by a program that crashes in the container
+/core
