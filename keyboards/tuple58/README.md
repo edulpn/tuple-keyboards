@@ -18,7 +18,7 @@
 | `wired-rgb` | the same | USB-C cable | one LED per key | the same |
 | `wireless` | nice!nano v2 or SuperMini nRF52840, ZMK | Bluetooth | no | COL5 |
 
-These have the trackpad. `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball` are the same with the trackball. To change over later takes the other module, its lid and that build's firmware.
+These have the knob and the trackpad. `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball` are the same with the trackball. **Any [module](../../docs/modules.md#first-modules) can go on either half:** with `--lhs` and `--rhs` every step [makes that build](../../docs/code.md#commands). To change over later takes the other module, its lid and that build's firmware.
 
 All of them use the same [half board](../../docs/half-board.md). It uses all 30 positions of the [matrix](../../docs/half-board.md#matrix): 29 for keys and one for the knob's push button.
 
@@ -71,14 +71,20 @@ The [case](../../docs/case.md) tilts each half by 6°.
 
 ## The keymap
 
-[`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand.
+[`keymap.py`](keymap.py), the same for every build. The left thumb holds `fn`, the right one `system`; the modifiers are on the left hand. The inner thumb keys are the mouse's buttons, left on the right half and right on the left one. **Two keys do one thing when tapped and another while held:** `Enter`, and the left inner thumb key. Without a pointing module they are just `Enter` and the right button; with one, `Enter` [doesn't repeat](../../docs/pointing.md#in-use). The outer thumb key on the right is a second Gui, for Cmd + Space; if you need AltGr, put `RAlt` there.
+
+![each layer, with what every key does](images/keymap.svg)
+
+An empty key does what the layer below says, or nothing. `aim` has no keys of its own.
 
 | layer | left hand | right hand | knob |
 |---|---|---|---|
 | `base` | letters, modifiers, space on the thumb | letters, Enter and Backspace on the thumb | volume, press to mute |
-| `mouse`, with the trackball only: on while the ball moves | mouse buttons on `F`, `D`, `S` | mouse buttons on `J`, `K`, `L` | |
-| `fn` | F-keys, mouse buttons for the trackpad, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, Delete, `=` and `\` | page up and down, press to play |
-| `system` | Bluetooth, RGB, bootloader | bootloader | screen brightness |
+| `fn`: a ball scrolls | F-keys, mouse buttons on `F`, `D`, `S`, Alt and Gui to use with the arrows | F-keys, arrows, Home to End, media, volume, Delete, brackets, `=` and `\` | scroll, press to play |
+| `scroll`, while `Enter` is held: a ball scrolls | | mouse buttons on `N`, `H` and `Y` | volume |
+| `aim`, while the left inner thumb key is held: a pointer goes slowly | | | volume |
+| `system`: a pointer goes slowly | Bluetooth, RGB | [how the pointer behaves](../../docs/pointing.md#making-it-yours) | screen brightness |
+| `boot`, with both `fn` and `system` held | bootloader, in the lower corner | the same, and in the upper corner: forget the computer | |
 
 ## Credits
 

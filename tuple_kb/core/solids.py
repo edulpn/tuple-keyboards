@@ -4,11 +4,14 @@ In mm, in the frame of the half: x and y as on the half board, z up from the boa
 stands on the desk at an angle to that frame, so a shape can also be given `on_desk`: z up from the desk.
 """
 from dataclasses import dataclass
+from math import cos, radians, sin
 
 from shapely.geometry import Point, Polygon, box
 
 XY = tuple[float, float]
 XYZ = tuple[float, float, float]
+
+THINNEST = 0.8                          # mm: no printed wall is thinner, nor what is round an insert. Shapes and checks both use it
 
 
 @dataclass(frozen=True)
@@ -75,6 +78,15 @@ class Tent:
     degrees: float
     edge: float                         # x of the outer edge, which stays on the desk
     under: float                        # z of that edge, in the half's frame
+
+    def on_desk(self, x: float, y: float, z: float) -> XYZ:
+        """From the half's frame to the desk's."""
+        x, z, lean = x - self.edge, z - self.under, radians(self.degrees)
+        return x * cos(lean) - z * sin(lean), y, x * sin(lean) + z * cos(lean)
+
+    def floor(self, x: float, y: float) -> XY:
+        """The point of the desk straight below, for the half as it lies in its frame."""
+        return (x - self.edge) / cos(radians(self.degrees)), y
 
 
 @dataclass(frozen=True)

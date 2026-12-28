@@ -12,7 +12,7 @@ from dataclasses import replace
 
 from tuple_kb.core.board import XY, Footprint, Hole, Pad
 
-VIA = ((0.6, 0.6), (0.3, 0.3))                      # copper, drill
+VIA = ((0.66, 0.66), (0.3, 0.3))                    # copper, drill: a ring of 0.18 mm, the least that JLCPCB wants of a part's hole
 
 
 def _mirrored(face_b: tuple[Pad, ...]) -> tuple[Pad, ...]:
@@ -45,6 +45,14 @@ MX_HOTSWAP = Footprint(
            *(Hole((side * (_PIN_1[0] + _PIN_2[0]) / 2, (_PIN_1[1] + _PIN_2[1]) / 2),
                   (math.dist(_PIN_1, _PIN_2) + 3.05, 3.05), side * math.degrees(math.atan2(-2.54, 1.27))) for side in (1, -1))),
     bodies=(((-7.0, 0.6, 7.0, 7.2), "down"), ((-7.0, -7.0, 7.0, 7.0), "up")),         # the socket, the switch
+)
+# Kailh's CPG135001S30 under one face, for the first Choc switches (PG1350). From kiswitch's SW_Hotswap_Kailh_Choc_V1, its y turned round
+CHOC_HOTSWAP_BELOW = Footprint(
+    "choc-hotswap-below",
+    (Pad("S1", (-3.5, 6.0), (2.55, 2.5), "B"), Pad("S2", (8.5, 3.8), (2.55, 2.5), "B")),
+    holes=(Hole((0, 0), (3.45, 3.45)), Hole((-5.5, 0), (1.9, 1.9)), Hole((5.5, 0), (1.9, 1.9)),
+           Hole((0, 5.9), (3.05, 3.05)), Hole((5.0, 3.8), (3.05, 3.05))),
+    bodies=(((-2.3, 1.4, 7.6, 8.3), "down"), ((-6.9, -6.9, 6.9, 6.9), "up")),       # the socket, the switch
 )
 SK6812_MINI_E = Footprint(                          # shines up through its cutout, into the switch
     "sk6812-mini-e-both-faces",
@@ -94,18 +102,24 @@ USB4085 = Footprint(                                # USB_C_Receptacle_GCT_USB40
     (*(Pad(name, (x - 2.975, 0), (0.7, 0.7), drill=(0.4, 0.4), round=True) for name, xs in _USB_C.items() for x in xs),
      *(Pad(name, (2.975 - x, -1.35), (0.7, 0.7), drill=(0.4, 0.4), round=True) for name, xs in _USB_C.items() for x in xs),
      *(Pad("", (side * x, y), (0.7, 0.7), drill=(0.4, 0.4), round=True) for side in (1, -1) for x, y in ((1.275, 0), (1.275, -1.35))),
-     *(Pad("GND", (side * 4.325, y), (0.9, h), drill=(0.6, h - 0.3), round=True)
-       for side in (1, -1) for y, h in ((-4.36, 1.7), (-0.98, 2.4)))),
+     *(Pad("GND", (side * 4.325, y), (1.05, h + 0.45), drill=(0.6, h), round=True)
+       for side in (1, -1) for y, h in ((-4.36, 1.4), (-0.98, 2.1)))),
     bodies=(((-4.475, -8.61, 4.475, 0.56), "up"),),
     clearance=0.15,
 )
+ALONG = tuple(((-1.3, y), (1.3, y)) for y in (-0.95, 0.95))       # along both sides of an 0805, which shows which way it lies
 CHIP_0805_BELOW = Footprint(                        # for boards that aren't turned over
     "0805-below", tuple(Pad(end, (x, 0), (1.2, 1.4), "B") for end, x in (("1", -1.0), ("2", 1.0))),
     bodies=(((-1.7, -0.8, 1.7, 0.8), "down"),),
+    marks=tuple(("B", line) for line in ALONG),
 )
 CHIP_0805_ABOVE = replace(CHIP_0805_BELOW, id="0805-above", bodies=((CHIP_0805_BELOW.bodies[0][0], "up"),),
+                          marks=(),
                           pads=tuple(replace(pad, faces="F") for pad in CHIP_0805_BELOW.pads))
+CHIP_0805_ABOVE_LINED = replace(CHIP_0805_ABOVE, id="0805-above-lined", marks=(("F", ALONG[0]),))        # one side, where it is tight
 CHIP_0805 = _two_ends("0805-both-faces", (2.0, 0.15), (1.2, 1.4), (3.4, 1.6))        # R_0805_2012Metric_HandSolder
+CHIP_1206 = _two_ends("1206-both-faces", (3.12, 0.15), (1.33, 1.8), (4.6, 2.0))      # C_1206_3216Metric_Pad1.33x1.80mm_HandSolder
+SURGE = _two_ends("sod-323-both-faces", (2.5, 0.15), (1.0, 1.0), (3.1, 1.6))         # D_SOD-323_HandSoldering
 FUSE_1812 = _two_ends("fuse-1812-both-faces", (4.45, 0.15), (1.3, 3.4), (5.9, 3.6))  # Fuse_1812_4532Metric_HandSolder
 
 # ---------------------------------------------------------------- battery, buttons, module, LEDs' buffer, jumpers
@@ -134,6 +148,9 @@ PORT_ORDER = ("AUX", "COL1", "ROW3", "ROW2", "ROW4", "SDA", "SCL", "LED", "3V3",
 _PORT_PADS = (*((name, -5.25 + i * 0.5, 2.038, (0.28, 1.25)) for i, name in enumerate(PORT_ORDER)),
               *(("", side * 7.1, -0.79, (1.9, 2.2)) for side in (-1, 1)))
 _PORT_BODY = (-8.0, -4.3, 8.0, 2.7)
+# the metal behind the housing, by JUSHUO's drawing of AFC01: it ends 0.3 mm inside a full pad. XUNPU's drawing doesn't give its legs'
+# length, and Hirose's hasn't been compared
+PORT_LEGS = (-5.35, 1.61, 5.35, 2.36)
 PORT = Footprint(
     "port-both-faces",
     tuple(Pad(name, (side * x, y), size, face) for face, side in (("F", 1), ("B", -1)) for name, x, y, size in _PORT_PADS),
@@ -145,12 +162,12 @@ PORT_MODULE = Footprint(
     "port-module-below", tuple(Pad(name, (x, y), size, "B") for name, x, y, size in _PORT_PADS),
     bodies=((_PORT_BODY, "down"),),
 )
-# the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice. RAW's pads are
-# shorter, away from the sensor's pins that are soldered by hand beside them
+# the same on top of a board that hangs lower than the half board: the cable comes from the left, and has turned twice. Its pads are
+# shorter, and RAW's most of all, away from the sensor's pins that are soldered by hand beside them
 PORT_MODULE_ABOVE = Footprint(
     "port-module-above", tuple(
-        replace(pad, at=(-pad.at[0], pad.at[1] - 0.25), faces="F", size=(0.28, 0.75)) if pad.name == "RAW" else
-        replace(pad, at=(-pad.at[0], pad.at[1]), faces="F") for pad in PORT_MODULE.pads),
+        replace(pad, at=(-pad.at[0], pad.at[1] - less / 2), faces="F", size=(pad.size[0], pad.size[1] - less))
+        for pad in PORT_MODULE.pads for less in ({"": 0.0, "RAW": 0.5}.get(pad.name, 0.25),)),
     bodies=((_PORT_BODY, "up"),))
 PMW3610 = Footprint(                                # PMW3610DM-SUDU with its lens, from the side it looks to, about its optical middle
     "pmw3610-below",
@@ -161,17 +178,21 @@ PMW3610 = Footprint(                                # PMW3610DM-SUDU with its le
     holes=(Hole((0.0, 2.52), (8.6, 16.96), corner=0.5),),
     bodies=(((-5.45, -5.96, 5.45, 11.0), "down"), ((-4.3, -5.65, 4.3, 8.0), "up")),                 # the sensor, the lens
 )
-TPS43_PADS = Footprint(                             # under the six pads on the trackpad's underside, seen from above
+TPS43_PADS = Footprint(                             # under the six pads on the trackpad's underside, by their printed names
     "tps43-pads",
     tuple(Pad(name, (x, 0), (1.5, 1.5), drill=(0.9, 0.9), round=True)
-          for name, x in zip(("RDY", "NRST", "GND", "VDDHI", "SCL", "SDA"), (-5.0, -3.0, -1.0, 1.0, 3.0, 5.0), strict=True)),
+          for name, x in zip(("RDY", "RST", "GND", "3V3", "SCL", "SDA"), (-5.0, -3.0, -1.0, 1.0, 3.0, 5.0), strict=True)),
 )
 EC11 = Footprint(                                   # RotaryEncoder_Alps_EC11E-Switch_Vertical_H20mm, about its shaft
     "ec11-switch",
     (*(Pad(name, (x, y), (2.0, 2.0), drill=(1.0, 1.0), round=True) for name, x, y in (
         ("A", -7.5, 2.5), ("C", -7.5, 0.0), ("B", -7.5, -2.5), ("S1", 7.0, -2.5), ("S2", 7.0, 2.5))),
-     *(Pad("", (0.0, y), (3.2, 2.0), drill=(2.8, 1.5), round=True) for y in (5.6, -5.6))),
+     *(Pad("", (0.0, y), (3.4, 2.0), drill=(3.0, 1.5), round=True) for y in (5.6, -5.6))),
     bodies=(((-6.2, -7.0, 6.2, 7.0), "up"),),
+)
+SCREEN_WIRES = Footprint(                           # four thin wires to the board of a screen
+    "screen-wires", tuple(Pad(name, ((i - 1.5) * 2.54, 0.0), (1.7, 1.7), drill=(1.0, 1.0), round=True)
+                          for i, name in enumerate(("GND", "VCC", "SCL", "SDA"))),
 )
 SOT_23_ABOVE = Footprint(                           # SOT-23_HandSoldering, pins 1 to 3
     "sot-23-above",
@@ -192,5 +213,7 @@ JUMPER = Footprint(                                 # two pads a blob of solder 
 )
 
 FOOTPRINTS: Mapping[str, Footprint] = {f.id: f for f in (
-    MX_HOTSWAP, SK6812_MINI_E, DIODE, DIODE_BELOW, PRO_MICRO, USB4085, CHIP_0805, FUSE_1812, JST_PH, SLIDE_SWITCH, BUTTON_6MM,
-    PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}
+    MX_HOTSWAP, SK6812_MINI_E, DIODE, DIODE_BELOW, PRO_MICRO, USB4085, CHIP_0805, CHIP_1206, SURGE, FUSE_1812, JST_PH, SLIDE_SWITCH,
+    BUTTON_6MM,
+    PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, CHIP_0805_ABOVE_LINED, CHOC_HOTSWAP_BELOW,
+    SCREEN_WIRES, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}

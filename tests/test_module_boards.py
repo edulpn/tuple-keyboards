@@ -5,6 +5,7 @@ from itertools import combinations
 import pytest
 
 from tuple_kb.build.module_board import lay_out
+from tuple_kb.core import parts
 from tuple_kb.core.board import Placed
 from tuple_kb.core.footprints import FOOTPRINTS, PORT, PORT_MODULE, PORT_MODULE_ABOVE, TPS43_PADS
 from tuple_kb.core.resolver import ResolveError, resolve
@@ -46,6 +47,20 @@ def test_it_is_right_and_each_fault_is_found(name):
     assert "parts inside the board's edge" in faults(name, lambda board: with_connector(board, at=(40.0, 0.0)))
 
 
+def test_a_connector_too_near_to_pins_that_are_soldered_by_hand_is_found():
+    x, y = connector_of("trackball-34").at
+    found = faults("trackball-34", lambda board: with_connector(board, at=(x + 0.1, y)))
+    assert "pins to solder clear of the connector's contacts" in found
+
+
+def test_shorter_pads_do_not_hide_the_legs_on_them():
+    """The connector's metal reaches as far whatever its pads."""
+    board, connector = lay_out(MODULES["trackball-34"]), connector_of("trackball-34")
+    short = replace(PORT_MODULE_ABOVE, pads=tuple(replace(pad, size=(0.28, 0.2)) if pad.name else pad for pad in PORT_MODULE_ABOVE.pads))
+    assert modules.solderable(board, replace(connector, footprint=short)).ok
+    assert not modules.solderable(board, replace(connector, footprint=short, at=(connector.at[0] + 0.2, 0.0))).ok
+
+
 def test_a_value_between_two_parts_is_found():
     def halfway(board):
         moved = (replace(t, at=(t.at[0], 6.7)) if t.text == "100n" and 6 < t.at[1] < 7 else t for t in board.texts)
@@ -53,12 +68,47 @@ def test_a_value_between_two_parts_is_found():
     assert faults("trackball-34", halfway) == {"resistors', capacitors' and regulators' values beside them"}
 
 
+def test_small_parts_that_look_as_if_they_lay_across_are_found():
+    """Four pads in a square, 0.5 mm apart one way and 0.8 mm the other."""
+    def without_lines(board):
+        return replace(board, parts=tuple(replace(p, footprint=replace(p.footprint, marks=())) for p in board.parts))
+    apart = "small parts side by side show which way they lie"
+    assert {name for name in MODULES if apart in faults(name, without_lines)} == {"trackball-34", "trackpad-tps43"}
+
+
+def with_parts(name, **others):
+    """The faults of a module whose carrier has other parts at some places. Its copper stays."""
+    module = MODULES[name]
+    places = {ref: replace(place, part=others.get(ref.replace("-", "_"), place.part)) for ref, place in module.carrier.parts.items()}
+    changed = replace(module, carrier=replace(module.carrier, parts=places))
+    return {found.what for found in modules.of(changed, lay_out(module)) if not found.ok}
+
+
+def test_a_wrong_part_is_found():
+    fed, numbers = "each regulator gives what its line is called", "the makers' numbers are those of the values wanted"
+    assert fed in with_parts("trackball-34", regulator=parts.REGULATOR_3V0, regulator_io=parts.REGULATOR_1V8)
+    assert numbers in with_parts("trackball-34", regulator_io=replace(parts.REGULATOR_3V0, maker="XC6206P332MR-G"))
+    assert numbers in with_parts("trackball-34", resistor_mosi=replace(parts.SHARED_LINE, maker=parts.LED_RESISTOR.maker))
+    assert numbers in with_parts("trackpad-tps43", pull_up_scl=replace(parts.PULL_UP, lcsc=parts.PORT_CONNECTOR.lcsc))
+    for wrong in (parts.KNOB_PULL_UP, parts.LED_RESISTOR):
+        assert "I2C's pull-ups are right for its speed" in with_parts("trackpad-tps43", pull_up_sda=wrong)
+
+
+@pytest.mark.parametrize("name", contacts.MODULE_HOLES)
+def test_a_hole_too_narrow_for_its_pin_is_found(name):
+    def narrower(board):
+        return replace(board, parts=tuple(replace(p, footprint=replace(p.footprint, pads=tuple(
+            replace(pad, drill=pad.drill and tuple(0.8 * way for way in pad.drill)) for pad in p.footprint.pads))) for p in board.parts))
+    assert MET in faults(name, narrower)
+
+
 @pytest.mark.parametrize("name", MODULES)
 def test_a_wrong_net_is_found(name):
     connector = connector_of(name)
     nets = dict(connector.nets)
     assert SIGNALS in faults(name, lambda board: with_connector(board, nets={k: v for k, v in nets.items() if k != "GND"}))
-    assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "GPIO1": nets["GPIO2"], "GPIO2": nets["GPIO1"]}))
+    one, other = [contact for contact, net in nets.items() if contact not in ("GND", "3V3", "RAW")][:2]
+    assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, one: nets[other], other: nets[one]}))
     assert SIGNALS in faults(name, lambda board: with_connector(board, nets={**nets, "AUX": "GND"}))
     wanted = [net for net, _ in contacts.MODULES[name]]
     for one, other in combinations(sorted(set(wanted)), 2):
@@ -148,5 +198,5 @@ def test_the_cable_joins_equal_signals(name, side, face):
 def test_the_trackpads_pads_are_as_its_underside_shows():
     """Azoteq's datasheet v1.06, figures 2.1 and 2.2: from below, notch at the back, they read SDA to RDY from left to right."""
     from_below = sorted(TPS43_PADS.pads, key=lambda pad: -pad.at[0])
-    assert [pad.name for pad in from_below] == ["SDA", "SCL", "VDDHI", "GND", "NRST", "RDY"]
+    assert [pad.name for pad in from_below] == ["SDA", "SCL", "3V3", "GND", "RST", "RDY"]
     assert {round(b.at[0] - a.at[0], 3) for a, b in zip(from_below, from_below[1:], strict=False)} == {-2.0}

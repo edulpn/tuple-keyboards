@@ -16,7 +16,8 @@ env:
   DOCKER_BUILD_RECORD_UPLOAD: false     # they would end up among the files to download
 
 jobs:
-  # in three parts that take about as long; what isn't named in the first two is in the third
+  # in parts that take about as long; what isn't named in the others is in the last of the case's and in the boards'.
+  # CAD needs up to 5 GB a test, so the case's run two at a time
   tests:
     name: tests (${{ matrix.part.name }})
     runs-on: ubuntu-24.04
@@ -25,12 +26,12 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - {name: circuits, files: tests/test_circuits.py tests/test_cli.py}
-          - {name: case, files: tests/test_case.py tests/test_parts_list.py tests/test_firmware.py tests/test_trackball.py}
-          - name: boards
-            files: >-
-              tests --ignore=tests/test_circuits.py --ignore=tests/test_cli.py --ignore=tests/test_case.py
-              --ignore=tests/test_parts_list.py --ignore=tests/test_firmware.py --ignore=tests/test_trackball.py
+          - {name: circuits, files: tests/test_circuits.py}
+          - {name: commands, files: tests/test_cli.py}
+          - {name: case openings, files: tests/test_case.py -k opening, at-once: 2}
+          - {name: case holes and foam, files: tests/test_case.py -k 'hole or has_to', at-once: 2}
+          - {name: case, files: tests/test_case.py -k 'not (opening or hole or has_to)', at-once: 2}
+          - {name: boards, files: tests --ignore=tests/test_circuits.py --ignore=tests/test_cli.py --ignore=tests/test_case.py}
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -42,7 +43,7 @@ jobs:
           tags: tuple
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - run: docker run --rm -e CI=1 -v "$PWD":/work tuple python3 -m pytest -n auto ${{ matrix.part.files }}
+      - run: docker run --rm -e CI=1 -v "$PWD":/work tuple python3 -m pytest -n ${{ matrix.part.at-once || 'auto' }} --dist worksteal ${{ matrix.part.files }}
 
   checks:
     runs-on: ubuntu-24.04
@@ -50,7 +51,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build: [wired, wired-rgb, wireless, wired-trackball, wired-rgb-trackball, wireless-trackball]
+        build: [wired, wired-rgb, wireless, wired-trackball, wired-rgb-trackball, wireless-trackball,
+                wired --lhs keys-choc4 --rhs trackball-34, wireless --lhs trackball-34 --rhs keys-choc4,
+                wired --lhs knob-oled --rhs trackpad-tps43, wireless --lhs knob-oled --rhs trackball-34,
+                wireless --lhs trackball-34 --rhs trackpad-tps43]
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -61,7 +65,7 @@ jobs:
           load: true
           tags: tuple
           cache-from: type=gha
-      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb check --build ${{ matrix.build }}
+      - run: docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb check tuple58 --build ${{ matrix.build }}
 
   # everything needed to build one, and the firmware's source files for the two jobs below
   files:
@@ -82,6 +86,14 @@ jobs:
       - run: |
           for step in order print parts firmware; do
             docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb "$step"
+          done
+          # and the firmware of some builds with other modules
+          for build in "wired --lhs keys-choc4 --rhs trackball-34" "wireless --lhs trackball-34 --rhs keys-choc4" \
+                       "wired --lhs knob-oled --rhs trackpad-tps43" "wired --lhs knob-oled --rhs trackball-34" \
+                       "wireless --lhs knob-oled --rhs trackball-34" "wireless --lhs knob-oled --rhs keys-choc4" \
+                       "wireless --lhs trackball-34 --rhs trackpad-tps43"; do
+            # shellcheck disable=SC2086
+            docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --build $build
           done
       - id: pins
         run: echo "qmk=$(sed -n 's/^REVISION = "\([^"]*\)".*/\1/p' tuple_kb/build/firmware/qmk.py)" >> "$GITHUB_OUTPUT"
@@ -132,23 +144,38 @@ jobs:
           path: sources/
       - run: |
           mkdir -p files
-          for module in "$PWD"/sources/*/*/firmware; do
+          files=$PWD/files sources=$PWD/sources
+          # one copy of ZMK for all of them: they ask for the same one
+          first=$(dirname "$(find "$sources" -path '*/firmware/config/west.yml' | sort | head -1)")
+          for other in "$sources"/*/*/firmware/config/west.yml; do cmp "$first/west.yml" "$other"; done
+          work=$(mktemp -d); cp -r "$first" "$work/config"; cd "$work"
+          west init -l config
+          west update --fetch-opt=--filter=tree:0
+          west zephyr-export
+          for module in "$sources"/*/*/firmware; do
             [ -d "$module/zephyr" ] || continue
             build=$(basename "$(dirname "$module")" | tr - _)
-            work=$(mktemp -d); cp -r "$module/config" "$work/config"; cd "$work"
-            west init -l config
-            west update --fetch-opt=--filter=tree:0
-            west zephyr-export
             for half in "$module"/boards/shields/*/*.overlay; do
               shield=$(basename "$half" .overlay)
               set --
-              case $shield in *_lhs) set -- -DSNIPPET=studio-rpc-usb-uart -DCONFIG_ZMK_STUDIO=y;; esac
-              west build -s zmk/app -d "build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$work/config" \
+              name=$(sed -n "/shield: $shield\$/{n;s/.*artifact-name: //p;}" "$module/build.yaml")
+              # the half that talks to the computer, as build.yaml says
+              if grep -A2 "shield: $shield\$" "$module/build.yaml" | grep -q snippet; then
+                set -- -DSNIPPET=studio-rpc-usb-uart -DCONFIG_ZMK_STUDIO=y
+              fi
+              west build -s zmk/app -d "build/$build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$module/config" \
                 -DZMK_EXTRA_MODULES="$module" "$@"
-              cp "build/$shield/zephyr/zmk.uf2" "$OLDPWD/files/${shield%_*}_${build}_${shield##*_}.uf2"
+              # with a pointer, our code has to hear of a key before ZMK's keeps it back: see zmk/hold.c
+              nm=$(sed -n 's/^CMAKE_NM:.*=//p' "build/$build/$shield/CMakeCache.txt")
+              heard=$("$nm" -n "build/$build/$shield/zephyr/zmk.elf" |
+                sed -n 's/.*zmk_event_sub_\(.*_hold.*\)zmk_position_state_changed$/\1/p' | tr '\n' ' ')
+              echo "$name: a key goes to $heard"
+              case $heard in "" | "behavior_hold_tap " | "tuple_hold behavior_hold_tap ") ;; *) exit 1 ;; esac
+              cp "build/$build/$shield/zephyr/zmk.uf2" "$files/$name.uf2"
             done
-            cd "$OLDPWD"
           done
+          west build -s zmk/app -d build/settings_reset -b nice_nano//zmk -- -DSHIELD=settings_reset
+          cp build/settings_reset/zephyr/zmk.uf2 "$files/settings_reset.uf2"
       - uses: actions/upload-artifact@v7
         with:
           name: firmware-wireless

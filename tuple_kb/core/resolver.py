@@ -13,6 +13,7 @@ from tuple_kb.core.schematic import MODULE_KEY, MODULE_PORT, RAW, V5
 from tuple_kb.core.signals import JUMPERED, SHARED, SOCKET, Jumper, Signal, bus_instances, can_carry, hole_for
 
 ID_ADDRESS = 0x50        # I2C, kept free on the module port
+_FREE = f"row{MODULE_KEY[0]} with col{MODULE_KEY[1]}"
 OVERLAP_MM2 = 0.01      # less than this is rounding, not an overlap
 
 
@@ -110,7 +111,8 @@ def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> De
         halves[side] = Half(on_side, *map(MappingProxyType, (pins, rails, parts, modules, jumpers)))
         found = (*_pin_problems(on_side, controller), *_part_problems(on_side), *_address_problems(on_side),
                  *_feature_problems(on_side),
-                 *_rail_problems(on_side, controller, rails), *_port_problems(modules), *_bay_problems(keyboard, modules))
+                 *_rail_problems(on_side, controller, rails), *_port_problems(modules), *_key_problems(modules),
+                 *_bay_problems(keyboard, modules))
         problems += [Problem(p.rule, f"{side}: {p.text}") for p in found]
     usb = _usb(halves, controller, plugins[keyboard.builds[build].link])
     if usb.used_ma > usb.limit_ma:
@@ -263,13 +265,31 @@ def _draw(plugin: Plugin, keys: int, rails: Mapping[str, float]) -> dict[str, fl
 
 def _port_problems(modules: Mapping[str, Plugin]) -> Iterator[Problem]:
     for module in modules.values():
-        asked = {*module.needs.current_ma, *module.needs.key_current_ma, *map(str, module.needs.signals)}
+        asked = {*module.needs.current_ma, *module.needs.key_current_ma, *map(str, module.needs.signals),
+                 *(str(line) for key in module.keys for line in (key.row, key.col))}
         for net in sorted(asked - {*map(str, MODULE_PORT.values())}):
             yield Problem(Rule.PORT, f"{module.id} needs {net}, which the module port doesn't carry")
         if Signal.LED_DATA in module.needs.signals and RAW not in module.needs.current_ma:
             yield Problem(Rule.PORT, f"{module.id} has lights that don't run from RAW, and behind the keys' LEDs their data is at 5 V")
         if ID_ADDRESS in module.needs.i2c:
             yield Problem(Rule.PORT, f"{module.id} is at I2C address {ID_ADDRESS:#04x}, kept for a chip that says what a module is")
+
+
+def _key_problems(modules: Mapping[str, Plugin]) -> Iterator[Problem]:
+    """A module's keys sit on the shared rows. Its columns are lines of its own, but for the one place that every half leaves free."""
+    users = defaultdict(list)
+    for module in modules.values():
+        for key in module.keys:
+            users[key.row, key.col].append(module.id)
+            if not key.row.startswith("row") or key.col.startswith("row"):
+                yield Problem(Rule.MATRIX, f"{module.id} has a key from {key.col} to {key.row}, which isn't a column and a row")
+            elif key.col.startswith("col") and (int(key.row[-1]), int(key.col[-1])) != MODULE_KEY:
+                yield Problem(Rule.MATRIX, f"{module.id} has a key on {key.col} and {key.row}, where only {_FREE} is left free")
+            for line in {key.row, key.col} - {Signal(f"col{MODULE_KEY[1]}"), Signal(f"row{MODULE_KEY[0]}")} - {*module.needs.signals}:
+                yield Problem(Rule.PORT, f"{module.id} has a key on {line}, which isn't among the signals it needs")
+    for (row, col), names in users.items():
+        if len(names) > 1:
+            yield Problem(Rule.MATRIX, f"{' and '.join(names)}: {len(names)} keys on {row} and {col}")
 
 
 def _rails(plugins: tuple[Plugin, ...], controller: Plugin, keys: int) -> dict[str, RailUse]:
@@ -322,7 +342,7 @@ def _matrix_problems(keyboard: Keyboard, matrix: tuple[int, int]) -> Iterator[Pr
     for k in keyboard.keys:
         users[k.row, k.col].append(f"the key at {k.x:g}, {k.y:g}")
     if keyboard.bays:
-        users[MODULE_KEY].append("a module's push button")
+        users[MODULE_KEY].append("a module's key")
     for (row, col), names in users.items():
         if not (0 <= row < rows and 0 <= col < cols):
             yield Problem(Rule.MATRIX, f"{names[0]} is at row {row}, column {col}, outside the {rows} x {cols} matrix")

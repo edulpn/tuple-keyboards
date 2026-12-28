@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 from tuple_kb.core.board import Board, Placed
 from tuple_kb.core.check import Check
-from tuple_kb.core.schematic import GND, RAW, V33
+from tuple_kb.core.schematic import GND, MODULE_RAW, RAW, V33
 from tuple_kb.core.signals import Signal as S
 
 # contacts 1 to 22 of a half board's connector, with the cable coming from below. A module's has them the other way round
@@ -25,6 +25,9 @@ def half(board: Board, connector: Placed) -> Iterator[Check]:
     # a cable the wrong way round joins the first contact to the last one of the half's own order
     harm = {f"{here} to {there}" for nets in faces.values() for here, there in zip(nets, nets[::-1], strict=True)
             if here != there and SUPPLIES & {here, there}}
+    fuses = [part.nets for part in board.parts if part.ref == "module-fuse"]
+    fused = fuses == [{"1": RAW, "2": MODULE_RAW}] and connector.nets.get("RAW") == MODULE_RAW
+    yield Check("port: RAW goes through a fuse before the cable", fused, "on the half board")
     yield Check("port: a reversed cable joins no supply to anything else", not harm, ", ".join(sorted(harm)) or f"{len(HALF)} contacts")
 
 
@@ -52,7 +55,7 @@ def _nets(connector: Placed, face: str, count: int) -> list[str | None]:
         number = (side * pad.at[0]) / PITCH + (count - 1) / 2
         if face in pad.faces and pad.name and pad.at[1] > 0 and abs(number - round(number)) < 0.01 and 0 <= round(number) < count:
             net = connector.nets.get(pad.name)
-            found[round(number)] = LEDS if net in ("LED-END", S.LED_DATA) else net
+            found[round(number)] = {"LED-END": LEDS, S.LED_DATA: LEDS, MODULE_RAW: RAW}.get(net, net)
     return found
 
 

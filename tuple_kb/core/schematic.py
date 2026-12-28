@@ -9,7 +9,8 @@ from tuple_kb.core.keyboard import Key, Keyboard
 from tuple_kb.core.signals import SOCKET, Jumper, Signal
 
 GND, V33, V5, RAW = "GND", "3V3", "5V", "RAW"
-MODULE_KEY = (4, 1)                     # row and column: the matrix position that every keyboard leaves to a module's push button
+MODULE_RAW = "MODULE-RAW"                # RAW behind the module port's fuse
+MODULE_KEY = (4, 1)                     # row and column: the matrix position that every keyboard leaves to a module's key, such as a knob's
 Nets = Mapping[str, str]
 
 CONTROLLER: Nets = {"GND": GND, "VCC": V33, "RAW": RAW, "RST": "RST", "D8": Signal.LED_DATA,
@@ -20,6 +21,8 @@ LINK: Mapping[str, Nets] = {
     "link-jack": {"GND": GND, "5V": "LINK-5V", "D+": "LINK-D+", "D-": "LINK-D-"},   # the rhs meets them the other way
     "link-resistor-tx": {"1": "LINK-D+", "2": Signal.LINK_TX},                      # round, so TX meets RX
     "link-resistor-rx": {"1": "LINK-D-", "2": Signal.LINK_RX},
+    "link-surge-tx": {"1": "LINK-D+", "2": GND},
+    "link-surge-rx": {"1": "LINK-D-", "2": GND},
     "link-capacitor-tx": {"1": Signal.LINK_TX, "2": GND},
     "link-capacitor-rx": {"1": Signal.LINK_RX, "2": GND},
 }
@@ -28,13 +31,14 @@ POWER: Mapping[str, Nets] = {
     "battery-switch": {"1": RAW, "2": "BATTERY"},
 }
 MODULE: Mapping[str, Nets] = {
-    "module-connector": {"3V3": V33, "GND": GND, "RAW": RAW, "SDA": Signal.SDA, "SCL": Signal.SCL,
+    "module-fuse": {"1": RAW, "2": MODULE_RAW},
+    "module-connector": {"3V3": V33, "GND": GND, "RAW": MODULE_RAW, "SDA": Signal.SDA, "SCL": Signal.SCL,
                          "MOSI": Signal.MOSI, "MISO": Signal.MISO, "SCLK": Signal.SCLK, "CS": Signal.MODULE_CS,
                          "GPIO1": Signal.GPIO1, "GPIO2": Signal.GPIO2, "LED": "LED-END", "COL1": Signal.COL1,
                          **{f"ROW{n}": Signal(f"row{n}") for n in range(5)}},
 }
-# the same as a module sees it: whatever LEDs the data has come through, or none
-MODULE_PORT: Nets = {**MODULE["module-connector"], "LED": Signal.LED_DATA}
+# the same as a module sees it: whatever fuse its supply and whatever LEDs the data have come through
+MODULE_PORT: Nets = {**MODULE["module-connector"], "RAW": RAW, "LED": Signal.LED_DATA}
 JUMPERS: Mapping[Jumper, Nets] = {
     Jumper.FIVE_VOLTS: {"1": RAW, "2": V5},
     Jumper.COL5: {"1": Signal.COL5, "2": Signal.LED_DATA},

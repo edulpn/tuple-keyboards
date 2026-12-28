@@ -6,32 +6,26 @@ foam pads on the tub's ledge and under the frame, the frame, screwed on from bel
 from dataclasses import replace
 from math import ceil
 
-from shapely.geometry import LineString, Point
-
 from tuple_kb.build.case import sizes as s
 from tuple_kb.build.case.frame import frame
+from tuple_kb.build.case.labels import labels
 from tuple_kb.build.case.lid import in_bay, lid
-from tuple_kb.build.case.outlines import frame_screws, plate_edge, tent, without_plate
+from tuple_kb.build.case.outlines import plate_edge, tent, without_plate
 from tuple_kb.build.case.plate import plate
 from tuple_kb.build.case.ports import tunnels
+from tuple_kb.build.case.screws import screws
 from tuple_kb.build.case.tub import tub
 from tuple_kb.core.parts import M2_INSERT, Item
 from tuple_kb.core.resolver import Design
-from tuple_kb.core.solids import XY, XYZ, Cylinder, Solid, Step
+from tuple_kb.core.solids import XYZ, Cylinder, Solid, Step
 
 __all__ = ["hardware", "inserts", "parts", "prints", "screws", "tent"]
 
 
-def screws(design: Design) -> list[XY]:
-    """The frame's: clear of the ports and of the lid's screws."""
-    ways = [LineString([port.start[:2], port.stop[:2]]).buffer(max(port.size[0], (port.end or port.size)[0]) / 2, cap_style="flat")
-            for port in tunnels(design).values()]
-    return frame_screws(design, [*ways, *(Point(screw.at).buffer(s.LID_TAB) for screw in design.keyboard.case.lid_screws)])
-
-
 def parts(design: Design, side: str) -> dict[str, Solid]:
     at, ports = screws(design), list(tunnels(design).values())
-    return {solid.name: solid for solid in (tub(design, at, ports), plate(design, at), frame(design, at, ports), lid(design, side))}
+    return {solid.name: solid for solid in (tub(design, at, ports), plate(design, at), frame(design, at, ports),
+                                              lid(design, side).cut(*labels(design, side)))}
 
 
 def prints(design: Design, side: str) -> dict[str, tuple[Solid, XYZ]]:
@@ -70,4 +64,4 @@ def hardware(design: Design) -> list[Item]:
             Item("M2 × 6 countersunk screw", len(keyboard.case.lid_screws)), Item("M2 × 5 pan head screw", len(keyboard.screws)),
             replace(M2_INSERT, count=len(keyboard.case.lid_screws) + len(keyboard.screws)),
             Item(f"closed-cell foam tape, 3 × 5 mm, sticky on one side, {foam(design):.1f} m"),
-            Item("rubber foot, stick-on, 8 to 10 mm wide", 4)]
+            Item("rubber foot, stick-on, 10 mm wide, about 3 mm high", len(keyboard.case.feet))]

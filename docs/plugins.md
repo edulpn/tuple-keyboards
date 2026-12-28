@@ -19,6 +19,8 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | modules | [Azoteq TPS43 trackpad](../plugins/modules/trackpad_tps43/README.md) | `trackpad-tps43` |
 | modules | [34 mm trackball](../plugins/modules/trackball_34/README.md) | `trackball-34` |
 | modules | [Rotary knob with a push button (EC11)](../plugins/modules/knob_ec11/README.md) | `knob-ec11` |
+| modules | [Rotary knob with a small screen (EC11, 0.91 inch OLED)](../plugins/modules/knob_oled/README.md) | `knob-oled` |
+| modules | [Four low-profile keys (Choc)](../plugins/modules/keys_choc4/README.md) | `keys-choc4` |
 
 ## Writing one
 
@@ -26,7 +28,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 2. Change `__init__.py`. The `id` is the folder's name with `-` for `_`.
 3. Write its `README.md`. The heading holds the plugin's title, and the line under it says where the page is, one folder deeper than in the template. Add the page to the table above.
 4. Run `python3 -m pytest`. Every plugin gets the standard checks in `tests/test_plugins.py`.
-5. Name it in a keyboard and run `python3 -m tuple_kb resolve <keyboard>`.
+5. Try a module in a build: `python3 -m tuple_kb check <keyboard> --build <name> --rhs <your-module>`. Name it in the keyboard to give it a build of its own.
 
 ## The fields
 
@@ -35,6 +37,9 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | `firmware` | which of `qmk` and `zmk` it works with, and [what it adds there](firmware.md#how-it-is-made). A controller names exactly one: that is the build's firmware |
 | `items` | what else to buy for it: a cable, screws, a battery |
 | `encoder` | a module's knob: its two signals, and its pulses and detents per turn |
+| `pointer` | what moves the pointer on a module: its [sensor](pointing.md#how-it-works), how it is turned, its speeds, and the layers in which it scrolls or slows down |
+| `screen` | a module's display: its size and its address |
+| `keys`, `keymap` | a module's [keys](port.md#keys-on-a-module), and what they do in each layer unless the keyboard's keymap says it |
 | `needs.signals` | the signals it uses, from `tuple_kb/core/signals.py`. I2C and SPI lines, the rows and the LED data can be shared, any other belongs to one plugin per half |
 | `needs.fast` | those of its signals that change faster than 10 kHz. Some pins of the nRF52840 can't |
 | `needs.current_ma` | the most it draws from each rail (`3V3`, `5V`; a module has `RAW` instead of `5V`), per half |

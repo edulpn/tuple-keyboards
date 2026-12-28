@@ -1,0 +1,11 @@
+description: A layer while it is held, a key when it is tapped, and the pointer already does what it does in that layer before it is decided
+
+compatible: "tuple,behavior-layer-tap"
+
+include: two_param.yaml
+
+properties:
+  decides:
+    type: phandle
+    required: true
+    description: One of ZMK's behaviors of the kind hold-tap, with a layer as its first parameter.

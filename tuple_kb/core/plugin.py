@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from tuple_kb.core.carrier import Carrier
-from tuple_kb.core.firmware import Encoder, Fragment
+from tuple_kb.core.firmware import Encoder, Fragment, ModuleKey, Pointer, Screen
 from tuple_kb.core.parts import Item, Part
 from tuple_kb.core.signals import Signal
 from tuple_kb.core.solids import XYZ, Cylinder, Shape, Step
@@ -35,7 +35,6 @@ class Needs:
     brightness: int = 255                                               # of 255: the LEDs' most, which that counts with
     i2c: tuple[int, ...] = ()                                           # its addresses
     features: frozenset[str] = frozenset()                              # what another plugin has to provide
-    button: bool = False                                                # a push button from COL1 to ROW4: `schematic.MODULE_KEY`
 
 
 @dataclass(frozen=True)
@@ -84,3 +83,7 @@ class Plugin:
     carrier: Carrier | None = None                                      # a module's own board
     body: Body | None = None                                            # a module's shapes in the case
     encoder: Encoder | None = None                                      # a module's knob
+    pointer: Pointer | None = None                                      # what moves the pointer on it
+    screen: Screen | None = None                                        # the display on it
+    keys: tuple[ModuleKey, ...] = ()                                    # and its keys
+    keymap: Mapping[str, str] = field(default_factory=dict)             # layer: what they do, unless the keyboard's keymap says it

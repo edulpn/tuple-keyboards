@@ -33,10 +33,11 @@ def test_the_builds_their_controllers_and_firmware():
 
 def test_the_parts_fitted_on_each_half():
     always = {"key-switches": "mx-hotswap-socket", "key-diodes": "1n4148w", "reset-button": "button-6mm",
-              "module-connector": "port-fpc-22"}
+              "module-connector": "port-fpc-22", "module-fuse": "smd1206p050tf"}
     cable = {"controller": "rp2040-ce", "link-jack": "usb-c-jack", "link-fuse": "mf-msmf075",
-             "link-resistor-tx": "resistor-470", "link-resistor-rx": "resistor-470",
-             "link-capacitor-tx": "capacitor-680p", "link-capacitor-rx": "capacitor-680p"}
+             "link-surge-tx": "pesd5v0u1ba", "link-surge-rx": "pesd5v0u1ba",
+             "link-resistor-tx": "resistor-680", "link-resistor-rx": "resistor-680",
+             "link-capacitor-tx": "capacitor-560p", "link-capacitor-rx": "capacitor-560p"}
     leds = {"key-leds": "sk6812-mini-e", "led-capacitors": "capacitor-100n", "led-buffer": "sn74lv1t34",
             "led-resistor": "resistor-330", "led-buffer-capacitor": "capacitor-100n"}
     builds = {"wired": cable, "wired-rgb": cable | leds,

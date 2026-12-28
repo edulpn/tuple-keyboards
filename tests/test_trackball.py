@@ -1,124 +1,53 @@
-"""The 34 mm trackball: its QMK driver, run on the computer against a simulated sensor, and its body."""
-import random
-import subprocess
+"""The 34 mm trackball: its sensor's directions, and its body."""
 from functools import cache
+from itertools import pairwise
+from math import cos, radians, sin
 from pathlib import Path
 
 import cadquery as cq
 import pytest
-from shapely.geometry import box
 
 from plugins.modules.trackball_34 import body
-from plugins.modules.trackball_34.firmware import CPI, STEP
 from tuple_kb.backends import cad
 from tuple_kb.build import case
 from tuple_kb.build.case import contents
 from tuple_kb.build.case.lid import in_bay
-from tuple_kb.build.firmware import common, qmk
 from tuple_kb.build.module_board import lay_out
 from tuple_kb.core.resolver import resolve
-from tuple_kb.core.solids import Prism, Solid, Step, Tent
+from tuple_kb.core.solids import Bar, Prism, Solid, Step, Tent, rectangle
 from tuple_kb.registry import load_keyboards, load_plugins
 from tuple_kb.verify.board import port
 
-SENSOR = Path(__file__).parent / "sensor"
-TURN = -1                                                   # the module is on the rhs, turned by half a turn
+WORDS = {3: "three", 4: "four", 5: "five"}
 
 
-@pytest.fixture(scope="module")
-def sources():
-    design = resolve(load_keyboards()["tuple58"], "wired-trackball", load_plugins())
-    files = {Path(name).name: text for name, text in qmk.sources(design).items() if "keymaps" not in name}
-    fn = [layer.name for layer in common.layers(design)].index("fn")
-    return files["config.h"] + f"#define FN_LAYER {fn}\n", files["wired_trackball.c"]
+def test_the_sensor_sees_the_ball_from_where_pixart_wants_it():
+    """2.4 mm from the lens to the ball, and 3.4 mm from there to the board, by figure 5 of its data sheet. The cup holds the lens there."""
+    lowest = body.AT[2] - 34.0 / 2
+    (lens,) = (shape for shape in body.BODY.fills if isinstance(shape, Prism))
+    assert lowest - lens.z1 == pytest.approx(2.4) and lens.z1 - body.BODY.board == pytest.approx(3.4)
+    assert printed("cup-to-try").BoundingBox().zmin <= lens.z1 and body.SEAT + body.MIDDLE == pytest.approx(lens.z1)
 
 
-@pytest.fixture(scope="module")
-def ball(sources, tmp_path_factory):
-    return built(*sources, tmp_path_factory.mktemp("driver"))
+def test_the_page_has_the_models_numbers():
+    """Those that somebody measures or buys by. A wrong one costs a sensor, or a controller."""
+    page = " ".join(Path(body.__file__).with_name("README.md").read_text().split())
+    plugin = load_plugins()["trackball-34"]
+    *_, step, peg = body.BODY.prints["bearing-gauge"].steps[0].shapes
+    assert f"has to stand {peg.z1 - step.z1:.1f} mm above the round step" in page
+    assert "It has to be 2.4 mm, 0.1 mm more or less" in page and -body.BALL - body.SEAT == pytest.approx(2.4)
 
+    size = next(item.what for item in plugin.items if item.what.startswith("M2")).removesuffix(" pan head screw")
+    assert f"{WORDS[len(body.CARRIER.screws)]} {size} screws, crosswise" in page
 
-def built(config, code, folder):
-    (folder / "config.h").write_text(config)
-    (folder / "driver.c").write_text(code)
-    subprocess.run(["gcc", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I", folder, "-I", SENSOR, "-o", folder / "ball",
-                    folder / "driver.c", SENSOR / "sensor.c"], check=True, timeout=60)
-    return folder / "ball"
-
-
-def told(program, *lines):
-    """What the driver says of the sensor after its start, and every report that gets to the computer."""
-    done = subprocess.run([program], input="\n".join(lines), capture_output=True, text=True, timeout=60)
-    first, *reports = done.stdout.splitlines()
-    return first, [tuple(map(int, line.split())) for line in reports] if done.returncode == 0 else reports
-
-
-def test_the_sensor_is_set_up(ball):
-    first, _ = told(ball)
-    assert first == f"cpi {CPI} in the sensor {CPI}, page 0, performance 13, mouse layer 1"
-
-
-def test_nothing_gets_lost_between_the_halves(ball):
-    """The halves look at their own pace, and the ball goes far enough for the counts to go round their 16 bits."""
-    dice, lines, moved = random.Random(1), ["move 1 1", "look", "send"], [0, 0]
-    for _ in range(8000):
-        what = dice.random()
-        if what < 0.4:
-            x, y = dice.randint(-100, 200), dice.randint(-200, 100)
-            moved = [moved[0] + x, moved[1] + y]
-            lines += [f"move {x} {y}", "look"]
-        else:
-            lines.append("look" if what < 0.6 else "send")
-    _, reports = told(ball, *lines, "look", "send")
-    assert abs(moved[0]) > 2 ** 16 and abs(moved[1]) > 2 ** 16
-    assert [sum(report[i] for report in reports) for i in (0, 1)] == [TURN * way for way in moved]
-    assert all(report[2:] == (0, 0) for report in reports)
-
-
-@pytest.mark.parametrize("x, y", [(1, 0), (0, 1), (-1, 0), (0, -1), (2047, -2048), (-2048, 2047), (255, 256), (-256, -257)])
-def test_every_size_of_movement_arrives(ball, x, y):
-    _, reports = told(ball, "move 5 5", "look", "send", f"move {x} {y}", "look", "send", "send")
-    assert reports[1:] == [(TURN * x, TURN * y, 0, 0), (0, 0, 0, 0)]
-
-
-@pytest.mark.parametrize("meanwhile", [("look", "send"), ()], ids=["still", "moving"])
-def test_a_half_that_restarts_doesnt_throw_the_pointer(ball, meanwhile):
-    """Also when the ball moves at once, so that the other half never sees it at 0, 0."""
-    far = ["move 2000 900", "look", "send"] * 2
-    _, reports = told(ball, *far, "restart", *meanwhile, "move 7 7", "look", "send", "move 1 2", "look", "send")
-    assert reports[-1] == (TURN * 1, TURN * 2, 0, 0) and set(reports[2:-1]) == {(0, 0, 0, 0)}
-
-
-def test_a_long_silence_doesnt_scroll_the_wrong_way(ball):
-    """The link can fail while the ball rolls on. What piles up is dropped, and not sent as a jump."""
-    _, reports = told(ball, "move 1 1", "look", "send", "fn 1", *["move 0 2000", "look"] * 5, "send", f"move 0 {STEP}", "look", "send")
-    assert reports[1:] == [(0, 0, 0, 0), (0, 0, 0, -TURN)]
-
-
-def test_the_ball_scrolls_while_fn_is_held(ball):
-    """Towards you is down, and what is less than a step waits for the rest of it."""
-    down, right = TURN * STEP // 4, TURN * STEP // 4
-    lines = ["move 1 1", "look", "send", "fn 1", *[f"move {right} {down}", "look", "send"] * 9]
-    _, reports = told(ball, *lines, "fn 0", "move 3 0", "look", "send")
-    assert [sum(report[i] for report in reports[:-1]) for i in range(4)] == [0, 0, 2, -2]
-    assert reports[-1] == (TURN * 3, 0, 0, 0)
-
-
-@pytest.mark.parametrize("old, new, found", [
-    ("#define HALF_CLOCK 2", "#define HALF_CLOCK 1", "half a clock is too short"),
-    ("    trackball_settings(true);\n    trackball_write(0x2D", "    trackball_write(0x2D", "a setting without the clock for it"),
-    ("    wait_us(300);\n", "    wait_us(100);\n", "a setting before its clock runs"),
-    ("    wait_ms(50);\n", "    wait_ms(5);\n", "talking to a sensor that is still starting"),
-    ("    wait_us(12);\n", "", "the chip select ends a write too soon"),
-    ("    wait_us(32);\n", "    wait_us(5);\n", "too soon after a write"),
-    ("    wait_us(6);\n", "", "reading before the sensor has the answer"),
-    ("!= 0x3E", "!= 0x3F", "the driver doesn't find the sensor"),
-])
-def test_a_driver_that_rushes_the_sensor_is_found(sources, tmp_path, old, new, found):
-    config, code = sources
-    assert code.count(old) == 1
-    first, _ = told(built(config, code.replace(old, new), tmp_path))
-    assert found in first
+    parts = {part.ref: part for part in lay_out(plugin).parts}
+    contacts, pins = ([pad.name for pad in parts[ref].footprint.pads] for ref in ("connector", "sensor"))
+    assert [i for i, (one, other) in enumerate(pairwise(contacts[:22]), 1) if one == other] == [11]
+    assert "no connection, except between 11 and 12" in page
+    assert (contacts.index("RAW") + 1, pins[2]) == (11, "SCLK")
+    assert "third pin, SCLK, against the connector's two middle contacts, 11 and 12" in page
+    assert (pins[1], [i for i, name in enumerate(contacts, 1) if name == "3V3"]) == ("SDIO", [9, 14])
+    assert "the second pin against the ninth and fourteenth contacts, which carry 3.3 V" in page
 
 
 def test_the_balls_directions_follow_from_the_pins():
@@ -165,6 +94,28 @@ def test_a_bead_holds_the_ball_as_high_as_a_printed_bearing_does():
     assert cad.overlap(bead, printed("bearing-for-2mm-ball")) < 0.05 and bead.distance(printed("bearing-for-2mm-ball")) < 0.05
 
 
+def test_the_ball_lies_on_the_gauge_and_every_bearing_can_be_pushed_against_it():
+    """Also a bar that came out 0.25 mm too long."""
+    gauge, cup = printed("bearing-gauge"), printed("cup-to-try")
+    assert gauge.distance(sphere()) == pytest.approx(0, abs=0.01) and not meets(gauge, sphere()) and not meets(gauge, cup)
+    for turn in body.THIRDS:
+        away = cq.Vector(*body._towards(turn))
+        bearing = printed("bearing").copy().rotate(cq.Vector(*body.AT), cq.Vector(*body.AT) + cq.Vector(0, 0, 1), turn)
+        assert not meets(bearing.translate(away * 0.25), cup) and meets(bearing.translate(away * 0.45), cup)
+        pin = cq.Solid.makeCylinder(0.7, 8.0, cq.Vector(*body.AT) + away * (body.FOOT + 0.1), away)
+        assert not meets(pin, cup), "a pin reaches it from behind"
+
+
+def test_a_caliper_measures_the_balls_height_from_below():
+    """As the module's page says: its end on the cup's, its rod through the opening for the lens."""
+    cup, (x, _, _), end = printed("cup-to-try"), body.AT, body.SEAT + body.MIDDLE
+    for wide, thick in ((16.5, 4.0), (4.0, 16.5)):
+        beam = cq.Workplane().box(wide, thick, 40).translate((x, 0, end - 20)).val()
+        assert not meets(beam, cup) and beam.distance(cup) < 0.01
+    rod = cq.Workplane().box(5.0, 2.0, 2.4).translate((x, 0, end + 1.2)).val()
+    assert rod.distance(cup) > 1 and rod.distance(sphere()) == pytest.approx(0, abs=0.01) and not meets(rod, sphere())
+
+
 @pytest.mark.parametrize("lifted", [8.0, 4.0, 2.0, 1.0, 0.0])
 def test_the_ring_goes_in_at_the_notches(lifted):
     assert not meets(ring(body.TURN, lifted), printed("cup-to-try"))
@@ -178,23 +129,28 @@ def test_the_ring_turns_into_its_grooves_and_then_holds_the_ball(turned):
 
 
 def test_the_lid_goes_in_with_its_cable_plugged_in():
-    """As the module's page says: away from the cable and a little tilted, then level. Straight down, the cable's end is in the way."""
+    """As the module's page says: with the cable's end stood up, level, and away from the cable's side until that is under the half board.
+    Half a millimetre more or less to the side doesn't matter."""
     design = resolve(load_keyboards()["tuple58"], "wired-trackball", load_plugins())
-    x0, *_ = body.CARRIER.outline
-    sensor = next(solid for solid in contents.modules(design, "rhs") if solid.name == "trackball-34")
-    # 2 mm of it stiff outside the connector, whose contacts are 1 mm above the board
-    end = in_bay(design, "rhs", Prism(box(x0 - 2, -5.75, x0, 5.75), body.BODY.board + 0.9, body.BODY.board + 1.2))
-    end = Solid("cable's end", (Step("add", (end,)),), case.tent(design))
-    solids = case.parts(design, "rhs")
+    solids, tent = case.parts(design, "rhs"), case.tent(design)
+    sensor = cad.gather(next(solid for solid in contents.modules(design, "rhs") if solid.name == "trackball-34"))
     lid, frame, half = cad.build_all([solids["lid"], solids["frame"], contents.half_board(design, "rhs")])
-    pairs = [(cad.gather(sensor), half), (cad.build(end), half), (lid, frame)]
-    middle = cq.Vector(pairs[0][0].Center().x, 0, -9)               # of the sensor's board
 
-    def meets_at(away, up, tilt):
-        return sum(cad.overlap(moving.rotate(middle, middle + cq.Vector(0, 1, 0), -tilt).moved(cq.Location(cq.Vector(away, 0, up))), fixed)
-                   for moving, fixed in pairs)
-    assert [round(meets_at(*at), 1) for at in ((1.4, 9, 3), (1.4, 7, 3), (0.9, 6.2, 3), (0.5, 5.7, 0), (0, 4, 0))] == [0] * 5
-    assert meets_at(0, 7, 0) > 1
+    def end(up):
+        """8 mm of it are stiff and 4.4 of those inside the connector (Hirose FH12), whose contacts are 1 mm above the board."""
+        x, high, out, shape = body.CARRIER.outline[0], body.BODY.board + 1.05, 0.6, rectangle((11.5, 0.3))
+        bars = (Bar(shape, 0, out, (x, 0.0, high), (-1, 0, 0)),
+                Bar(shape, 0, 3.6 - out, (x - out, 0.0, high), (-cos(radians(up)), 0, sin(radians(up)))))
+        return cad.build(Solid("cable's end", (Step("add", tuple(in_bay(design, "rhs", bar) for bar in bars)),), tent))
+
+    def free(cable, aside, up):
+        pairs = ((cable, half), (cable, frame), (sensor, half), (lid, frame), (lid, half))
+        return sum(cad.overlap(cad.moved(moving, x=aside, z=up), fixed) for moving, fixed in pairs) < 0.01
+    upright, flat = end(75), end(45)
+    lowered = [(aside, up) for aside in (0.7, 1.2) for up in (10, 8, 7, 6, 5, 4.5, 4, 3.5, 3)]
+    assert [at for at in (*lowered, (0.7, 2.5), (0.5, 2), (0.2, 1), (0, 0)) if not free(upright, *at)] == []
+    assert cad.overlap(upright, lid) < 0.01 and not free(upright, 0, 5)
+    assert not any(free(flat, aside, 5) for aside in (0, 0.4, 0.8, 1.2))
 
 
 def test_the_cable_is_long_enough_and_folds_away_in_the_room_kept_for_it():

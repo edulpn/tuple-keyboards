@@ -12,7 +12,7 @@ from shapely.geometry import Polygon
 
 from tuple_kb.core.board import XY, Area, Board, Footprint, Hole, Pad, Placed, Text, Via
 
-CLEARANCE, TRACK, EDGE = 0.2, 0.25, 0.4         # mm: between nets, the usual track, copper to the board's edge
+CLEARANCE, TRACK = 0.2, 0.25            # mm: between nets, and the usual track
 LAYER = {"F": pcbnew.F_Cu, "B": pcbnew.B_Cu}
 PRINT = {"F": pcbnew.F_SilkS, "B": pcbnew.B_SilkS}
 BARE = {"F": (pcbnew.F_Cu, pcbnew.F_Mask), "B": (pcbnew.B_Cu, pcbnew.B_Mask)}
@@ -178,7 +178,8 @@ def _rules(out) -> None:
 
 
 def _nets(out, board: Board) -> dict[str, pcbnew.NETINFO_ITEM]:
-    names = sorted({str(net) for _, _, net in board.pads() if net})
+    laid = {str(copper.net) for copper in (*board.tracks, *board.vias, *board.areas) if copper.net}
+    names = sorted(laid | {str(net) for _, _, net in board.pads() if net})
     nets = {}
     for name in names:
         nets[name] = pcbnew.NETINFO_ITEM(out, name)

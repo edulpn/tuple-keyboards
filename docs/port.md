@@ -41,6 +41,7 @@ Which pin of which controller each one is: [Controllers](controllers.md#pins).
 - **I2C pull-ups are on the module.** Address 0x50 is kept for a small memory chip that says what a module is. No module has one yet.
 - **Logic is 3.3 V, LED data isn't always.** Behind the keys' RGB it comes from the last of them, at 5 V. Otherwise the controller gives it, at 3.3 V.
 - **So a module's lights run from RAW,** through a buffer that is fed from RAW and reads both, such as the half board's own SN74LV1T34. Never put LED data on a pin that takes 3.3 V at most.
+- **RAW comes through a resettable fuse for 0.4 A** on the half board, so a short in the cable or on a module trips it.
 - **RAW is 3.0 to 5.25 V,** and stays on while a wireless half sleeps. What a module runs from it has to switch off together with 3V3, or it empties the battery.
 - **The module's connector sits at most 9 to 11 mm to the right of the bay's middle,** depending on its height. Further out, the 50 mm cable is too short: both its ends are stiff for 8 mm, so it turns back only after that. A [check](checks.md#the-modules-boards) works it out for each module.
 - **The mechanical side** is part of it as well: the connector lies on the [bay's middle line](modules.md#connector), and the module's own board has to fit the bay.
@@ -50,7 +51,7 @@ The [resolver](code.md#the-resolver) refuses a module that asks for something th
 ## If the cable is wrong
 
 - **The wrong way round,** it joins contact 1 to 22, 2 to 21 and so on. The supplies are in the middle and mirror each other: RAW meets RAW, 3V3 meets 3V3 and ground meets ground. Every other contact meets a signal. So the module doesn't work, and nothing gets a supply that it isn't made for. A [check](checks.md#the-board) compares all 22.
-- **One contact off,** RAW meets ground and never a signal. That is a short, so look at the cable before switching on: it has to sit straight, and as deep on both sides.
+- **One contact off,** RAW and 3V3 both meet ground. That is a short, and only RAW has a fuse. So before any power, look whether the cable sits straight and as deep on both sides, and [measure](building.md#9-modules) that VCC and GND aren't connected.
 - **The other kind of cable,** with its contacts on opposite sides (type B), touches nothing at one end.
 
 ## Keys on a module
@@ -63,9 +64,9 @@ There are three ways, from the simplest to the largest:
 | **a small matrix** | the five rows, and any free line as a column | 5 keys per line, 40 with all eight | a diode per key | the controller scans them with its own keys, so they are as fast and wake a sleeping half in the same way |
 | **a chip on I2C** | SDA, SCL, and GPIO1 to call | what the chip has | the chip, its pull-ups | for a module whose keys and other parts need more lines than there are |
 
-**For a macro pad, take the matrix.** It needs no chip and no firmware of its own. I2C is the way out when the lines run out, such as for 20 keys beside a screen with touch, or when the module has a controller of its own anyway.
+**For a macro pad, take the matrix.** It needs no chip and no code of its own. The lines would do for 40 keys, but a [bay](modules.md#bays) has room for four at the usual spacing. I2C is the way out when the lines run out, or when the module has a controller of its own anyway.
 
-**The [firmware generator](firmware.md#how-it-is-made) knows the push button only.** QMK and ZMK can both give one half more columns than the other; generating that comes with the first module that has a matrix.
+**A module's [plugin](plugins.md) lists its keys,** each with its row, its column and its place, and what they do in each layer. The [firmware generator](firmware.md#how-it-is-made) adds them to that half's matrix, on either half, and the keyboard's keymap can say otherwise. The [firmware check](checks.md#the-firmware) follows each one from its switch through the module's board and the port to the controller's pin.
 
 ## Lights on a module
 
@@ -85,7 +86,7 @@ On a battery the lights need a switch on the module: an SK6812 draws [1 mA even 
 
 - a trackpad with three buttons, and a pointing stick with three;
 - a trackball with four buttons and lights;
-- macro pads: 5 × 4 keys with lights, and 5 × 8 keys;
+- a macro pad with lights, and one with a screen;
 - three knobs with push buttons;
 - a touch screen with a button;
 - a joystick with a button;

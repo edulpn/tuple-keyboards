@@ -74,6 +74,7 @@ def sensor(d):
 
 
 LOWEST, HIGHEST = (f"the sensor's {which} supply for its pins" for which in ("lowest", "highest"))
+ABOVE = "the controller's signals over the sensor's supply"
 BROKEN = {      # the circuit, what is changed in it: (where, name, value), and the checks that have to fail
     "small resistors at the pins": (plugging, [(values, "LINK_OHMS", 100.0)], {OFF + INTO}),
     "small resistors and no capacitors at the pins": (plugging, [(values, "LINK_OHMS", 100.0), (values, "LINK_FARADS", (0.0, 0.0))],
@@ -98,6 +99,7 @@ BROKEN = {      # the circuit, what is changed in it: (where, name, value), and 
     "a large resistor to the sensor": (sensor, [(values, "ONE_LINE_OHMS", 22e3)], {LATE}),
     "the sensor's fastest clock": (sensor, [(values, "ONE_LINE_HZ", 2e6)], {LATE, ANSWER}),
     "the controller's 3.3 V for the sensor's pins": (sensor, [(values, "SENSOR_SUPPLY", values.LOGIC_VOLTS)], {HIGHEST}),
+    "a regulator that gives 2.8 V for them": (sensor, [(values, "SENSOR_SUPPLY", (2.8, 2.9))], {ABOVE}),
     "a regulator that gives too little for them": (sensor, [(values, "SENSOR_SUPPLY", (1.6, 3.06))], {LOWEST, ONE}),
 }
 
@@ -122,24 +124,25 @@ def test_the_figures():
     expected = {
         LOWEST: 2.94,
         HIGHEST: 3.06,
+        ABOVE: 0.46,
         LATE: 540,
         ZERO: 12,
         ONE: 76,
         THROUGH: 0.67,
         ANSWER: 320,
         OFF + ROOM: 0.26,
-        OFF + INTO: 3.6,
-        OFF + LOW: -0.37,
+        OFF + INTO: 2.7,
+        OFF + LOW: -0.41,
         OFF + RAIL: 3.16,
-        OFF + HEARS: 0.04,
+        OFF + HEARS: 0.05,
         RUNNING + ROOM: 0.21,
-        RUNNING + LOW: -0.04,
+        RUNNING + LOW: -0.03,
         RUNNING + RAIL: 3.39,
-        RUNNING + HEARS: 0.04,
+        RUNNING + HEARS: 0.05,
         "a computer on the link jack: highest pin": 3.60,
-        "a computer on the link jack: current out of a pin": 6,
-        "link data: a one": 2.62,
-        "link data: a zero": 0.51,
+        "a computer on the link jack: current out of a pin": 5,
+        "link data: a one": 2.49,
+        "link data: a zero": 0.61,
         "supply of the far half's last LED": 3.73,
         "the LED buffer's lowest supply": 3.73,
         "the controller's one at the LED buffer": 3.15,

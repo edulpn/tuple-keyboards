@@ -15,6 +15,7 @@ from tuple_kb.core.parts import M2_INSERT
 from tuple_kb.core.resolver import resolve
 from tuple_kb.core.solids import Cylinder, Prism, Solid, Step
 from tuple_kb.verify import case as verify
+from tuple_kb.verify.case import rests, stands
 
 
 @pytest.fixture(scope="module")
@@ -38,10 +39,11 @@ def test_the_frames_screws_clear_the_board_and_the_bevel(design):
         assert outer.exterior.distance(at) - s.INSERT - in_at_the_holes_end >= 0.95
 
 
-def test_a_12_mm_screw_fills_the_insert_and_stops_before_the_end():
-    """Countersunk screws are measured with their head, which lies in the cone below HEAD_TOP."""
+def test_a_12_mm_screw_holds_in_the_insert_and_stops_before_the_end():
+    """Countersunk screws are measured with their head, which lies in the cone below HEAD_TOP. One may be longer than it should be, and
+    its head flatter, and molten plastic fills some of the hole."""
     end = s.HEAD_TOP - (s.HEAD - s.SCREW) + 12.0
-    assert s.SEAM + 4.0 <= end <= s.SEAM + s.INSERT_DEEP
+    assert s.SEAM + 3.0 <= end <= s.SEAM + s.INSERT_DEEP - 1.0
 
 
 def test_foam_meets_bare_board(design):
@@ -97,13 +99,95 @@ def test_whatever_is_in_the_way_is_found(design):
     assert failed(verify.fits(good | {"tub": roofed}, {}, "lhs")) == {"the plate goes in with the board on it"}
 
 
+BUILT = {}                              # what a test didn't change is there from the one before
+
+
+def built(design, side="lhs", only=()):
+    """In other processes, which give their memory back."""
+    solids = {name: solid for name, solid in case.parts(design, side).items() if name in only or not only}
+    new = [solid for solid in solids.values() if solid not in BUILT]
+    BUILT.update(zip(new, cad.build_all(new), strict=True))
+    return {name: BUILT[solid] for name, solid in solids.items()}
+
+
+def alone(work, *given):
+    """In a process of its own: two whole parts that are compared take up to 4 GB, which a test's own process would keep."""
+    return cad.side_by_side(work, *([each] for each in given))[0]
+
+
+def fits(bodies, inside):
+    return next(verify.fits(bodies, inside, "lhs"))
+
+
+def foam(bodies, tent, places):
+    return list(rests.foam(bodies, tent, places, "lhs"))
+
+
+def together(bodies, tent):
+    return list(verify._together(bodies, {}, tent, "lhs"))
+
+
+def beside(design, name, x, y):
+    """A keyboard whose case takes a part to be somewhere else than it is."""
+    place = design.keyboard.places[name]
+    elsewhere = {**design.keyboard.places, name: replace(place, x=place.x + x, y=place.y + y)}
+    return replace(design, keyboard=replace(design.keyboard, places=elsewhere))
+
+
+@pytest.mark.parametrize(("wrong", "reaches"), [
+    ({"JACK_UP": s.JACK_UP + 3}, "link plug"), ({"HEADER": s.HEADER + 3}, "usb plug"), ({"HEADER": s.HEADER - 3}, "usb plug"),
+    ({"FINGER": (6.0, 8.0)}, "fingertip"),
+    (("link-jack", 0, 5), "link plug"), (("battery-switch", -8, 0), "switch's lever"), (("reset-button", 0, -6), "paper clip"),
+])
+def test_an_opening_in_the_wrong_place_is_found(design, monkeypatch, wrong, reaches):
+    """What comes in from outside is placed by the parts on the board, so it doesn't move along with its opening."""
+    what = {solid.name: cad.gather(solid) for solid in contents.from_outside(design)}
+    if isinstance(wrong, dict):
+        for size, value in wrong.items():
+            monkeypatch.setattr(s, size, value)
+    bodies = built(design if isinstance(wrong, dict) else beside(design, *wrong))
+    found = alone(fits, bodies, {reaches: what[reaches]})
+    assert not found.ok and reaches in found.found
+
+
+def test_what_has_to_touch_does(design, monkeypatch):
+    tent, bodies = case.tent(design), built(design)
+    assert not failed(alone(foam, bodies, tent, rests.places(design)))
+    gone = Prism(box(-200, -200, outlines.inside(design).bounds[0] + 6, 200), -20, 5)
+    (tub,) = cad.build_all([case.parts(design, "lhs")["tub"].cut(gone)])
+    cut = bodies | {"tub": tub}
+    assert failed(alone(foam, cut, tent, rests.places(design))) == {"foam between plate and tub is squeezed"}
+    monkeypatch.setattr(s, "PAD", 3.0)                              # as thick as the tape: nothing presses it
+    assert len(failed(alone(foam, built(design), tent, rests.places(design)))) == 4
+    monkeypatch.undo()
+    monkeypatch.setattr(s, "LIP_GAP", 0.0)
+    assert "the frame lies in the tub with 0.15 mm to spare" in failed(alone(together, built(design), tent))
+
+
+def test_a_thread_goes_under_the_battery(design):
+    """Through its tape, from one side of its frame to the other."""
+    x, y = design.keyboard.case.battery
+    thread = Solid("thread", (Step("add", (Prism(box(x - 20, y - 8, x + 20, y + 8), -s.DEEP, 0, floor=s.FLOOR + 1.0),)),
+                              Step("cut", (Prism(box(-200, -200, 200, 200), -s.DEEP, 0, floor=s.FLOOR + 0.01),))), case.tent(design))
+    assert alone(cad.overlap, cad.build(thread), built(design, only=["tub"])["tub"]) < 0.01
+
+
+def test_posts_that_end_too_high_are_found(monkeypatch):
+    trackball = resolve(registry.load_keyboards()["tuple58"], "wireless-trackball", registry.load_plugins())
+    lid, rings = built(trackball, "rhs", ["lid"])["lid"], rests.rings(trackball, "rhs")
+    assert not failed(rests.posts(lid, rings, "rhs"))
+    monkeypatch.setattr(rests, "OVER", rests.OVER - 1.5)            # the board that much lower than the posts end
+    assert failed(rests.posts(lid, rests.rings(trackball, "rhs"), "rhs"))
+
+
 def test_what_cant_be_printed_is_found(design):
     lying = {"lid": block(design, "lid", 0, 0, 20, 20, 9, 11)}
     assert failed(verify.printed(lying, case.tent(design), "lhs")) == set()
     table = Solid("lid", (Step("add", (Prism(box(0, 0, 20, 20), 5, 7), Prism(box(8, 8, 12, 12), 6, 11))),), case.tent(design))
-    assert failed(verify.printed({"lid": cad.build(table)}, case.tent(design), "lhs")) == {"lid prints without supports"}
+    assert failed(verify.printed({"lid": cad.build(table)}, case.tent(design), "lhs")) == {
+        "lid prints without supports", "nothing of lid starts in the air"}
     two = Solid("lid", (Step("add", (Prism(box(0, 0, 5, 5), 9, 11), Prism(box(8, 8, 12, 12), 9, 11))),), case.tent(design))
-    assert failed(verify.printed({"lid": cad.build(two)}, case.tent(design), "lhs")) == {"each part is one whole piece"}
+    assert failed(verify.printed({"lid": cad.build(two)}, case.tent(design), "lhs")) == {"lid is one whole piece"}
 
 
 def test_a_shelf_that_reaches_out_too_far_is_found(design):
@@ -121,6 +205,18 @@ def test_an_insert_without_plastic_round_it_is_found(design):
         assert verify.held({"plate": body}, {"plate": [Cylinder((10, 10), 1.6, 0, 3)]}, case.tent(design), "lhs").ok == good
 
 
+def test_feet_that_let_it_tip_are_found(design):
+    """The corners look right for four feet, but then the long thumb key hangs out past them."""
+    square, middle = [(0, 0), (0, 100), (100, 100), (100, 0)], [(400.0, 50, 50)]
+    for y, good in ((-19, True), (-21, False)):                     # 3.92 N, 50 mm inside the edge
+        assert stands.firm(square, middle, [(50, y, 40)]).ok == good
+    assert not stands.firm(square, [(400.0, 50, 101)], [(50, 50, 40)]).ok
+    keyboard = design.keyboard
+    for feet, good in ((keyboard.case.feet, True), (((-19.0, -56.0),), False), ((case.screws(design)[0],), False)):
+        changed = replace(design, keyboard=replace(keyboard, case=replace(keyboard.case, feet=feet)))
+        assert stands.room_for_feet(changed).ok == good
+
+
 def test_a_lid_that_sits_too_tight_is_found(design):
     lid = block(design, "lid", 0, 0, 20, 20, 9, 11)
     for gap, good in ((0.2, True), (0.1, False)):
@@ -131,10 +227,49 @@ def test_a_part_that_is_too_tall_for_the_case_is_found(design):
     """The battery socket on the upper face, where it was first."""
     half = design.halves["lhs"]
     tall = replace(half, parts={**half.parts, "battery-switch": replace(half.parts["battery-switch"], height=10.5)})
-    lid = cad.build(case.parts(design, "lhs")["lid"])
+    lid = built(design, only=["lid"])["lid"]
     for changed, clear in ((half, True), (tall, False)):
         board = cad.gather(contents.half_board(replace(design, halves={**design.halves, "lhs": changed}), "lhs"))
-        assert (cad.overlap(board, lid) < verify.SHARED) == clear
+        assert (alone(cad.overlap, board, lid) < verify.SHARED) == clear
+
+
+@pytest.mark.parametrize("size, wrong, part, content", (
+    ("SWITCH", 13.0, "plate", "switches"),
+    ("SCREW", 1.3, "tub", "frame's screws"),
+    ("LID_SCREW", 0.8, "lid", "lid's screws"),
+    ("SMALL_INSERT", 0.9, "frame", "lid's screws"),
+    ("SMALL_INSERT_DEEP", 2.5, "plate", "half board"),
+))
+def test_a_hole_that_its_screw_or_switch_doesnt_fit_is_found(design, monkeypatch, size, wrong, part, content):
+    def shared():
+        inside = next(solid for solid in contents.of(design, "lhs") if solid.name == content)
+        return alone(cad.overlap, built(design, only=[part])[part], cad.gather(inside))
+    assert shared() < verify.SHARED
+    monkeypatch.setattr(s, size, wrong)
+    assert shared() > verify.SHARED
+
+
+def test_two_layers_of_tape_under_the_battery_would_be_too_much(monkeypatch):
+    """The trackball's board is above it."""
+    trackball = resolve(registry.load_keyboards()["tuple58"], "wireless-trackball", registry.load_plugins())
+    (sensor,) = (cad.gather(solid) for solid in contents.modules(trackball, "rhs") if solid.name == "trackball-34")
+    assert cad.overlap(cad.gather(contents.battery(trackball)), sensor) < verify.SHARED
+    monkeypatch.setattr(contents, "BATTERY", contents.BATTERY + 1.0)
+    assert cad.overlap(cad.gather(contents.battery(trackball)), sensor) > verify.SHARED
+
+
+def test_a_module_that_nearly_touches_the_frame_is_found(design):
+    away, pad = block(design, "tub", 90, 90, 99, 99, 0, 1), {"pad": block(design, "pad", 0, 0, 20, 20, 5, 8)}
+    for gap, good in ((0.5, True), (0.3, False)):
+        around = {"tub": away, "frame": block(design, "frame", 20 + gap, 0, 30, 20, 5, 11)}
+        assert (failed(verify.fits(around, pad, "rhs", ["pad"])) == set()) == good
+
+
+def test_a_seam_without_room_for_the_first_layers_is_found(design):
+    lid = block(design, "lid", 0, 0, 20, 20, 10.9, 11)
+    for gap, good in ((0.5, True), (0.2, False)):
+        (check,) = verify._seam(lid, block(design, "frame", 20 + gap, 0, 30, 20, 10.9, 11), "lhs")
+        assert check.ok == good
 
 
 def test_the_files_lie_on_the_bed(design, tmp_path):
@@ -142,7 +277,8 @@ def test_the_files_lie_on_the_bed(design, tmp_path):
     written = files.files([design, other], tmp_path)
     case_parts = {f"{side}-{part}" for side in ("lhs", "rhs") for part in ("tub", "plate", "frame")}
     lids = {"lhs-lid-knob-ec11", "rhs-lid-trackpad-tps43", "rhs-lid-trackball-34"}
-    own = {f"rhs-trackball-34-{part}" for part in ("bearing", "bearing-for-2mm-ball", "carrying-ring", "cup-to-try")}
+    own = {f"rhs-trackball-34-{part}" for part in ("bearing", "bearing-for-2mm-ball", "bearing-gauge", "carrying-ring",
+                                                     "cup-to-try")} | {"lhs-knob-ec11-knob"}
     assert {file.name for file in written} == {f"tuple58-{part}.{kind}" for part in case_parts | lids | own for kind in ("stl", "step")}
     assert len(written) == len({*written}) and all(file.stat().st_size > 10_000 for file in written)
     for side in ("lhs", "rhs"):

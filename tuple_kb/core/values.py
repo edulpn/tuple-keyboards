@@ -4,9 +4,10 @@ The half board is built with them, the parts list orders them and the simulation
 """
 
 # ---------------------------------------------------------------- what we choose
-LINK_OHMS = 470.0                           # in series with each data line of the link, on each half
-LINK_CAPACITOR = 680e-12                     # from each of the link's pins to ground
+LINK_OHMS = 680.0                           # in series with each data line of the link, on each half
+LINK_CAPACITOR = 560e-12                     # from each of the link's pins to ground
 LINK_FARADS = (0.8 * LINK_CAPACITOR, 1.2 * LINK_CAPACITOR)
+LINK_SURGE_FARADS = 5e-12                   # of the surge diode at each data contact of the jack, at most
 LINK_BAUD = 115_200                         # half of QMK's default, which these resistors would round off too much
 ONE_LINE_OHMS = 4700.0                      # from MOSI to the one data line of a sensor that has no two
 ONE_LINE_HZ = 500_000                       # its clock, with that resistor. The trackball's sensor takes up to 2 MHz
@@ -23,6 +24,7 @@ CONTROLLER_DIODE_VOLTS = (0.0, 0.45)        # and there too: some boards have a 
                                             # The Helios' PMEG2010BELD: 0.49 V at most at 1 A and 25 C; here it carries 0.3 A
 REGULATOR_AMPS = (0.05, 0.6)                # into a 3.3 V line that is still empty. The AP2112 folds back to 0.05 A
 FUSE_OHMS = (0.11, 0.45)                    # MF-MSMF075 (Bourns), one on each half; an hour after a trip at worst
+BATTERY_OHMS = 0.1                          # both ways: battery socket to controller, the switch's contacts left out. 20 mV at 200 mA
 LINK_CABLE_OHMS = (0.05, 0.35)              # both ways, contacts included. USB-C: 500 mV on 5 V and 250 mV on ground at 3 A
 BOARD_OHMS = 0.1, 0.2                       # both ways: controller to link jack, link jack to the last LED. The board check's limits
 
@@ -46,7 +48,9 @@ NRF_READS = 0.3, 0.7                        # the nRF52840's, of its supply (pro
 
 # ---------------------------------------------------------------- PMW3610, the trackball's sensor (PixArt, r2.4), of its supply
 SENSOR_VOLTS = (1.7, 3.3)                   # for its inputs and outputs, ripple included
-SENSOR_SUPPLY = (2.94, 3.06)                # what it gets: the XC6206P302MR's 3.0 V
+SENSOR_IO_VOLTS = 3.0                       # what it gets: the XC6206P302MR's, which is within 2 %
+SENSOR_SUPPLY = (0.98 * SENSOR_IO_VOLTS, 1.02 * SENSOR_IO_VOLTS)
+SENSOR_INPUT_ABOVE = 0.5                    # V over its supply: no input may be higher
 SENSOR_READS_LOW, SENSOR_READS_HIGH = 0.2, 0.8
 SENSOR_DRIVES = 0.2                         # how far it stays off its supply or ground with 1 mA through its data pin
 SENSOR_SETUP = 120e-9                       # s: its data has to be there this long before the clock rises
@@ -64,4 +68,4 @@ LED_READS_LOW, LED_READS_HIGH = 0.3, 0.7    # of its supply
 LED_FARADS = 15e-12
 LED_BIT = 1.25e-6                           # s, and for how long it is high: what QMK sends and what the LED accepts
 LED_HIGH = {0: 0.35e-6, 1: 0.90e-6}
-LED_ACCEPTS = {0: (0.2e-6, 0.4e-6), 1: (0.58e-6, 1.0e-6)}
+LED_ACCEPTS = {0: (0.25e-6, 0.4e-6), 1: (0.7e-6, 1.0e-6)}      # older sheets allow more

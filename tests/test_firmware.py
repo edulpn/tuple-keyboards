@@ -15,15 +15,22 @@ from tuple_kb.verify.firmware import compare
 BUILDS = tuple(load_keyboards()["tuple58"].builds)
 KEYS, KEYMAP, KNOB, POINTER = ("every key is on its switch's row and column", "every key and knob does what the keymap says",
                                "each knob is on its encoder's contacts", "each pointer is on its pins and heard")
-LINK, I2C, HAND, LEDS = "the halves can talk", "I2C is on the module's lines", "each half knows its side", "the LEDs are the board's"
+LINK, HAND, LEDS = "the halves can talk", "each half knows its side", "the LEDs are the board's"
 NFC, WAKES, SLEEPS, ON_USB = ("the NFC pins are ordinary ones", "any key wakes a sleeping half", "a half that isn't used goes to sleep",
-                              "one half talks to the computer")
-SPI, SETTINGS = "SPI is on the module's lines", "what the parts need is switched on"
+                              "the half with the pointer talks to the computer")
+TUNED, SETTINGS = "each pointer is set as its module says", "what the parts need is switched on"
+
+
+SCREEN_LEFT, SCREEN_RIGHT, SCREENS = "knob-oled trackball-34", "knob-ec11 knob-oled", "knob-oled knob-oled"
+KEYS_LEFT, KEYS_RIGHT, KEYS_BOTH = "keys-choc4 trackball-34", "knob-ec11 keys-choc4", "keys-choc4 keys-choc4"
 
 
 @cache
 def design(build):
-    return resolve(load_keyboards()["tuple58"], build, load_plugins())
+    """`build` can go on with a module for each half."""
+    name, *modules = build.split()
+    keyboard, name = load_keyboards()["tuple58"].with_modules(name, dict(zip(("lhs", "rhs"), modules, strict=False)))
+    return resolve(keyboard, name, load_plugins())
 
 
 def failed(build, change=lambda name, text: text):
@@ -32,7 +39,8 @@ def failed(build, change=lambda name, text: text):
     return {check.what for check in compare(d, files) if not check.ok}
 
 
-@pytest.mark.parametrize("build", BUILDS)
+@pytest.mark.parametrize("build", [*BUILDS, *(f"{build} {modules}" for build in ("wired", "wired-rgb", "wireless")
+                                              for modules in (KEYS_LEFT, KEYS_RIGHT, KEYS_BOTH, SCREEN_LEFT, SCREEN_RIGHT, SCREENS))])
 def test_it_matches_the_half_board(build):
     assert failed(build) == set()
 
@@ -46,18 +54,60 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired", "keyboard.json", '"resolution": 2', '"resolution": 4', KNOB),
     ("wired", "keyboard.json", r'"enabled": true,(\s*"transport")', r'"enabled": false,\1', LINK),
     ("wired", "keyboard.json", r'("usb_detect": \{\s*"enabled": )true', r"\1false", LINK),
+    (f"wired {KEYS_LEFT}", "keyboard.json", '"GP7"', '"GP6"', KEYS),
+    (f"wired {KEYS_RIGHT}", "keyboard.json", '"GP6"', '"GP7"', KEYS),
+    (f"wired {KEYS_BOTH}", "keymap.c", r"KC_VOLD,(\s*)KC_VOLU", r"KC_VOLU,\1KC_VOLD", KEYMAP),
+    (f"wireless {KEYS_LEFT}", "_lhs.overlay", "&gpio0 11 ", "&gpio1 0 ", KEYS),
+    (f"wireless {KEYS_RIGHT}", "_rhs.overlay", "col-offset = <8>", "col-offset = <6>", KEYS),
+    (f"wired {SCREEN_LEFT}", "/rules.mk", "OLED_ENABLE = yes\n", "", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", "OLED_DISPLAY_ADDRESS 0x3C", "OLED_DISPLAY_ADDRESS 0x3D", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", "OLED_DISPLAY_128X32", "OLED_DISPLAY_128X64", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", "#define SPLIT_LAYER_STATE_ENABLE\n", "", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", "SPLIT_ACTIVITY_ENABLE\n", "SPLIT_ACTIVITY_ENABLE\n#define SPLIT_OLED_ENABLE\n", SETTINGS),
+    ("wired", "keyboard.json", '"bootmagic": false', '"bootmagic": true', SETTINGS),
+    ("wireless", ".keymap", "<&mo>, <&mkp>", "<&mkp>, <&mo>", SETTINGS),
+    ("wireless", ".keymap", r'&lt \{[^}]*\};', "", SETTINGS),
+    ("wireless", ".keymap", "tapping-term-ms = <400>;", "tapping-term-ms = <400>;\n    quick-tap-ms = <200>;", SETTINGS),
+    ("wireless", ".keymap", "tapping-term-ms = <400>", "tapping-term-ms = <200>", SETTINGS),
+    ("wired", "keyboard.json", '"term_per_key": true', '"term_per_key": false', SETTINGS),
+    ("wired", "wired.c", r"\? 400 :", "? 200 :", SETTINGS),
+    ("wired", "wired.c", "!IS_MOUSE", "IS_MOUSE", SETTINGS),
+    ("wireless trackball-34", "_rhs.conf", "CONFIG_ZMK_INPUT_SPLIT_MSG_QUEUE_SIZE=128\n", "", SETTINGS),
+    ("wireless", "Kconfig", r"(config TUPLE_POINTING\n[^\n]*\n    default )y", r"\1n", SETTINGS),
+    ("wireless", "CMakeLists.txt", r"if\(CONFIG_TUPLE_POINTING\)", "if(CONFIG_TUPLE_POINTERS)", SETTINGS),
+    ("wireless", ".keymap", '"balanced"', '"tap-preferred"', SETTINGS),
+    ("wireless", "_rhs.conf", "CONFIG_ZMK_SPLIT_BLE_CENTRAL_POSITION_QUEUE_SIZE=32\n", "", SETTINGS),
+    ("wired", "keyboard.json", '"permissive_hold": true', '"permissive_hold": false', SETTINGS),
+    ("wired-trackball", "config.h", "#define QUICK_TAP_TERM 0\n", "", SETTINGS),
+    ("wired", "keyboard.json", '"watchdog": true', '"watchdog": false', SETTINGS),
+    ("wired", "keyboard.json", '"nkro": true', '"nkro": false', SETTINGS),
+    ("wired-rgb", "keyboard.json", '"sleep": true', '"sleep": false', SETTINGS),
+    (f"wired {SCREEN_LEFT}", "config.h", '"base", "fn"', '"fn", "base"', SETTINGS),
+    ("wireless", "build.yaml", "    snippet: [^\n]*\n", "", SETTINGS),
+    ("wireless", "build.yaml", "nice_nano//zmk", "nice_nano", SETTINGS),
+    ("wireless", "CMakeLists.txt", "if\\(CONFIG_TUPLE_WHEEL\\)\n[^\n]*\n", "if(CONFIG_TUPLE_WHEEL)\n", SETTINGS),
+    ("wireless", "Kconfig", "config TUPLE_WHEEL", "config TUPLE_WEEL", SETTINGS),
+    ("wireless", "west.yml", "revision: [0-9a-f]+", "revision: main", SETTINGS),
+    ("wireless", "build.yml", "yml@[0-9a-f]+", "yml@main", SETTINGS),
+    ("wireless", "Kconfig.shield", "contains,tuple58_rhs", "contains,tuple85_rhs", SETTINGS),
+    ("wireless", ".keymap", "tapping-term-ms = <200>", "tapping-term-ms = <2000>", SETTINGS),
+    ("wireless", "tuple58.conf", "SLEEP_TIMEOUT=7200000", "SLEEP_TIMEOUT=72000", SETTINGS),
+    ("wireless", "_rhs.overlay", "bias-pull-up;", "", SETTINGS),
+    ("wireless", ".keymap", "decides = <&lt>", "decides = <&mouse_lt>", SETTINGS),
+    ("wireless", ".keymap", "&pointer_lt L_SCROLL", "&lt L_SCROLL", KEYMAP),
+    ("wireless", "build.yaml", "artifact-name: tuple58_wireless_rhs", "artifact-name: tuple58_wireless_lhs", SETTINGS),
+    (f"wired {SCREEN_LEFT}", "screen.c", "OLED_ROTATION_0 : OLED_ROTATION_180", "OLED_ROTATION_180 : OLED_ROTATION_0", SETTINGS),
+    (f"wireless {SCREEN_LEFT}", "_lhs.conf", "CONFIG_ZMK_DISPLAY=y\n", "", SETTINGS),
+    (f"wireless {SCREEN_LEFT}", "_lhs.overlay", r"segment-remap;\s+com-invdir;", "", SETTINGS),
+    (f"wireless {SCREEN_RIGHT}", "_rhs.overlay", "com-sequential;", "segment-remap; com-invdir; com-sequential;", SETTINGS),
+    (f"wireless {SCREEN_RIGHT}", "_rhs.overlay", "zephyr,display = &screen;", "", SETTINGS),
+    ("wired", "config.h", "PICO_XOSC_STARTUP_DELAY_MULTIPLIER 64\n", "", SETTINGS),
+    ("wireless", ".keymap", 'status = "reserved";', "", SETTINGS),
+    ("wireless", ".keymap", "OUT_BLE>, <&bt BT_SEL 3", "OUT_BLE>, <&bt BT_SEL 2", SETTINGS),
     ("wired", "config.h", "TX_PIN GP0", "TX_PIN GP1", LINK),
     ("wired", "config.h", "115200", "230400", LINK),
     ("wired", "config.h", "#define SERIAL_USART_FULL_DUPLEX\n", "", LINK),
     ("wired", "wired/rules.mk", "SERIAL_DRIVER = vendor\n", "", LINK),
-    ("wired", "config.h", "GP3", "GP5", I2C),
-    ("wired", "config.h", "POINTING_DEVICE_RIGHT", "POINTING_DEVICE_LEFT", POINTER),
-    ("wired", "config.h", "#define SPLIT_POINTING_ENABLE\n", "", POINTER),
-    ("wired", "config.h", "#define AZOTEQ_IQS5XX_ROTATION_180\n", "", POINTER),
-    ("wired", "/wired.c", r"void keyboard_pre_init_kb.*?\n\}\n", "", POINTER),
-    ("wired", "/wired.c", "GP27", "GP26", POINTER),
-    ("wired", "/wired.c", r"gpio_set_pin_input_high\(GP27\)", "gpio_write_pin_low(GP27)", POINTER),
-    ("wired", "/wired.c", r"if \(!is_keyboard", "if (is_keyboard", POINTER),
     ("wired", "/wired.c", "GP16", "GP17", HAND),
     ("wired", "/wired.c", r"input_high\(GP16\)", "input(GP16)", HAND),
     ("wired", "/wired.c", "return gpio_read_pin", "return !gpio_read_pin", HAND),
@@ -75,35 +125,28 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless", "tuple58.dtsi", r"RC\(0,0\)", "RC(0,1)", KEYS),
     ("wireless", "_lhs.overlay", "a-gpios", "c-gpios", KNOB),
     ("wireless", "_lhs.overlay", r"a-gpios = <&gpio0 29", "a-gpios = <&gpio0 2", KNOB),
-    ("wireless", "_lhs.overlay", "GPIO_PULL_UP", "GPIO_PULL_DOWN", KNOB),
+    ("wireless", "_lhs.overlay", r"(b-gpios = <&gpio\d \d+) GPIO_ACTIVE_HIGH", r"\1 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)", KNOB),
+    ("wireless", ".keymap", "tap-ms = <1>", "tap-ms = <24>", SETTINGS),
+    ("wireless", ".keymap", "tuple,behavior-wheel", "zmk,behavior-input-two-axis", KEYMAP),
+    ("wireless", "tuple58.conf", "QUEUE_MAX_MSGS=128", "QUEUE_MAX_MSGS=16", SETTINGS),
+    ("wired", "keyboard.json", '"default": {[^}]*}', '"default": {}', SETTINGS),
+    ("wireless", ".keymap", "&wheel 0>, <&wheel 1", "&wheel 1>, <&wheel 0", KEYMAP),
+    ("wired", "keymap.c", "MS_WHLU, MS_WHLD", "MS_WHLD, MS_WHLU", KEYMAP),
     ("wireless", "_lhs.overlay", 'status = "okay"', 'status = "disabled"', KNOB),
     ("wireless", "tuple58.dtsi", "steps = <60>", "steps = <80>", KNOB),
     ("wireless", "tuple58.dtsi", "triggers-per-rotation = <30>", "triggers-per-rotation = <15>", KNOB),
-    ("wireless", "_rhs.overlay", "flip-x;", "", POINTER),
-    ("wireless", "_rhs.overlay", "rdy-gpios = <&gpio0 29", "rdy-gpios = <&gpio0 31", POINTER),
-    ("wireless", "_rhs.overlay", "reset-gpios = <&gpio0 2 ", "reset-gpios = <&gpio0 31 ", POINTER),
-    ("wireless", "_rhs.overlay", "GPIO_ACTIVE_LOW", "GPIO_ACTIVE_HIGH", POINTER),
-    ("wireless", "_rhs.overlay", r"&pointer_rhs \{.*?\};", "", POINTER),
-    ("wireless", "_lhs.overlay", r"&listener_rhs \{.*?\};", "", POINTER),
-    ("wireless", "config/tuple58.conf", "CONFIG_ZMK_POINTING=y\n", "", POINTER),
     ("wireless", ".keymap", "&kp Q", "&kp W", KEYMAP),
     ("wireless", ".keymap", "C_VOL_UP C_VOL_DN", "C_VOL_DN C_VOL_UP", KEYMAP),
     ("wireless", "tuple58.dtsi", "nfct-pins-as-gpios;", "", NFC),
     ("wireless", "tuple58.dtsi", "wakeup-source;", "", WAKES),
     ("wireless", "config/tuple58.conf", "CONFIG_ZMK_SLEEP=y\n", "", SLEEPS),
-    ("wireless", "Kconfig.defconfig", "if SHIELD_TUPLE58_LHS\n", "if SHIELD_TUPLE58_RHS\n", ON_USB),
+    ("wireless", "Kconfig.defconfig", "if SHIELD_TUPLE58_RHS\n", "if SHIELD_TUPLE58_LHS\n", ON_USB),
     ("wired", "keymap.c", "L_BASE, L_FN,", "L_FN, L_BASE,", KEYMAP),
     ("wired", "keyboard.json", '"encoder": true', '"encoder": false', SETTINGS),
     ("wired", "keyboard.json", '"mousekey": true', '"mousekey": false', SETTINGS),
     ("wired", "keyboard.json", '"extrakey": true', '"extrakey": false', SETTINGS),
     ("wired", "keyboard.json", '"max_power": 500', '"max_power": 100', SETTINGS),
     ("wired", "default/rules.mk", "ENCODER_MAP_ENABLE = yes\n", "", SETTINGS),
-    ("wired", "wired/rules.mk", "azoteq_iqs5xx", "pmw3360", SETTINGS),
-    ("wired", "config.h", "#define AZOTEQ_IQS5XX_TPS43\n", "", SETTINGS),
-    ("wired", "config.h", "HOLD_ENABLE true", "HOLD_ENABLE false", SETTINGS),
-    ("wired", "/wired.c", r"void housekeeping_task_kb.*?\n\}\n", "", SETTINGS),
-    ("wired", "/wired.c", r"wait_ms\(1\);", "", SETTINGS),
-    ("wired", "/wired.c", "/ 90", "/ 1", SETTINGS),
     ("wired-rgb", "/wired_rgb.c", r"void keyboard_post_init_kb.*?\n\}\n", "", SETTINGS),
     ("wired-rgb", "keyboard.json", r'("ws2812": \{.*?"driver": )"vendor"', r'\1"bitbang"', SETTINGS),
     ("wired-rgb", "keyboard.json", '"val": 20', '"val": 255', LEDS),
@@ -113,49 +156,41 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wireless", "_lhs.conf", "CONFIG_EC11=y\n", "", SETTINGS),
     ("wireless", "_lhs.conf", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD=y\n", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "sensors = <&encoder_lhs>", "sensors = <>", SETTINGS),
-    ("wireless", "_rhs.overlay", "reg = <0x74>", "reg = <0x75>", SETTINGS),
-    ("wireless", "_rhs.overlay", "one-finger-tap;", "", SETTINGS),
-    ("wireless", "_rhs.overlay", "    scroll;", "", SETTINGS),
-    ("wireless", "_rhs.overlay", r'(&pro_micro_i2c \{\s+status = )"okay"', r'\1"disabled"', SETTINGS),
-    ("wireless", "config/tuple58.conf", "CONFIG_I2C=y\n", "", SETTINGS),
-    ("wireless", "_lhs.overlay", r"input-processors = <&zip_scroll_scaler 1 3>;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "zmk,physical-layout = &layout;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "zmk,kscan = &kscan;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "transform = <&transform>;", "", SETTINGS),
     ("wireless", "Kconfig.defconfig", r"config ZMK_SPLIT\n    default y", "config ZMK_SPLIT\n    default n", SETTINGS),
     ("wireless", "build.yaml", "tuple58_rhs", "tuple58_lhs", SETTINGS),
-    ("wired-trackball", "config.h", "MOTION_PIN GP28", "MOTION_PIN GP27", POINTER),
-    ("wired-trackball", "config.h", "RESET_PIN GP27", "RESET_PIN GP28", POINTER),
-    ("wired-trackball", "config.h", "#define POINTING_DEVICE_ROTATION_180\n", "", POINTER),
-    ("wired-trackball", "/wired_trackball.c", r"wait_ms\(10\);\s+gpio_set_pin_input_high", "gpio_set_pin_input", POINTER),
-    ("wired-trackball", "config.h", "MISO_PIN GP4", "MISO_PIN GP7", SPI),
-    ("wired-trackball", "config.h", "CS_PIN GP5", "CS_PIN GP3", SPI),
-    ("wired-trackball", "/wired_trackball.c", "HALF_CLOCK 2", "HALF_CLOCK 1", SPI),
-    ("wired-trackball", "/rules.mk", "custom", "pmw3360", SETTINGS),
+    ("wired", "config.h", "#define SPLIT_POINTING_ENABLE\n", "", POINTER),
+    ("wired", "config.h", "#define POINTING_DEVICE_COMBINED\n", "", POINTER),
+    ("wired", "config.h", "LINES { GP28, GP27,", "LINES { GP27, GP28,", POINTER),
+    ("wired", "config.h", "SCL_PIN GP3", "SCL_PIN GP5", POINTER),
+    ("wired", "wired/rules.mk", "DRIVER = custom", "DRIVER = pmw3360", POINTER),
+    ("wired", "wired/rules.mk", r"SRC \+= pointing/core/use.c\n", "", POINTER),
+    ("wired", "settings.c", r"\{NULL, &rhs\}", "{&rhs, NULL}", POINTER),
+    ("wired", "settings.c", r"\.turn = 2", ".turn = 0", TUNED),
+    ("wired", "settings.c", "_IQS5XX", "_PMW3610", TUNED),
+    ("wired", "settings.c", r"\.taps = true", ".taps = false", TUNED),
+    ("wired-trackball", "config.h", "GP4, GP5", "GP5, GP4", POINTER),
+    ("wired-trackball", "core/pmw3610.c", "HALF_CLOCK 2", "HALF_CLOCK 1", POINTER),
+    ("wired-trackball", "settings.c", r"scroll_layers = 1 << 1", "scroll_layers = 1 << 2", TUNED),
+    ("wired-trackball", "settings.c", r"slow_layers = 1 << 2", "slow_layers = 0", TUNED),
+    ("wired-trackball", "settings.c", r"\.cpi = 1600", ".cpi = 800", TUNED),
+    ("wired-trackball", "settings.c", "on_battery = false", "on_battery = true", TUNED),
     ("wired-trackball", "config.h", "#define MOUSE_EXTENDED_REPORT\n", "", SETTINGS),
-    ("wired-trackball", "config.h", "#define POINTING_DEVICE_AUTO_MOUSE_ENABLE\n", "", SETTINGS),
-    ("wired-trackball", "config.h", "DEFAULT_LAYER 1", "DEFAULT_LAYER 2", SETTINGS),
-    ("wired-trackball", "/wired_trackball.c", r"set_auto_mouse_enable\(true\)", "set_auto_mouse_enable(false)", SETTINGS),
-    ("wired-trackball", "/wired_trackball.c", r"layer_state_is\(2\)", "layer_state_is(3)", SETTINGS),
-    ("wired-trackball", "/wired_trackball.c", r"report\.x - last_x", "report.x", SETTINGS),
-    ("wired-trackball", "/wired_trackball.c", "    static int16_t x, y;", "    int16_t x = 0, y = 0;", SETTINGS),
     ("wired-trackball", "keymap.c", "MS_BTN3", "MS_BTN2", KEYMAP),
-    ("wireless-trackball", "_rhs.overlay", "irq-gpios = <&gpio0 29", "irq-gpios = <&gpio0 2", POINTER),
-    ("wireless-trackball", "_rhs.overlay", r"gpios = <2 \(", "gpios = <29 (", POINTER),
-    ("wireless-trackball", "_rhs.overlay", r"gpios = <2 \(GPIO_ACTIVE_HIGH \| GPIO_PULL_UP\)", "gpios = <2 (GPIO_ACTIVE_HIGH)", POINTER),
-    ("wireless-trackball", "_rhs.overlay", "gpio-hog;", "", POINTER),
-    ("wireless-trackball", "_rhs.overlay", "invert-y;", "", POINTER),
-    ("wireless-trackball", "_rhs.overlay", r"SPIM_MISO, 0, 22", "SPIM_MISO, 0, 11", SPI),
-    ("wireless-trackball", "_rhs.overlay", r"(trackball_sleep \{.*?)SPIM_SCK, 1, 0", r"\1SPIM_SCK, 0, 6", SPI),
-    ("wireless-trackball", "_rhs.overlay", "cs-gpios = <&gpio0 24", "cs-gpios = <&gpio0 22", SPI),
-    ("wireless-trackball", "_rhs.overlay", "<500000>", "<2000000>", SPI),
-    ("wireless-trackball", "_rhs.overlay", r'(&spi2 \{[^}]*status = )"okay"', r'\1"disabled"', SETTINGS),
-    ("wireless-trackball", "_rhs.conf", "CONFIG_PMW3610_ALT=y\n", "", SETTINGS),
-    ("wireless-trackball", "_rhs.conf", r"CONFIG_PMW3610_ALT_INIT\w+=300\n", "", SETTINGS),
-    ("wireless-trackball", "_lhs.overlay", r"&zip_temp_layer 1 650", "&zip_temp_layer 2 650", SETTINGS),
-    ("wireless-trackball", "_lhs.overlay", "<26 27 28 31 32 33 24 36 47 48 49 50 56 57>", "<26 27 28 31 32 33>", SETTINGS),
-    ("wireless-trackball", "_lhs.overlay", r"layers = <2>", "layers = <1>", SETTINGS),
-    ("wireless-trackball", "_lhs.overlay", r"INPUT_TRANSFORM_Y_INVERT", "0", SETTINGS),
+    ("wired-trackball", "keymap.c", "QK_KB_1", "QK_KB_2", KEYMAP),
+    ("wired", "wired/rules.mk", "I2C_DRIVER_REQUIRED = yes\n", "", SETTINGS),
+    ("wireless", "_rhs.overlay", r"= <&gpio0 29 (GPIO_ACTIVE_HIGH>\s+, )<&gpio0 2 ", r"= <&gpio0 2 \1<&gpio0 29 ", POINTER),
+    ("wireless", "_rhs.overlay", "TWIM_SDA, 0, 17", "TWIM_SDA, 0, 20", POINTER),
+    ("wireless", "_rhs.overlay", "on-rhs;", "", POINTER),
+    ("wireless", "_rhs.overlay", r"listener: listener \{.*?\};", "", POINTER),
+    ("wireless", "config/tuple58.conf", "CONFIG_ZMK_POINTING=y\n", "", POINTER),
+    ("wireless", "settings.c", "on_battery = true", "on_battery = false", TUNED),
+    ("wireless", "_rhs.overlay", r'(&i2c0 \{\s+status = )"okay"', r'\1"disabled"', SETTINGS),
+    ("wireless", "_rhs.conf", r"CONFIG_I2C_NRFX_TRANSFER_TIMEOUT=10\n", "", SETTINGS),
+    ("wireless", "module.yml", "  cmake: .\n", "", SETTINGS),
+    ("wireless", ".keymap", r"tuple,behavior-tune", "tuple,behavior-tone", SETTINGS),
 ]
 
 
@@ -175,13 +210,23 @@ NAMED = {"[": ("KC_LBRC", "&kp LBKT"), "]": ("KC_RBRC", "&kp RBKT"), "-": ("KC_M
          "\\": ("KC_BSLS", "&kp BSLH"), "/": ("KC_SLSH", "&kp FSLH"), ";": ("KC_SCLN", "&kp SEMI"), "'": ("KC_QUOT", "&kp SQT"),
          ",": ("KC_COMM", "&kp COMMA"), ".": ("KC_DOT", "&kp DOT"), "`": ("KC_GRV", "&kp GRAVE"), "Bksp": ("KC_BSPC", "&kp BSPC"),
          "Del": ("KC_DEL", "&kp DEL"), "Mouse1": ("MS_BTN1", "&mkp LCLK"), "Mouse2": ("MS_BTN2", "&mkp RCLK"),
+         "Enter/@fn": ("LT(L_FN, KC_ENT)", "&lt L_FN RET"), "Mouse2/@fn": ("LT(L_FN, MS_BTN2)", "&mouse_lt L_FN RCLK"),
          "PgUp": ("KC_PGUP", "&kp PG_UP"), "PgDn": ("KC_PGDN", "&kp PG_DN"), "VolUp": ("KC_VOLU", "&kp C_VOL_UP"),
          "VolDown": ("KC_VOLD", "&kp C_VOL_DN"), "Next": ("KC_MNXT", "&kp C_NEXT"), "Prev": ("KC_MPRV", "&kp C_PREV")}
 
 
 @pytest.mark.parametrize("name", NAMED)
 def test_the_names_are_the_right_keys(name):
-    assert (keycodes.qmk(name, (), rgb=False), keycodes.zmk(name, ())) == NAMED[name]
+    assert (keycodes.qmk(name, ("fn",)), keycodes.zmk(name, ("fn",), ("Ptr",))) == NAMED[name]
+
+
+@pytest.mark.parametrize("build, enter, right", [("wired", "KC_ENT", "MS_BTN2"), ("wireless", "&kp RET", "&mkp RCLK")])
+def test_nothing_waits_for_a_layer_that_only_a_pointer_needs(build, enter, right):
+    """Without one, Enter is sent when it goes down, and repeats."""
+    d = design(f"{build} knob-ec11 keys-choc4")
+    (keymap,) = (text for name, text in firmware.SOURCES[d.firmware](d).items() if name.endswith(("keymap.c", ".keymap")))
+    assert re.search(rf"[\s,]{enter}[\s,]", keymap) and re.search(rf"[\s,]{right}[\s,]", keymap)
+    assert "LT(" not in keymap and "&lt L_" not in keymap and "&mouse_lt L_" not in keymap
 
 
 def test_turning_right_is_louder():
@@ -192,21 +237,29 @@ def test_turning_right_is_louder():
 
 def test_a_layer_can_leave_the_knobs_alone():
     d = design("wireless")
-    bare = replace(d, keyboard=replace(d.keyboard, layers=tuple(replace(layer, knobs={}) if layer.name == "system" else layer
+    bare = replace(d, keyboard=replace(d.keyboard, layers=tuple(replace(layer, knob=("___",) * 3) if layer.name == "system" else layer
                                                                for layer in d.keyboard.layers)))
     assert all(check.ok for check in compare(bare, firmware.SOURCES["zmk"](bare)))
 
 
-def test_only_a_build_with_the_trackball_has_its_layer():
-    assert {build: [layer.name for layer in common.layers(design(build))] for build in BUILDS} == {
-        build: ["base", *["mouse"] * build.endswith("trackball"), "fn", "system"] for build in BUILDS}
+def test_a_key_for_a_part_that_isnt_there_does_nothing():
+    d = design("wired")
+    assert common.lacks(d) == ("Rgb",) and common.lacks(design("wired-rgb")) == ()
+    assert keycodes.qmk("RgbOn", (), common.lacks(d)) == "XXXXXXX" and keycodes.qmk("PtrFaster", (), common.lacks(d)) == "QK_KB_1"
+    assert keycodes.zmk("PtrFaster", (), ("Ptr",)) == "&none" and keycodes.zmk("PtrFaster", ()) == "&tune 1"
 
 
-def test_a_fragment_that_needs_a_missing_layer_is_refused():
-    d = design("wired-trackball")
-    bare = replace(d, keyboard=replace(d.keyboard, layers=tuple(layer for layer in d.keyboard.layers if layer.name != "mouse")))
-    with pytest.raises(ValueError, match=r"needs \$layer_mouse"):
-        firmware.SOURCES["qmk"](bare)
+@pytest.mark.parametrize("build", BUILDS)
+def test_the_modules_can_be_the_other_way_round(build):
+    """For somebody whose left hand points: the knob keeps what it does, and the half with the pointer still talks to the computer."""
+    keyboard = load_keyboards()["tuple58"]
+    lhs, rhs = (keyboard.builds[build].modules[side] for side in ("lhs", "rhs"))
+    swapped = replace(keyboard, builds=keyboard.builds | {build: replace(keyboard.builds[build], modules={"lhs": rhs, "rhs": lhs})})
+    d = resolve(swapped, build, load_plugins())
+    files = firmware.SOURCES[d.firmware](d)
+    assert [check.what for check in compare(d, files) if not check.ok] == []
+    text = "".join(files.values())
+    assert "{ ENCODER_CCW_CW(_______, _______), ENCODER_CCW_CW(KC_VOLD, KC_VOLU) }" in text or "sensors = <&encoder_rhs>" in text
 
 
 def test_every_key_of_the_keymap_exists_and_is_there_once():
@@ -214,27 +267,18 @@ def test_every_key_of_the_keymap_exists_and_is_there_once():
     known = [layer.name for layer in d.keyboard.layers]
     for layer in d.keyboard.layers:
         for name in common.names(d, layer):
-            assert name.startswith("@") or name in keycodes.NAMES
+            assert name.startswith("@") or name.split(keycodes.HELD)[0] in keycodes.NAMES
     base = [name for name in common.names(d, d.keyboard.layers[0]) if name not in ("___", "xxx")]
     assert len(base) == len(set(base)) == len(common.positions(d))
     with pytest.raises(ValueError, match="no key is called 'Any'"):
-        keycodes.qmk("Any", known, rgb=False)
+        keycodes.qmk("Any", known)
     with pytest.raises(ValueError, match="no layer 'games'"):
         keycodes.zmk("@games", known)
     with pytest.raises(ValueError, match="has 2 keys"):
         common.names(d, Layer("short", "A B"))
 
 
-def test_the_trackpad_is_reset_and_turned_on_the_rhs():
-    wired, wireless = (firmware.SOURCES[design(b).firmware](design(b)) for b in ("wired", "wireless"))
-    folder = "keyboards/tuple58/wired"
-    assert "#define POINTING_DEVICE_RIGHT\n" in wired[f"{folder}/config.h"] and "IQS5XX_ROTATION_180" in wired[f"{folder}/config.h"]
-    assert re.search(r"if \(!is_keyboard_left_impl\(\)\) \{\s+gpio_set_pin_output\(GP27\);", wired[f"{folder}/wired.c"])
-    lhs, rhs = (wireless[f"boards/shields/tuple58/tuple58_{side}.overlay"] for side in ("lhs", "rhs"))
-    assert "flip-x;" in rhs and "flip-y;" in rhs and "azoteq" not in lhs and "&listener_rhs" in lhs
-
-
 def test_no_pin_is_left_to_fill_in():
     for build in BUILDS:
         for name, text in firmware.SOURCES[design(build).firmware](design(build)).items():
-            assert "$" not in text.replace("$(shields_list_contains", ""), name
+            assert "$" not in text.replace("$(shields_list_contains", "").replace("${", ""), name

@@ -14,6 +14,7 @@ class Fitted:
     contacts: tuple[tuple[str, XY], ...]
     side: str                   # "up": on the face that is up on its half, "down": under it, "holes": the same holes on both halves
     through: bool = False       # its contacts go through the board, so either face will do
+    hole: float = 0.0           # mm: how wide its maker, or KiCad's library, has the holes for them
 
 
 def _down(names, x: float, y: float) -> tuple[tuple[str, XY], ...]:
@@ -32,8 +33,8 @@ _JACK_ROW = (("GND", 0.0), ("5V", 0.85), ("D+", 2.55), ("D-", 3.4), ("5V", 5.1),
 
 FITTED: Mapping[str, Fitted] = {
     # the two Pro Micro boards go component side up on the lhs and down on the rhs: the same pins in the same holes
-    "rp2040-ce": Fitted((*_SIDES, *_row(("B1", "B2", "B3", "B4", "B5"), -5.08, 2.54, 0.0)), "holes", True),
-    "nice-nano-v2": Fitted((*_SIDES, *_row(("M1", "M2", "M3"), -5.08, 2.54, 5.08)), "holes", True),
+    "rp2040-ce": Fitted((*_SIDES, *_row(("B1", "B2", "B3", "B4", "B5"), -5.08, 2.54, 0.0)), "holes", True, 1.0),
+    "nice-nano-v2": Fitted((*_SIDES, *_row(("M1", "M2", "M3"), -5.08, 2.54, 5.08)), "holes", True, 1.0),
     # Kailh's socket seen from its own top, under the board: the switch's two pins, and the metal tabs beside them
     "mx-hotswap-socket": Fitted((("a", (-6.35, 5.08)), ("b", (7.085, 2.54))), "down"),
     # it goes by its stripe, which is printed at the same end on both faces
@@ -45,17 +46,24 @@ FITTED: Mapping[str, Fitted] = {
     # GCT USB4085, from above with its mouth at -y: A1 to A12 in the back row, B1 to B12 in the front one
     "usb-c-jack": Fitted((
         *((name, (round(x - 2.975, 3), 0.0)) for name, x in _JACK_ROW), *((name, (round(2.975 - x, 3), -1.35)) for name, x in _JACK_ROW),
-    ), "up", True),
+    ), "up", True, 0.4),
     # Hirose FH12, contacts down, from above with the cable at -y: 1 to 22 from the left
     "port-fpc-22": Fitted(_row(
         ("AUX", "COL1", "ROW3", "ROW2", "ROW4", "SDA", "SCL", "LED", "3V3", "GND", "RAW",
          "RAW", "GND", "3V3", "ROW0", "ROW1", "GPIO1", "MOSI", "GPIO2", "CS", "MISO", "SCLK"), -5.25, 0.5, 2.038), "up"),
     # C&K JS202011AQN, from above with the lever at +y: two poles, each with its common in the middle
     "slide-switch": Fitted((*_row(("end", "common", "other end"), -2.5, 2.5, 0.0), *_row(("end", "common", "other end"), -2.5, 2.5, -3.3)),
-                           "up", True),
+                           "up", True, 0.9),
+    # two that work either way round, on pads on the face that is up: Nexperia PESD5V0U1BA, SOD-323, and a fuse in 1206
+    "pesd5v0u1ba": Fitted((("1", (-1.25, 0.0)), ("2", (1.25, 0.0))), "holes"),
+    "smd1206p050tf": Fitted((("1", (-1.5, 0.0)), ("2", (1.5, 0.0))), "holes"),
     # 6 mm button: the contacts above each other are apart, those beside each other are joined inside
-    "button-6mm": Fitted((("a", (-3.25, 2.25)), ("a", (3.25, 2.25)), ("b", (-3.25, -2.25)), ("b", (3.25, -2.25))), "up", True),
+    "button-6mm": Fitted((("a", (-3.25, 2.25)), ("a", (3.25, 2.25)), ("b", (-3.25, -2.25)), ("b", (3.25, -2.25))), "up", True, 1.1),
 }
+
+# mm: how wide holes have to be, for the battery's socket and for the parts on a module's board that go through it
+BATTERY_HOLE = 0.75                     # JST's PH socket
+MODULE_HOLES: Mapping[str, float] = {"knob-ec11": 1.0, "knob-oled": 1.0, "trackball-34": 0.7, "trackpad-tps43": 0.9}
 
 # What has to be where on a module's own board, seen from above, from the middle of the bay
 MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
@@ -63,6 +71,16 @@ MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
     "knob-ec11": (("gpio1", (-7.5, 2.5)), ("GND", (-7.5, 0.0)), ("gpio2", (-7.5, -2.5)), ("col1", (7.0, -2.5)), ("BUTTON", (7.0, 2.5)),
                   # and its diode under the board: the stripe, where the current leaves, at the row
                   ("row4", (1.55, 8.2)), ("BUTTON", (4.85, 8.2))),
+    # the same encoder at the back, from its shaft at (0, 7.5); its diode's stripe towards the cable; and the pads for the screen's
+    # wires, by the names printed beside them
+    "knob-oled": (("gpio1", (-7.5, 10.0)), ("GND", (-7.5, 7.5)), ("gpio2", (-7.5, 5.0)), ("col1", (7.0, 5.0)), ("BUTTON", (7.0, 10.0)),
+                  ("row4", (11.5, 9.85)), ("BUTTON", (11.5, 13.15)),
+                  ("GND", (-12.0, -6.6)), ("3V3", (-9.46, -6.6)), ("scl", (-6.92, -6.6)), ("sda", (-4.38, -6.6))),
+    # Kailh's socket for Choc, from below the board: the two pads 12 mm apart, for each key and, in front, turned by half a turn; then
+    # the diodes, their stripes at the rows, towards the middle
+    "keys-choc4": (("mosi", (-13.02, 15.52)), ("KEY1", (-1.02, 13.32)), ("KEY2", (6.03, 15.52)), ("sclk", (18.03, 13.32)),
+                   ("KEY3", (-6.03, -15.52)), ("mosi", (-18.03, -13.32)), ("sclk", (13.02, -15.52)), ("KEY4", (1.02, -13.32)),
+                   *(("row0", (x, 4.25)) for x in (-3.4, -1.0)), *(("row1", (x, -4.25)) for x in (-3.4, -1.0))),
     # PixArt's datasheet r2.4, figures 1 and 5, turned over: pins 1 to 8 without 4 on the left, 16 to 9 on the right, from the front
     "trackball-34": (*(pin for pin in _down("+VCSEL miso sclk - module-cs 3V0 gpio2 gpio1".split(), -2.45, -3.18) if pin[0] != "-"),
                      *_down("-VCSEL -VCSEL 1V8 CN CP GND +VCSEL VCP".split(), 8.25, -2.29)),

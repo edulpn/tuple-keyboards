@@ -13,7 +13,7 @@ from tuple_kb.core.board import Board, Placed
 from tuple_kb.core.check import Check
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import SOCKET, Signal
-from tuple_kb.verify.board.contacts import FITTED, Fitted
+from tuple_kb.verify.board.contacts import BATTERY_HOLE, FITTED, Fitted
 from tuple_kb.verify.board.prints import battery_marks
 
 UP = {"lhs": "F", "rhs": "B"}           # the face that is up
@@ -37,7 +37,7 @@ def touches(part: Placed, fitted: Fitted, side: str) -> Touches:
     for contact, (x, y) in fitted.contacts:
         at = Point(-x if turned else x, y)
         nets = {str(part.nets.get(pad.name, "nothing")) for pad in part.footprint.pads
-                if (pad.drill if fitted.through else pad.faces == face) and pad.shape().buffer(0.01).contains(at)}
+                if (pad.takes(at, fitted.hole) if fitted.through else pad.faces == face and pad.shape().buffer(0.01).contains(at))}
         out.setdefault(contact, set()).update(nets or {"no pad"})
     return {contact: frozenset(nets) for contact, nets in out.items()}
 
@@ -77,16 +77,23 @@ def half(design: Design, board: Board, side: str) -> Iterator[Check]:
         expect("LED buffer", "led-buffer", fitted["led-buffer"].id, {"A": Signal.LED_DATA, "GND": "GND", "Y": "LED-BUFFERED", "VCC": "5V"})
     wrong["module connector"] = []
     expect("module connector", "module-connector", fitted["module-connector"].id, {
-        "3V3": "3V3", "GND": "GND", "RAW": "RAW", "LED": "LED-END", "SDA": Signal.SDA, "SCL": Signal.SCL, "GPIO1": Signal.GPIO1,
+        "3V3": "3V3", "GND": "GND", "RAW": "MODULE-RAW", "LED": "LED-END", "SDA": Signal.SDA, "SCL": Signal.SCL, "GPIO1": Signal.GPIO1,
         "GPIO2": Signal.GPIO2, "MOSI": Signal.MOSI, "MISO": Signal.MISO, "SCLK": Signal.SCLK, "CS": Signal.MODULE_CS,
         "COL1": Signal.COL1, "ROW0": Signal.ROW0, "ROW1": Signal.ROW1, "ROW2": Signal.ROW2, "ROW3": Signal.ROW3, "ROW4": Signal.ROW4})
+    wrong["module port's fuse"] = []
+    expect("module port's fuse", "module-fuse", fitted["module-fuse"].id, {"1": "RAW", "2": "MODULE-RAW"})
     wrong["reset button"] = []
     expect("reset button", "reset-button", fitted["reset-button"].id, {"a": "RST", "b": "GND"})
     if "link-jack" in fitted:
         wrong["link jack's supply"] = []
         expect("link jack's supply", "link-jack", fitted["link-jack"].id, {"5V": "LINK-5V", "GND": "GND"})
+        wrong["link's surge protection"] = []
+        for place, line in (("link-surge-tx", "LINK-D+"), ("link-surge-rx", "LINK-D-")):
+            expect("link's surge protection", place, fitted[place].id, {"1": line, "2": "GND"})
     if "battery-socket" in fitted:
         wrong["battery socket"] = list(battery_marks(board, parts["battery-socket"], DOWN[side]))     # it goes where the prints say
+        wrong["battery socket"] += [f"{pad.name} has a hole too narrow for its pin" for pad in parts["battery-socket"].footprint.pads
+                                    if not pad.takes(Point(pad.at), BATTERY_HOLE)]
         wrong["battery switch"] = _switch(parts["battery-switch"], side)
         wrong["battery's reach"] = _battery_reaches(design, parts, side)
     yield _which_side(board, side)
@@ -116,7 +123,7 @@ def _battery_reaches(design: Design, parts: Mapping[str, Placed], side: str) -> 
         nets = {str(net) for net in schematic.JUMPERS[jumper].values()}
         if closed and nets & live:
             live |= nets
-    places = set(design.halves[side].parts) - {"controller", "battery-socket", "battery-switch", "module-connector"}
+    places = set(design.halves[side].parts) - {"controller", "battery-socket", "battery-switch", "module-fuse", "module-connector"}
     return [f"it reaches {ref}" for ref, part in parts.items()
             if any(ref == place or ref.startswith(f"{place}-") for place in places) and live & {str(net) for net in part.nets.values()}]
 

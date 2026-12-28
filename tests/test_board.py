@@ -1,4 +1,5 @@
 """The half board passes its checks, and each of them fails on a board broken for it."""
+import json
 from dataclasses import replace
 from functools import cache
 from hashlib import sha256
@@ -10,6 +11,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from tuple_kb.backends import kicad
 from tuple_kb.build import order
 from tuple_kb.build.half_board import antenna, lay_out
+from tuple_kb.core import parts
 from tuple_kb.core.board import Area, Track, Via, Wire
 from tuple_kb.core.footprints import PORT
 from tuple_kb.core.keyboard import Place
@@ -17,6 +19,7 @@ from tuple_kb.core.resolver import resolve
 from tuple_kb.core.signals import Jumper
 from tuple_kb.registry import load_keyboards, load_plugins
 from tuple_kb.verify.board import as_built, contacts, copper, fit, prints
+from tuple_kb.verify.board.numbers import part_numbers
 from tuple_kb.verify.board.resistance import SHEET_OHMS, Sheet, ohms
 
 pcbnew = pytest.importorskip("pcbnew")
@@ -104,7 +107,7 @@ def test_the_prints_are_right():
 @pytest.mark.parametrize(("one", "other", "what"), [
     ("+", "-", "+ and - at the battery's holes"),
     ("5V", "RHS", "labels beside their own parts"),
-    ("470", "680p", "labels beside their own parts"),
+    ("680", "560p", "labels beside their own parts"),
     ("RAW", "GND", "names at the holes to measure"),
     ("D0", "D1", "names at the holes to measure"),
 ])
@@ -124,7 +127,7 @@ def test_a_mark_under_the_socket_and_a_label_between_two_parts_are_found():
     for x in (118.6, 110.0):                    # at the switch's other end, and hidden under it
         assert printed(lambda t, x=x: replace(t, at=(x, 24.0)) if t.text == "ON" else t) == {"ON at the battery switch"}
     middle = (143.4, (18.2 + 14.9) / 2)
-    assert printed(lambda t: replace(t, at=middle) if t.text == "470" and t.at[1] > 14 else t) == {"labels beside their own parts"}
+    assert printed(lambda t: replace(t, at=middle) if t.text == "680" and t.at[1] > 14 else t) == {"labels beside their own parts"}
 
 
 # ---------------------------------------------------------------- what fits beside what
@@ -145,6 +148,8 @@ def test_everything_fits_and_each_misfit_is_found():
     assert "parts apart from each other" in misfits(moved("link-jack", (131.0, 10.0)))
     assert "parts inside the board's edge" in misfits(moved("reset-button", (152.0, -5.0)))
     assert misfits(whole, screws=((129.0, 16.2),)) == {screws}
+    across = Track("RST", "F", 0.25, ((125.0, -31.0), (139.0, -31.0)))             # the bay's opening
+    assert misfits(replace(whole, tracks=(*whole.tracks, across))) == {"tracks clear of the board's edge and openings"}
     assert misfits(whole, places={"module-connector": Place(112.0, -18.0, 90)}) == {"module connector on the bay's middle line"}
     x, y = design("wired-rgb").keyboard.screws[0]
     assert misfits(replace(whole, tracks=(*whole.tracks, Track("RST", "F", 0.25, ((x - 3, y + 1.5), (x + 3, y + 1.5)))))) == {screws}
@@ -167,6 +172,8 @@ def test_the_order_files_repeat(tmp_path):
     names = ZipFile(archives[0]).namelist()
     for wanted in ("F_Cu", "B_Cu", "F_Mask", "B_Mask", "F_Paste", "B_Paste", "F_Silkscreen", "B_Silkscreen", "Edge_Cuts", "-PTH", "-NPTH"):
         assert sum(wanted in name for name in names) == 1, wanted
+    job, = (name for name in names if name.endswith(".gbrjob"))
+    assert "2000-01-01" in json.loads(ZipFile(archives[0]).read(job))["Header"]["CreationDate"]
 
 
 def test_a_link_that_does_not_cross_is_found():
@@ -205,6 +212,8 @@ def test_either_cable_connector_fits_the_pads():
 
 @pytest.mark.parametrize(("part", "library", "name", "numbers"), [
     ("sn74lv1t34", "Package_TO_SOT_SMD", "SOT-23-5_HandSoldering", {"A": "2", "GND": "3", "Y": "4", "VCC": "5"}),
+    ("pesd5v0u1ba", "Diode_SMD", "D_SOD-323_HandSoldering", {"1": "1", "2": "2"}),
+    ("smd1206p050tf", "Fuse", "Fuse_1206_3216Metric_Pad1.42x1.75mm_HandSolder", {"1": "1", "2": "2"}),
     ("sk6812-mini-e", "LED_SMD", "LED_SK6812MINI-E_3.2x2.8mm_P1.5mm_ReverseMount", {"VDD": "1", "DOUT": "2", "GND": "3", "DIN": "4"}),
     ("port-fpc-22", "Connector_FFC-FPC", "Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal",
      {name: " ".join(str(n) for n, (other, _) in enumerate(contacts.FITTED["port-fpc-22"].contacts, 1) if other == name)
@@ -266,6 +275,31 @@ def test_a_thinner_supply_is_found():
     thin = replace(board(), tracks=tuple(replace(t, width=0.2) if t.net == "5V" else t for t in board().tracks))
     ground = [Area("GND", face, board().outline) for face in "FB"]
     assert copper.to_the_leds(thin, ground, "lhs") > copper.v.BOARD_OHMS[1] > copper.to_the_leds(board(), ground, "lhs")
+
+
+def test_a_battery_track_that_is_too_thin_is_found():
+    whole = board("wireless")
+    thin = replace(whole, tracks=tuple(replace(t, width=0.15) if t.net in ("RAW", "BATTERY") else t for t in whole.tracks))
+    ground = [Area("GND", face, thin.outline) for face in "FB"]
+    assert copper.to_the_battery(thin, ground, "lhs") > copper.v.BATTERY_OHMS > copper.to_the_battery(whole, ground, "lhs")
+
+
+@pytest.mark.parametrize(("ref", "build", "what"), [
+    ("controller", "wireless", "controller"), ("battery-switch", "wireless", "battery switch"),
+    ("battery-socket", "wireless", "battery socket"),
+    ("reset-button", "wired", "reset button"), ("link-jack", "wired", "link jack's supply"),
+])
+def test_a_hole_too_narrow_for_its_pin_is_found(ref, build, what):
+    def narrower(part):
+        pads = tuple(replace(pad, drill=pad.drill and tuple(0.7 * way for way in pad.drill)) for pad in part.footprint.pads)
+        return replace(part, footprint=replace(part.footprint, pads=pads)) if part.ref == ref else part
+    assert {f"lhs: {what}", f"rhs: {what}"} <= failed(build, replace(board(build), parts=tuple(map(narrower, board(build).parts))))
+
+
+def test_a_number_for_another_value_is_found():
+    assert part_numbers({parts.LINK_RESISTOR, parts.LED_RESISTOR}).ok
+    assert not part_numbers({replace(parts.LINK_RESISTOR, maker=parts.LED_RESISTOR.maker, lcsc=parts.LED_RESISTOR.lcsc)}).ok
+    assert not part_numbers({parts.LINK_RESISTOR, replace(parts.LED_RESISTOR, lcsc=parts.LINK_RESISTOR.lcsc)}).ok
 
 
 def test_a_wire_changes_face_through_a_via():

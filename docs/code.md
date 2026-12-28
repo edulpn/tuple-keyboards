@@ -114,12 +114,12 @@ It stops the build, naming the plugins involved, when:
 - **KiCad 10**, through its `pcbnew` Python module, inside `backends/kicad` only. That module is due to be replaced by a new interface in a later KiCad, so the rest of the code sees our own board model.
 - **No autorouter.** All copper is [laid by hand, as code](half-board.md#copper).
 - **CadQuery** for solids, **ngspice** for circuits.
-- **QMK and ZMK** pinned to exact commits, as are third-party ZMK drivers.
+- **QMK and ZMK** pinned to exact commits.
 - One container image holds all of it, for CI and local use.
 
 ## Commands
 
-`python3 -m tuple_kb <step> <keyboard> [--build <name>]`, in the [container](../CONTRIBUTING.md):
+`python3 -m tuple_kb <step> <keyboard> [--build <name> [--lhs <module>] [--rhs <module>]]`, in the [container](../CONTRIBUTING.md):
 
 | step | what it does |
 |---|---|
@@ -129,6 +129,14 @@ It stops the build, naming the plugins involved, when:
 | `print` | writes the [case's parts](case.md#printing) as STL and STEP, each lying as it is printed |
 | `firmware` | writes each build's [QMK or ZMK sources](firmware.md) |
 | `parts` | writes the [parts page](ordering.md) and a table for a shop's cart |
-| `render` | draws those boards from both sides, and the case |
+| `render` | draws those boards from both sides, the case, and the keymap |
 
-Outputs go to `out/<keyboard>/<build>/`; what the builds share, the boards and the case, goes to `out/<keyboard>/shared/` and has no `--build`.
+Outputs go to `out/<keyboard>/<build>/`; what the builds share, the boards and the case, goes to `out/<keyboard>/shared/`.
+
+**Any module on any half:** `--lhs` and `--rhs` put another [module](modules.md) in a build, for every step. This checks four keys beside a trackball, and `order`, `print`, `firmware` and `parts` write what it takes:
+
+```sh
+python3 -m tuple_kb check tuple58 --build wired --lhs keys-choc4 --rhs trackball-34
+```
+
+Its files go to a folder with the modules in its name. Without `--build`, `order` and `print` write the board of every module there is, and its lid for either half.

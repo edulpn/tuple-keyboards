@@ -10,6 +10,6 @@ PLUGIN = Plugin(
     title="a 20 mm square I2C sensor",
     firmware={"qmk": Qmk(), "zmk": Zmk()},
     needs=Needs(signals=(S.SDA, S.SCL), current_ma={"3V3": 5.0}, i2c=(0x10,)),
-    parts={"module-connector": parts.PORT_CONNECTOR},
+    parts=parts.FOR_A_MODULE,
     outline=((-10, -10), (10, -10), (10, 10), (-10, 10)),
 )

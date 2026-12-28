@@ -10,6 +10,7 @@ from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Jumper
 from tuple_kb.verify.board import fit
 from tuple_kb.verify.board.as_built import DOWN, UP
+from tuple_kb.verify.board.numbers import part_numbers
 from tuple_kb.verify.board.resistance import Contact, contacts, ohms, sheet
 from tuple_kb.verify.board.rules import by_kicad
 
@@ -27,6 +28,12 @@ def checks(design: Design) -> Iterator[Check]:
         yield at_most("copper from the link's jack to the worst LED and back", far, v.BOARD_OHMS[1], "ohm", 3)
 
 
+    if "battery-socket" in design.halves["lhs"].parts:
+        worst = max(to_the_battery(board, poured, side) for side in design.halves)
+        yield at_most("copper from the battery to the controller and back", worst, v.BATTERY_OHMS, "ohm", 3)
+    yield part_numbers({part for half in design.halves.values() for part in half.parts.values()})
+
+
 def meets(board: Board, ref: str, pad: str, side: str) -> list[Contact]:
     """A part's pads of one name on the face it is soldered to, on this half."""
     part = next(p for p in board.parts if p.ref == ref)
@@ -41,6 +48,21 @@ def to_the_link(board: Board, poured: list[Area], side: str) -> float:
            ("LINK-5V", ("link-fuse", "1"), ("link-jack", "5V"), FINE), (schematic.GND, ("controller", "GND"), ("link-jack", "GND"), COARSE))
     return sum(float(ohms(sheet(board, net, poured), meets(board, *a, side), [meets(board, *b, side)], step)[0])
                for net, a, b, step in way)
+
+
+def to_the_battery(board: Board, poured: list[Area], side: str) -> float:
+    """The socket's pair of pins that is worst, the switch, the controller, and ground back."""
+    switch = next(part for part in board.parts if part.ref == "battery-switch")
+    ends = {str(net): name for name, net in switch.nets.items()}
+    way = (("BATTERY", ("battery-socket", "+"), ("battery-switch", ends["BATTERY"]), FINE),
+           (schematic.RAW, ("battery-switch", ends[schematic.RAW]), ("controller", "RAW"), FINE),
+           (schematic.GND, ("battery-socket", "-"), ("controller", "GND"), COARSE))
+    return sum(float(ohms(sheet(board, net, poured), [start], [meets(board, *b, side)], step)[0])
+               for net, a, b, step in way for start in [max(meets(board, *a, side), key=lambda pad: worth(pad, meets(board, *b, side)))])
+
+
+def worth(start: Contact, ends: list[Contact]) -> float:
+    return min(start[0].distance(end[0]) for end in ends)
 
 
 def to_the_leds(board: Board, poured: list[Area], side: str) -> float:

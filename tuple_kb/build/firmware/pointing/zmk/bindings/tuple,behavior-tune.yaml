@@ -1,0 +1,5 @@
+description: Changes how the pointing module that was moved last behaves. Its parameter is a tune_t of pointing/core/tuning.h.
+
+compatible: "tuple,behavior-tune"
+
+include: one_param.yaml

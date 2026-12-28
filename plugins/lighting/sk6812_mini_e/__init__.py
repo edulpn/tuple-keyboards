@@ -14,7 +14,7 @@ PLUGIN = Plugin(
         "features": {"rgb_matrix": True},
         "ws2812": {"pin": "$led_data", "driver": "vendor"},
         "rgb_matrix": {
-            "driver": "ws2812", "max_brightness": BRIGHTNESS_CAP, "sleep": True,
+            "driver": "ws2812", "max_brightness": BRIGHTNESS_CAP, "val_steps": BRIGHTNESS_CAP // 5, "sleep": True,
             "default": {"animation": "solid_color", "val": BRIGHTNESS_CAP, "sat": 80},
             "animations": {name: True for name in ("breathing", "cycle_left_right", "cycle_pinwheel", "rainbow_moving_chevron",
                                                    "solid_reactive_simple", "typing_heatmap")},
