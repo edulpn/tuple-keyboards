@@ -1,4 +1,5 @@
 import pytest
+from shapely.geometry import Point, Polygon, box
 
 from tuple_kb.core import geometry as g
 from tuple_kb.core.keyboard import Box, Key
@@ -29,3 +30,28 @@ def test_rotation_is_counter_clockwise_about_the_centre():
 def test_an_outline_is_centred_in_its_box():
     shape = g.outline_in_box(((-5, -5), (5, -5), (5, 5), (-5, 5)), Box(100, 0, 120, 40))
     assert shape.bounds == pytest.approx((105, 15, 115, 25))
+
+
+def test_a_rounded_corner_gets_straight_and_a_step_stays():
+    rounded = box(0, 0, 60, 40).union(box(20, 0, 60, 60)).buffer(-5).buffer(5)
+    plain = g.straight(rounded, 30.0)
+    assert len(plain.exterior.coords) - 1 == 6 and plain.covers(rounded.buffer(-1e-6))
+    assert plain.symmetric_difference(box(0, 0, 60, 40).union(box(20, 0, 60, 60))).area < 2
+    assert len(g.straight(rounded, 500.0).exterior.coords) - 1 < 6
+
+
+@pytest.mark.parametrize("turned", [False, True])
+def test_straight_sides_never_go_inside(turned):
+    shape = Point(0, 0).buffer(30).union(box(0, -10, 80, 10)).buffer(3)
+    shape = Polygon(shape.exterior.coords[::-1]) if turned else shape
+    for most in (0.0, 1.0, 20.0, 200.0):
+        assert g.straight(shape, most).buffer(1e-6).covers(shape)
+
+
+def test_sharp_outward_corners_are_cut_off_and_others_stay():
+    step = Polygon([(0, 0), (40, 0), (40, 20), (20, 20), (20, 40), (0, 40)])
+    cut = g.corners_cut(step, 5)
+    assert len(cut.exterior.coords) - 1 == 11 and step.area - cut.area == pytest.approx(5 * 12.5)
+    assert (20, 20) in cut.exterior.coords and (0, 0) not in cut.exterior.coords
+    hexagon = Polygon([(20, 0), (10, 17), (-10, 17), (-20, 0), (-10, -17), (10, -17)])
+    assert g.corners_cut(hexagon, 5).equals(hexagon) == (g.SHARP < 120)

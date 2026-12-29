@@ -72,9 +72,9 @@ For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m, to li
 
 ## Printed parts
 
-`print` writes the [case's](case.md) eight parts, lying the way they are printed. There is a lid for each module: take those for your build. A module's own parts have its name.
+`print` writes the [case's](case.md) eight parts, lying the way they are printed, and a page to cut the [soft foam](case.md#sound) by. There is a lid for each module: take those for your build. A module's own parts have its name.
 
-- **A bed of at least 190 × 155 mm:** the tub and the frame are 183 × 148 mm.
+- **A bed of at least 190 × 155 mm:** the tub and the frame are 183 × 150 mm.
 - **No supports.** Four walls, or enough that the screw posts are solid.
 - **ASA, ABS or PETG.** PLA softens in a hot car, and heat-set inserts hold less well in it.
 - **Layers of 0.2 mm,** but [the trackball's bearings](../plugins/modules/trackball_34/README.md#printed-parts) in 0.1 mm.

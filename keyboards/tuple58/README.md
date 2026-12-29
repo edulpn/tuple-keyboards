@@ -46,7 +46,7 @@ The controller and the bay both belong on the inner side, and in one line they n
 | **A:** controller behind the bay (chosen) | 182 × 150 mm | 63 mm |
 | **B:** controller beside the bay | 203 × 142 mm | 61 mm |
 
-Tuple58 uses A: 21 mm narrower for 8 mm more depth, with the bay about as close to the thumb. The case as designed is 183 × 148 mm, with the battery and all openings. The controller doesn't go under the trackpad, whose ground plane would cover the nRF52840's antenna.
+Tuple58 uses A: 21 mm narrower for 8 mm more depth, with the bay about as close to the thumb. The case as designed is 183 × 150 mm, with the battery and all openings. The controller doesn't go under the trackpad, whose ground plane would cover the nRF52840's antenna.
 
 ![both layouts from above](images/bay-top.png)
 
@@ -62,7 +62,7 @@ The [case](../../docs/case.md) tilts each half by 6°.
 
 | | mm |
 |---|---|
-| each half, width × depth | 183 × 148 |
+| each half, width × depth | 183 × 150 |
 | height without keycaps, outer and inner side | 19 and 37 |
 
 ## Building one

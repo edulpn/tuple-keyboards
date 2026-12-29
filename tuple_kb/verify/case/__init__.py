@@ -52,6 +52,7 @@ def checks(design: Design) -> Iterator[Check]:
         work += [(_together, whole, held_by, tent, side), (_fits, whole, some, side, modules),
                  (rests.foam, whole, tent, rests.places(design), side), (rests.posts, whole["lid"], rests.rings(design, side), side)]
     yield from stands.checks(design, bodies[0].values())
+    work.append((rests.sheet, bodies[0]["tub"], tent, rests.places(design), "lhs"))
     for found in cad.side_by_side(_done, work + seams):
         yield from found
 

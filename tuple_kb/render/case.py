@@ -9,15 +9,17 @@ from tuple_kb.backends.cad.picture import Thing, draw
 from tuple_kb.build import case
 from tuple_kb.build.case import contents
 from tuple_kb.build.case.lid import in_bay
-from tuple_kb.build.case.sizes import PLATE
+from tuple_kb.build.case.sheet import sheet
+from tuple_kb.build.case.sizes import BOARD, PLATE, SHEET, UNDER_KEYS
 from tuple_kb.core.geometry import key_centre
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import Prism, Solid, Step, rectangle
 
 COLOURS = {"tub": (0.33, 0.37, 0.44), "plate": (0.85, 0.79, 0.69), "frame": (0.22, 0.25, 0.30), "lid": (0.27, 0.31, 0.37),
            "keycaps": (0.93, 0.93, 0.91), "module": (0.85, 0.45, 0.25), "half board": (0.12, 0.38, 0.25), "battery": (0.75, 0.75, 0.78),
-           "cable": (0.88, 0.88, 0.86)}
-APART = {"tub": 0.0, "battery": 14.0, "half board": 34.0, "plate": 50.0, "frame": 74.0, "lid": 98.0, "module": 98.0}   # mm up
+           "cable": (0.88, 0.88, 0.86), "soft foam": (0.95, 0.64, 0.25)}
+APART = {"tub": 0.0, "battery": 14.0, "soft foam": 14.0, "half board": 38.0, "plate": 54.0, "frame": 78.0, "lid": 102.0,
+         "module": 102.0}                       # mm up
 BETWEEN = 50.0                                  # mm between the halves
 ABOVE, FRONT, BACK, ASIDE = (0, -1.0, 0.85), (0, -1.0, 0.08), (0, 1.0, 0.18), (-0.5, -1.0, 0.55)    # where it is looked at from
 
@@ -37,7 +39,8 @@ def pictures(designs: Sequence[Design], folder: Path) -> list[Path]:
 
 def _whole(design: Design, folder: Path) -> list[Path]:
     bodies, halves = _halves(design)
-    inside = {"half board": cad.gather(contents.half_board(design, "lhs")), "battery": cad.gather(contents.battery(design))}
+    inside = {"half board": cad.gather(contents.half_board(design, "lhs")), "battery": cad.gather(contents.battery(design)),
+              "soft foam": cad.gather(_soft_foam(design))}
     apart = [Thing(cad.on_desk(cad.moved(body, z=APART[name]), case.tent(design)), COLOURS[name])
              for name, body in {**bodies["lhs"], **inside}.items() if name in APART]
     files = {folder / "case.png": (halves, ABOVE), folder / "case-front.png": (halves, FRONT), folder / "case-back.png": (halves, BACK),
@@ -45,6 +48,11 @@ def _whole(design: Design, folder: Path) -> list[Path]:
     for file, (things, look_from) in files.items():
         draw(things, file, look_from, zoom=1.6 if things is halves else 1.2)
     return list(files)
+
+
+def _soft_foam(design: Design) -> Solid:
+    low = -BOARD - UNDER_KEYS
+    return Solid("soft foam", (Step("add", (Prism(sheet(design), low, low + SHEET),)),), case.tent(design))
 
 
 def _with(name: str, design: Design, side: str, folder: Path) -> list[Path]:

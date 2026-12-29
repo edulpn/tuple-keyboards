@@ -3,13 +3,15 @@ import re
 from dataclasses import replace
 
 import pytest
-from shapely.geometry import Point, box
+from shapely import affinity
+from shapely.geometry import Point, Polygon, box
 
 from tuple_kb import registry
 from tuple_kb.backends import cad
 from tuple_kb.build import case
 from tuple_kb.build.case import contents, files, outlines
 from tuple_kb.build.case import sizes as s
+from tuple_kb.build.case.sheet import PAGE, POINT, sheet, template
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.core.parts import M2_INSERT
 from tuple_kb.core.resolver import resolve
@@ -123,6 +125,10 @@ def foam(bodies, tent, places):
     return list(rests.foam(bodies, tent, places, "lhs"))
 
 
+def soft(tub, tent, places):
+    return list(rests.sheet(tub, tent, places, "lhs"))
+
+
 def together(bodies, tent):
     return list(verify._together(bodies, {}, tent, "lhs"))
 
@@ -162,6 +168,36 @@ def test_what_has_to_touch_does(design, monkeypatch):
     monkeypatch.undo()
     monkeypatch.setattr(s, "LIP_GAP", 0.0)
     assert "the frame lies in the tub with 0.15 mm to spare" in failed(alone(together, built(design), tent))
+
+
+def test_the_outline_keeps_the_walls_thickness_and_only_sharp_steps(design):
+    outer = outlines.outer(design)
+    assert outer.exterior.distance(outlines.inside(design).exterior) >= s.WALL - 0.05
+    assert len(outer.exterior.coords) < 30
+
+
+def test_foam_that_doesnt_fit_under_the_keys_is_found(design, monkeypatch):
+    def found(tub, places):
+        return failed(alone(soft, tub, case.tent(design), places))
+    places, tub = rests.places(design), built(design, only=["tub"])["tub"]
+    assert not found(tub, places)
+    beside_it = replace(places, sheet=affinity.translate(places.sheet, -4, 0))
+    assert found(tub, beside_it) >= {"the soft foam's place is free"}
+    assert found(tub, replace(places, sheet=box(0, -20, 60, 10))) == {"there is soft foam under every key"}
+    for deep in (3.0, 12.0):                                        # it presses on the board, or leaves the air over it
+        monkeypatch.setattr(s, "UNDER_KEYS", deep)
+        assert "the soft foam fills the room under the keys" in found(built(design, only=["tub"])["tub"], places)
+
+
+def test_the_page_to_cut_the_foam_by_has_its_real_size(design):
+    page = template(design).decode("ascii")
+    cut = next(line for line in page.splitlines() if line.endswith(" s"))
+    at = [(float(x) / POINT, float(y) / POINT) for x, y in re.findall(r"([\d.]+) ([\d.]+) [ml]", cut)]
+    assert Polygon(at).area == pytest.approx(sheet(design).area, rel=1e-3)
+    assert all(5 <= x <= PAGE[0] - 5 and 35 <= y <= PAGE[1] - 5 for x, y in at)
+    where = int(page.split("startxref\n")[1].split()[0])
+    assert page[where:].startswith("xref") and all(page[int(place):].startswith(f"{i} 0 obj")
+                                                   for i, place in enumerate(re.findall(r"(\d{10}) 00000 n", page), 1))
 
 
 def test_a_thread_goes_under_the_battery(design):
@@ -279,8 +315,9 @@ def test_the_files_lie_on_the_bed(design, tmp_path):
     lids = {"lhs-lid-knob-ec11", "rhs-lid-trackpad-tps43", "rhs-lid-trackball-34"}
     own = {f"rhs-trackball-34-{part}" for part in ("bearing", "bearing-for-2mm-ball", "bearing-gauge", "carrying-ring",
                                                      "cup-to-try")} | {"lhs-knob-ec11-knob"}
-    assert {file.name for file in written} == {f"tuple58-{part}.{kind}" for part in case_parts | lids | own for kind in ("stl", "step")}
-    assert len(written) == len({*written}) and all(file.stat().st_size > 10_000 for file in written)
+    assert {file.name for file in written} == {f"tuple58-{part}.{kind}" for part in case_parts | lids | own
+                                                 for kind in ("stl", "step")} | {"tuple58-foam.pdf"}
+    assert len(written) == len({*written}) and all(file.stat().st_size > 10_000 for file in written if file.suffix != ".pdf")
     for side in ("lhs", "rhs"):
         size = cad.size_of(tmp_path / f"tuple58-{side}-tub.step")
         assert size[2][0] == pytest.approx(0, abs=1e-3)

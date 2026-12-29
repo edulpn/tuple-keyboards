@@ -120,14 +120,16 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 
 **Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, on the three pillars, and on the end of the post under the lid, which holds the board down beside the reset button. The ledge is narrower than the tape in a few places: trim it there.
 
-**Quieter and heavier, if you like:** the tub is hollow. A sheet of soft open-cell foam on its floor, thin enough not to press on the sockets (10 mm at the high side, 3 mm at the low one), takes the echo out. Flat steel weights under it, stuck down and covered with tape, keep the half from sliding. Leave the battery's place, the screw posts and the reset tube free.
+**Soft foam under the keys,** against a [hollow sound](case.md#sound): print `tuple58-foam.pdf` at 100 %, check the 100 mm line on it with a ruler, and cut the sheet out with scissors, one for each half. It lies on the raised part of the tub's floor; a few pieces of double-sided tape keep it there. Take soft **open-cell** foam, the kind you can breathe through. Closed-cell foam, such as EVA, takes in much less sound and pushes the board up.
+
+**Quieter and heavier still, if you like:** a sheet of butyl for cars, 2 mm thick and sticky on one side, under the soft foam. Cut it by the same page, but leave out the outermost column of keys, where there is no room for both.
 
 **Together,** each half:
 
 1. Screw the board under the plate with the four M2 × 5 screws.
 2. Push the switches in from above, straight. Each one clicks into the plate and into its socket. Support the socket with a finger from below.
 3. **Wireless:** stick the battery into its place on the tub's floor with two strips of double-sided foam tape, 1 mm thick and in one layer: the trackball's board is close above it, and a cell swells as it ages. The end with the wires goes to the back. It must not rattle, and nothing sharp may touch it. With the switch off, lead its wires to the socket and plug it in; they have to reach while you hold the plate over the tub.
-4. Lower the plate with the board into the tub.
+4. Lay the soft foam in, if it isn't there yet, and lower the plate with the board into the tub.
 5. Put the frame on, hold both together and turn them over. Put in the seven M3 screws, first loosely, then crosswise until they are snug.
 6. Screw the knob's board to its lid, or stick the trackpad into its pocket. The trackball's board is under its cup already. The four keys' switches click into the lid and hold their board. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
 7. Stick the five feet into the rings under the tub, while there is no ball that could fall out.

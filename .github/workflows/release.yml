@@ -31,7 +31,7 @@ jobs:
           shared=made/files/$keyboard/shared
           mkdir release
           cp "$shared"/*-gerbers.zip "$shared"/*.kicad_pcb "$shared"/*-parts.csv release/
-          zip -qj "release/$TAG-case.zip" "$shared"/*.stl "$shared"/*.step
+          zip -qj "release/$TAG-case.zip" "$shared"/*.stl "$shared"/*.step "$shared"/*-foam.pdf
           cp made/firmware-*/"$keyboard"_*.uf2 made/firmware-wireless/settings_reset.uf2 release/
           ls -l release
           gh release create "$TAG" release/* --draft --verify-tag --title "$TAG" \

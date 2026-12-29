@@ -54,6 +54,7 @@ Also part of `check`. The CAD model of the [case](case.md) is compared with ever
 - **The plate moves:** pushed up, down and to all four sides as far as it can go, with the board, the keycaps, the module's cable, both plugs, the switch's lever and the paper clip, it touches nothing.
 - **The lid lies free in the frame,** with 0.15 mm to spare on every side.
 - **What has to touch does:** the foam under and over the plate, under the board and on the lid's post is squeezed by 20 to 40 %, and a module's posts end at its board. The frame lies in the tub with 0.15 mm to spare.
+- **The soft foam fits:** its place on the tub's floor is free, it lies under every key, and from board to floor there are 3.6 to 9.2 mm at every key, so that it neither presses hard nor leaves much air.
 - **It goes together:** the plate with the board on it can be lowered into the tub.
 - **It prints:** every part is one whole piece, and lying as it is printed, no face leans out by more than 52° from upright. That is 45° and the tent. A flat step may reach 0.5 mm past the layer before it.
 - **Nothing starts in the air:** every layer lies within 0.5 mm of the one below it. A tip that hangs down has sloping faces, so only this finds it.

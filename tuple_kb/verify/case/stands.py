@@ -1,23 +1,27 @@
 """Whether a half stands firmly on its feet."""
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 from itertools import pairwise
 from math import hypot
 
-from shapely.geometry import MultiPoint, Point, Polygon
+from shapely.geometry import MultiPoint, Point, Polygon, box
 
 from tuple_kb.backends import cad
 from tuple_kb.build import case, half_board
 from tuple_kb.build.case import outlines
-from tuple_kb.build.case.sizes import BOARD, FOOT, FOOT_RING, HEAD, PLATE, RESET, TOP
+from tuple_kb.build.case.outlines import FAR
+from tuple_kb.build.case.sizes import BOARD, FLOOR, FOOT, FOOT_RING, HEAD, PLATE, RESET, TOP
+from tuple_kb.build.case.tub import bed
 from tuple_kb.core.check import Check
 from tuple_kb.core.geometry import box_shape, key_shape
 from tuple_kb.core.resolver import Design
-from tuple_kb.core.solids import XY, XYZ
+from tuple_kb.core.solids import XY, XYZ, Prism, Solid, Step
 
 FOOT_IN = 1.0                           # mm from a foot to the floor's edge
 FIRM = 10.0                             # N: a key is down after 0.6, and a finger that hits the end of its way does about 3
 KEY, KEYCAP = 5.0, 18.0                 # grams of a switch and its keycap; mm from the board to the keycap's top
 PRINTED, FR4 = 1.07e-3, 1.85e-3         # grams per mm3: ASA, the board
+INFILL, SKIN = 0.1, 1.0                 # how much of a thick part a slicer fills at least, and what is solid round that
 G = 9.81e-3                             # newtons per gram
 
 
@@ -31,9 +35,18 @@ def checks(design: Design, printed: Iterable[cad.Body]) -> Iterator[Check]:
     for body in printed:
         middle = cad.on_desk(body, tent).Center()
         weights.append((body.Volume() * PRINTED, middle.x, middle.y))
+    loose = cad.build(_inside_the_bed(design))
+    middle = cad.on_desk(loose, tent).Center()
+    weights.append((-loose.Volume() * PRINTED * (1 - INFILL), middle.x, middle.y))
     pressed = [tent.on_desk(x, y, KEYCAP) for key in keys for x, y in key.exterior.coords]
     pressed += [tent.on_desk(x, y, TOP) for bay in design.keyboard.bays.values() for x, y in box_shape(bay.box).exterior.coords]
     yield firm([tent.floor(*at) for at in design.keyboard.case.feet], weights, pressed)
+
+
+def _inside_the_bed(design: Design) -> Solid:
+    whole, desk = bed(design), Prism(box(-FAR, -FAR, FAR, FAR), FLOOR, FAR, on_desk=True)
+    core = replace(whole, shape=whole.shape.buffer(-SKIN), z1=whole.z1 - SKIN)
+    return Solid("inside the bed", (Step("add", (core,)),), case.tent(design)).keep(desk)
 
 
 def room_for_feet(design: Design) -> Check:
