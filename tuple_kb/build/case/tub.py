@@ -11,6 +11,11 @@ from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import XY, Cylinder, Prism, Solid, Step, Tunnel, cone, rectangle
 
 
+def bed(design: Design) -> Prism:
+    """The floor under the keys, level with the board: no wedge of air that rings, and thick enough not to drum."""
+    return Prism(o.under_keys(design), -s.DEEP, -s.BOARD - s.UNDER_KEYS)
+
+
 def tub(design: Design, screws: list[XY], ports: list[Tunnel]) -> Solid:
     keyboard, outer, inside = design.keyboard, o.outer(design), o.inside(design)
     seat, reach = s.SEAM - s.PAD, s.LEDGE_IN + s.FLOAT
@@ -36,6 +41,7 @@ def tub(design: Design, screws: list[XY], ports: list[Tunnel]) -> Solid:
             .add(*(Cylinder(at, s.POST, -s.DEEP, s.SEAM) for at in screws),
                  *(Cylinder(at, s.HEAD_POST, -s.DEEP, -s.BOARD - s.MOVES) for at in screws),
                  *(Cylinder(at, s.PILLAR, -s.DEEP, under) for at in keyboard.case.pillars),
+                 bed(design),
                  Cylinder((reset.x, reset.y), s.RESET_TUBE, -s.DEEP, -s.BOARD - parts.RESET_BUTTON.height - s.MOVES),
                  *(Prism(end, -s.DEEP, 0, floor=s.FLOOR + s.CRADLE) for end in cell[1].difference(cell[0]).difference(thread).geoms))
             .cut(*(Cylinder(at, s.SCREW, -s.DEEP, s.SEAM + 1) for at in screws),

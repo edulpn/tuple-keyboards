@@ -1,9 +1,11 @@
-"""The case's parts as files, each lying as it is printed: STL for the slicer, STEP to change it in a CAD program."""
+"""The case's parts as files, each lying as it is printed: STL for the slicer, STEP to change it in a CAD program. And the
+page to cut the foam by."""
 from collections.abc import Sequence
 from pathlib import Path
 
 from tuple_kb.backends import cad
 from tuple_kb.build import case
+from tuple_kb.build.case.sheet import template
 from tuple_kb.core.resolver import Design
 
 
@@ -30,4 +32,6 @@ def files(designs: Sequence[Design], folder: Path) -> list[Path]:
             file = folder / f"{designs[0].keyboard.id}-{side}-{name}.{kind}"
             cad.write(cad.mirrored(lies) if side == "rhs" else lies, file)
             out.append(file)
-    return out
+    page = folder / f"{designs[0].keyboard.id}-foam.pdf"
+    page.write_bytes(template(designs[0]))
+    return [*out, page]

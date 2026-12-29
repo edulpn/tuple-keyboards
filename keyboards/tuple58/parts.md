@@ -61,6 +61,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | M2 × 5 pan head screw | 8 | 8 | 8 |  |  |
 | M2 heat-set insert, 3.6 mm wide, 3 mm long | 18 | 18 | 18 |  |  |
 | closed-cell foam tape, 3 × 5 mm, sticky on one side, 1.0 m | 2 | 2 | 2 |  |  |
+| soft open-cell foam sheet, 6 mm thick, 140 × 120 mm | 2 | 2 | 2 |  |  |
 | rubber foot, stick-on, 10 mm wide, about 3 mm high | 10 | 10 | 10 |  |  |
 
 ## The rest

@@ -120,11 +120,13 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 
 **Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, on the three pillars, and on the end of the post under the lid, which holds the board down beside the reset button. The ledge is narrower than the tape in a few places: trim it there.
 
-**Quieter and heavier, if you like:** the tub is hollow. A sheet of soft open-cell foam on its floor, thin enough not to press on the sockets (10 mm at the high side, 3 mm at the low one), takes the echo out. Flat steel weights under it, stuck down and covered with tape, keep the half from sliding. Leave the battery's place, the screw posts and the reset tube free.
+**Soft foam under the keys,** against a [hollow sound](case.md#sound): print `tuple58-foam.pdf` at 100 %, check the 100 mm line on it with a ruler, and cut the sheet out with scissors, one for each half. It lies on the raised part of the tub's floor and needs no glue: the screw posts and the board keep it in place. Take soft **open-cell** foam, the kind you can breathe through. Closed-cell foam, such as EVA, takes in much less sound and pushes the board up.
+
+**Quieter and heavier still, if you like:** a sheet of butyl for cars, 2 mm thick and sticky on one side, under the soft foam. Cut it by the same page, but leave out the outermost column of keys, where there is no room for both.
 
 **Together,** each half:
 
-1. Screw the board under the plate with the four M2 × 5 screws.
+1. Lay the soft foam into the tub. Then screw the board under the plate with the four M2 × 5 screws.
 2. Push the switches in from above, straight. Each one clicks into the plate and into its socket. Support the socket with a finger from below.
 3. **Wireless:** stick the battery into its place on the tub's floor with two strips of double-sided foam tape, 1 mm thick and in one layer: the trackball's board is close above it, and a cell swells as it ages. The end with the wires goes to the back. It must not rattle, and nothing sharp may touch it. With the switch off, lead its wires to the socket and plug it in; they have to reach while you hold the plate over the tub.
 4. Lower the plate with the board into the tub.

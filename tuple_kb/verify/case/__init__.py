@@ -7,7 +7,7 @@ from shapely.geometry import box
 
 from tuple_kb.backends import cad
 from tuple_kb.build import case
-from tuple_kb.build.case import contents
+from tuple_kb.build.case import contents, outlines
 from tuple_kb.build.case.outlines import FAR
 from tuple_kb.build.case.sizes import TOP
 from tuple_kb.core.check import Check
@@ -27,6 +27,7 @@ SPREADS = 0.45                          # and how much where the printer's first
 IN_LID = 0.4                            # how much a module can be off its place, with its lid, to one side and to the front or back
 HANGS = ("plate", "half board", "switches", "keycaps", "usb plug", "link plug", "switch's lever", "paper clip")
 DROPS = (3.0, 8.0, 15.0)                # mm above its place, on its way in
+WALL = 2.9                              # mm: round what floats in it
 STEEPEST = 52.0                         # degrees from upright that prints without support: 45, and the tent on top
 STICKS = 6.0                            # mm2: a smaller piece of the first layer comes loose before the next ones join it
 REACH = 0.5                             # mm past the layer before, which holds itself
@@ -50,8 +51,11 @@ def checks(design: Design) -> Iterator[Check]:
         work += [(_print, name, cad.stood(cad.build(solid), up), None, side) for name, (solid, up) in own.items()]
         modules = tuple(module.id for module in design.halves[side].modules.values())
         work += [(_together, whole, held_by, tent, side), (_fits, whole, some, side, modules),
-                 (rests.foam, whole, tent, rests.places(design), side), (rests.posts, whole["lid"], rests.rings(design, side), side)]
+                 (rests.foam, whole, tent, rests.places(design), side),
+                 (_soft_foam, whole["tub"], [solid for solid in some if solid.name in ("cable", "battery", *modules)], tent,
+                  rests.places(design), side), (rests.posts, whole["lid"], rests.rings(design, side), side)]
     yield from stands.checks(design, bodies[0].values())
+    yield walls(design)
     for found in cad.side_by_side(_done, work + seams):
         yield from found
 
@@ -69,6 +73,16 @@ def _together(bodies: Bodies, inserts: Inserts, tent: Tent, side: str) -> Iterat
     yield seated(bodies["lid"], bodies["frame"], side)
     lying = _pairs(_aside(bodies["frame"], rests.LIES, "frame"), {"tub": bodies["tub"]})
     yield _apart(f"{side}: the frame lies in the tub with {rests.LIES:.2f} mm to spare", lying)
+
+
+def _soft_foam(tub: cad.Body, others: list[Solid], tent: Tent, at: rests.Foam, side: str) -> Iterator[Check]:
+    return rests.sheet(tub, {solid.name: cad.gather(solid) for solid in others}, tent, at, side)
+
+
+def walls(design: Design) -> Check:
+    around = outlines.outer(design)
+    least = around.exterior.distance(outlines.inside(design).exterior) if around.is_valid else 0.0
+    return Check("the wall is thick enough all round", least >= WALL, f"{least:.2f} mm, wanted {WALL:g}")
 
 
 def _seam(lid: cad.Body, frame: cad.Body, side: str) -> Iterator[Check]:

@@ -3,13 +3,15 @@ import re
 from dataclasses import replace
 
 import pytest
-from shapely.geometry import Point, box
+from shapely import affinity
+from shapely.geometry import Point, Polygon, box
 
 from tuple_kb import registry
 from tuple_kb.backends import cad
 from tuple_kb.build import case
 from tuple_kb.build.case import contents, files, outlines
 from tuple_kb.build.case import sizes as s
+from tuple_kb.build.case.sheet import PAGE, POINT, sheet, template
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.core.parts import M2_INSERT
 from tuple_kb.core.resolver import resolve
@@ -123,6 +125,10 @@ def foam(bodies, tent, places):
     return list(rests.foam(bodies, tent, places, "lhs"))
 
 
+def soft(tub, others, tent, places):
+    return list(rests.sheet(tub, others, tent, places, "lhs"))
+
+
 def together(bodies, tent):
     return list(verify._together(bodies, {}, tent, "lhs"))
 
@@ -164,10 +170,50 @@ def test_what_has_to_touch_does(design, monkeypatch):
     assert "the frame lies in the tub with 0.15 mm to spare" in failed(alone(together, built(design), tent))
 
 
+def test_a_wall_that_is_too_thin_is_found(design, monkeypatch):
+    assert verify.walls(design).ok and len(outlines.outer(design).exterior.coords) < 30
+    monkeypatch.setattr(s, "WALL", 2.5)
+    assert not verify.walls(design).ok
+
+
+def test_foam_that_doesnt_fit_under_the_keys_is_found(design, monkeypatch):
+    lies, fills, under = ("nothing else is where the soft foam lies", "the soft foam fills the room under the keys",
+                          "there is soft foam under every key")
+    places, tub, tent = rests.places(design), built(design, only=["tub"])["tub"], case.tent(design)
+    assert not failed(alone(soft, tub, {}, tent, places))
+    assert lies in failed(alone(soft, tub, {}, tent, replace(places, sheet=affinity.translate(places.sheet, -4, 0))))
+    assert failed(alone(soft, tub, {}, tent, replace(places, sheet=box(0, -20, 60, 10)))) == {under}
+    for thick in (4.0, 8.0):
+        assert failed(alone(soft, tub, {}, tent, replace(places, thick=thick))) >= {fills}
+    monkeypatch.setattr(s, "UNDER_KEYS", 5.0)
+    assert fills in failed(alone(soft, built(design, only=["tub"])["tub"], {}, tent, places))
+
+
+def test_the_trackballs_cable_folds_away_beside_the_foam(monkeypatch):
+    trackball = resolve(registry.load_keyboards()["tuple58"], "wireless-trackball", registry.load_plugins())
+    tub, tent = built(trackball, only=["tub"])["tub"], case.tent(trackball)
+    cable = {solid.name: cad.gather(solid) for solid in contents.modules(trackball, "rhs") if solid.name == "cable"}
+    assert cable and not failed(alone(soft, tub, cable, tent, rests.places(trackball)))
+    monkeypatch.setattr(s, "NOTCH", (0.0, 24.0))
+    assert failed(alone(soft, tub, cable, tent, rests.places(trackball))) == {"nothing else is where the soft foam lies"}
+
+
+def test_the_page_to_cut_the_foam_by_has_its_real_size(design):
+    page = template(design).decode("ascii")
+    cut = next(line for line in page.splitlines() if line.endswith(" s"))
+    at = [(float(x) / POINT, float(y) / POINT) for x, y in re.findall(r"([\d.]+) ([\d.]+) [ml]", cut)]
+    assert Polygon(at).area == pytest.approx(sheet(design).area, rel=1e-3)
+    assert all(5 <= x <= PAGE[0] - 5 and 35 <= y <= PAGE[1] - 5 for x, y in at)
+    where = int(page.split("startxref\n")[1].split()[0])
+    assert page[where:].startswith("xref") and all(page[int(place):].startswith(f"{i} 0 obj")
+                                                   for i, place in enumerate(re.findall(r"(\d{10}) 00000 n", page), 1))
+
+
 def test_a_thread_goes_under_the_battery(design):
     """Through its tape, from one side of its frame to the other."""
     x, y = design.keyboard.case.battery
-    thread = Solid("thread", (Step("add", (Prism(box(x - 20, y - 8, x + 20, y + 8), -s.DEEP, 0, floor=s.FLOOR + 1.0),)),
+    out = design.keyboard.case.plate_ends - 7                       # into the notch of the floor under the keys, to come up from there
+    thread = Solid("thread", (Step("add", (Prism(box(out, y - 8, x + 20, y + 8), -s.DEEP, 0, floor=s.FLOOR + 1.0),)),
                               Step("cut", (Prism(box(-200, -200, 200, 200), -s.DEEP, 0, floor=s.FLOOR + 0.01),))), case.tent(design))
     assert alone(cad.overlap, cad.build(thread), built(design, only=["tub"])["tub"]) < 0.01
 
@@ -279,8 +325,9 @@ def test_the_files_lie_on_the_bed(design, tmp_path):
     lids = {"lhs-lid-knob-ec11", "rhs-lid-trackpad-tps43", "rhs-lid-trackball-34"}
     own = {f"rhs-trackball-34-{part}" for part in ("bearing", "bearing-for-2mm-ball", "bearing-gauge", "carrying-ring",
                                                      "cup-to-try")} | {"lhs-knob-ec11-knob"}
-    assert {file.name for file in written} == {f"tuple58-{part}.{kind}" for part in case_parts | lids | own for kind in ("stl", "step")}
-    assert len(written) == len({*written}) and all(file.stat().st_size > 10_000 for file in written)
+    assert {file.name for file in written} == {f"tuple58-{part}.{kind}" for part in case_parts | lids | own
+                                                 for kind in ("stl", "step")} | {"tuple58-foam.pdf"}
+    assert len(written) == len({*written}) and all(file.stat().st_size > 10_000 for file in written if file.suffix != ".pdf")
     for side in ("lhs", "rhs"):
         size = cad.size_of(tmp_path / f"tuple58-{side}-tub.step")
         assert size[2][0] == pytest.approx(0, abs=1e-3)

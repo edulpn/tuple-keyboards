@@ -7,7 +7,7 @@ from shapely.ops import unary_union
 
 from tuple_kb.build import half_board
 from tuple_kb.build.case import sizes as s
-from tuple_kb.core.geometry import key_shape
+from tuple_kb.core.geometry import corners_cut, key_shape, straight
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.solids import XY, Prism, Tent
 
@@ -29,8 +29,18 @@ def inside(design: Design) -> Polygon:
 
 
 def outer(design: Design) -> Polygon:
+    """Straight sides and flat corners, outside a wall that is as thick everywhere."""
     r = s.BEVEL + 0.5                           # rounder than the bevel is wide, so that its top doesn't fold over
-    return clean(edge(design).buffer(s.FLOAT + s.WALL).buffer(-r).buffer(r))
+    wall = clean(edge(design).buffer(s.FLOAT + s.WALL).buffer(-r).buffer(r))
+    return corners_cut(straight(wall, s.ROUNDING), s.CORNER, keep=inside(design).buffer(s.WALL - 0.05))
+
+
+def under_keys(design: Design) -> Polygon:
+    """Where the floor follows the board. Under the lid it stays low, for the battery and the module, and in a notch beside the battery:
+    a module's cable folds away in it, and a thread that cuts the battery's tape comes out there."""
+    ends, (_, y) = design.keyboard.case.plate_ends, design.keyboard.case.battery
+    notch = box(ends - s.NOTCH[0], y - s.NOTCH[1] / 2, ends + 1, y + s.NOTCH[1] / 2)
+    return inside(design).difference(without_plate(design)).difference(notch)
 
 
 def without_plate(design: Design) -> Polygon:
