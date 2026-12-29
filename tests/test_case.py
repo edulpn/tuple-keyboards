@@ -125,8 +125,8 @@ def foam(bodies, tent, places):
     return list(rests.foam(bodies, tent, places, "lhs"))
 
 
-def soft(tub, tent, places):
-    return list(rests.sheet(tub, tent, places, "lhs"))
+def soft(tub, others, tent, places):
+    return list(rests.sheet(tub, others, tent, places, "lhs"))
 
 
 def together(bodies, tent):
@@ -170,23 +170,32 @@ def test_what_has_to_touch_does(design, monkeypatch):
     assert "the frame lies in the tub with 0.15 mm to spare" in failed(alone(together, built(design), tent))
 
 
-def test_the_outline_keeps_the_walls_thickness_and_only_sharp_steps(design):
-    outer = outlines.outer(design)
-    assert outer.exterior.distance(outlines.inside(design).exterior) >= s.WALL - 0.05
-    assert len(outer.exterior.coords) < 30
+def test_a_wall_that_is_too_thin_is_found(design, monkeypatch):
+    assert verify.walls(design).ok and len(outlines.outer(design).exterior.coords) < 30
+    monkeypatch.setattr(s, "WALL", 2.5)
+    assert not verify.walls(design).ok
 
 
 def test_foam_that_doesnt_fit_under_the_keys_is_found(design, monkeypatch):
-    def found(tub, places):
-        return failed(alone(soft, tub, case.tent(design), places))
-    places, tub = rests.places(design), built(design, only=["tub"])["tub"]
-    assert not found(tub, places)
-    beside_it = replace(places, sheet=affinity.translate(places.sheet, -4, 0))
-    assert found(tub, beside_it) >= {"the soft foam's place is free"}
-    assert found(tub, replace(places, sheet=box(0, -20, 60, 10))) == {"there is soft foam under every key"}
-    for deep in (3.0, 12.0):                                        # it presses on the board, or leaves the air over it
-        monkeypatch.setattr(s, "UNDER_KEYS", deep)
-        assert "the soft foam fills the room under the keys" in found(built(design, only=["tub"])["tub"], places)
+    lies, fills, under = ("nothing else is where the soft foam lies", "the soft foam fills the room under the keys",
+                          "there is soft foam under every key")
+    places, tub, tent = rests.places(design), built(design, only=["tub"])["tub"], case.tent(design)
+    assert not failed(alone(soft, tub, {}, tent, places))
+    assert lies in failed(alone(soft, tub, {}, tent, replace(places, sheet=affinity.translate(places.sheet, -4, 0))))
+    assert failed(alone(soft, tub, {}, tent, replace(places, sheet=box(0, -20, 60, 10)))) == {under}
+    for thick in (4.0, 8.0):
+        assert failed(alone(soft, tub, {}, tent, replace(places, thick=thick))) >= {fills}
+    monkeypatch.setattr(s, "UNDER_KEYS", 5.0)
+    assert fills in failed(alone(soft, built(design, only=["tub"])["tub"], {}, tent, places))
+
+
+def test_the_trackballs_cable_folds_away_beside_the_foam(monkeypatch):
+    trackball = resolve(registry.load_keyboards()["tuple58"], "wireless-trackball", registry.load_plugins())
+    tub, tent = built(trackball, only=["tub"])["tub"], case.tent(trackball)
+    cable = {solid.name: cad.gather(solid) for solid in contents.modules(trackball, "rhs") if solid.name == "cable"}
+    assert cable and not failed(alone(soft, tub, cable, tent, rests.places(trackball)))
+    monkeypatch.setattr(s, "NOTCH", (0.0, 24.0))
+    assert failed(alone(soft, tub, cable, tent, rests.places(trackball))) == {"nothing else is where the soft foam lies"}
 
 
 def test_the_page_to_cut_the_foam_by_has_its_real_size(design):
@@ -203,7 +212,8 @@ def test_the_page_to_cut_the_foam_by_has_its_real_size(design):
 def test_a_thread_goes_under_the_battery(design):
     """Through its tape, from one side of its frame to the other."""
     x, y = design.keyboard.case.battery
-    thread = Solid("thread", (Step("add", (Prism(box(x - 20, y - 8, x + 20, y + 8), -s.DEEP, 0, floor=s.FLOOR + 1.0),)),
+    out = design.keyboard.case.plate_ends - 7                       # into the notch of the floor under the keys, to come up from there
+    thread = Solid("thread", (Step("add", (Prism(box(out, y - 8, x + 20, y + 8), -s.DEEP, 0, floor=s.FLOOR + 1.0),)),
                               Step("cut", (Prism(box(-200, -200, 200, 200), -s.DEEP, 0, floor=s.FLOOR + 0.01),))), case.tent(design))
     assert alone(cad.overlap, cad.build(thread), built(design, only=["tub"])["tub"]) < 0.01
 

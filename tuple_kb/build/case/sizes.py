@@ -14,6 +14,7 @@ ROUNDING, CORNER = 30.0, 5.0            # what leaving out a corner of the outli
 TOP, BEVEL = 11.0, 4.0                  # the frame's top, and how far in its slope goes
 FLOOR, UNDER_BOARD = 2.5, 5.0           # the floor, and from the board's top down to it at the low edge
 UNDER_KEYS = 9.0                        # from the board down to the floor under the keys, wherever the tent leaves more
+NOTCH = 8.0, 24.0                       # in that floor, beside the battery: how far in it goes, and its width
 SHEET, SHEET_GAP = 6.0, 1.0             # the foam that lies on it, and how far that stays from what stands on the floor
 LEDGE_IN, LEDGE, SLOPE = 4.5, 1.0, 60.0 # the pads' seat: how far in, how thick, and the angle under it that prints without support
 LIP, LIP_DEEP, LIP_GAP = 1.1, 1.4, 0.2  # what goes from the frame into the tub's wall and lines the two up

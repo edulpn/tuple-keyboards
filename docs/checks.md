@@ -54,11 +54,12 @@ Also part of `check`. The CAD model of the [case](case.md) is compared with ever
 - **The plate moves:** pushed up, down and to all four sides as far as it can go, with the board, the keycaps, the module's cable, both plugs, the switch's lever and the paper clip, it touches nothing.
 - **The lid lies free in the frame,** with 0.15 mm to spare on every side.
 - **What has to touch does:** the foam under and over the plate, under the board and on the lid's post is squeezed by 20 to 40 %, and a module's posts end at its board. The frame lies in the tub with 0.15 mm to spare.
-- **The soft foam fits:** its place on the tub's floor is free, it lies under every key, and from board to floor there are 3.6 to 9.2 mm at every key, so that it neither presses hard nor leaves much air.
+- **The soft foam fits:** nothing else is in its place, not even a module's cable or the battery; it lies under at least 40 % of each key; and there is room for its thickness between board and floor, so that it neither presses hard nor leaves much air.
 - **It goes together:** the plate with the board on it can be lowered into the tub.
 - **It prints:** every part is one whole piece, and lying as it is printed, no face leans out by more than 52° from upright. That is 45° and the tent. A flat step may reach 0.5 mm past the layer before it.
 - **Nothing starts in the air:** every layer lies within 0.5 mm of the one below it. A tip that hangs down has sloping faces, so only this finds it.
 - **It holds on to the printer's bed:** no piece of a part's first layer is smaller than 6 mm².
+- **The wall round the keys** is at least 2.9 mm thick everywhere, also after the outline has been straightened.
 - **No wall is too thin:** each part is cut into its layers, and wherever plastic stands alone it is at least 0.8 mm wide, measured to within 0.1 mm. That is one number, `THINNEST` in [`solids.py`](../tuple_kb/core/solids.py). Only a sloping edge may be thinner, for less than 1 mm of height. The [tests](../tests/test_walls.py) show that it finds a wall that is too thin.
 - **A module's own parts** have to print the same way. The [trackball's](../tests/test_trackball.py) are also tried against each other: the ball touches nothing but its bearings and comes out by hand, the carrying ring goes in at its notches, turns, and then holds the ball.
 - **The inserts hold:** every heat-set insert has at least 0.8 mm of plastic all round, over its whole length.

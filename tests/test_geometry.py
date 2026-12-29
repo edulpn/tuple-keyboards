@@ -50,8 +50,25 @@ def test_straight_sides_never_go_inside(turned):
 
 def test_sharp_outward_corners_are_cut_off_and_others_stay():
     step = Polygon([(0, 0), (40, 0), (40, 20), (20, 20), (20, 40), (0, 40)])
-    cut = g.corners_cut(step, 5)
+    cut = g.corners_cut(step, 5, keep=Point(10, 10).buffer(1))
     assert len(cut.exterior.coords) - 1 == 11 and step.area - cut.area == pytest.approx(5 * 12.5)
     assert (20, 20) in cut.exterior.coords and (0, 0) not in cut.exterior.coords
     hexagon = Polygon([(20, 0), (10, 17), (-10, 17), (-20, 0), (-10, -17), (10, -17)])
-    assert g.corners_cut(hexagon, 5).equals(hexagon) == (g.SHARP < 120)
+    assert g.corners_cut(hexagon, 5, keep=Point(0, 0).buffer(1)).area < hexagon.area
+
+
+def test_a_cut_stays_out_of_what_it_has_to_keep():
+    square, keep = box(0, 0, 40, 40), box(2, 2, 38, 38)
+    cut = g.corners_cut(square, 10, keep)
+    assert not keep.difference(cut).area and 0 < square.area - cut.area < 4 * 8 + 0.1
+    assert g.corners_cut(square, 10, square) == square
+
+
+def test_straight_sides_dont_cross_and_stop_at_four_corners():
+    assert len(g.straight(Polygon([(0, 0), (30, 0), (16, 40), (14, 40)]), 1e6).exterior.coords) == 5
+    comb = box(0, 0, 100, 20)
+    for x in range(5, 95, 12):
+        comb = comb.union(box(x, 20, x + 4, 20 + x))
+    for most in (1.0, 50.0, 400.0, 1e5):
+        plain = g.straight(comb, most)
+        assert plain.is_valid and plain.buffer(1e-6).covers(comb)

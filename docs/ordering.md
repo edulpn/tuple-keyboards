@@ -77,10 +77,11 @@ For wired builds: any USB-C to USB-C cable **with data lines**, up to 2 m, to li
 - **A bed of at least 190 × 155 mm:** the tub and the frame are 183 × 150 mm.
 - **No supports.** Four walls, or enough that the screw posts are solid.
 - **ASA, ABS or PETG.** PLA softens in a hot car, and heat-set inserts hold less well in it.
+- **10 to 15 % infill:** the tub's thick floor needs no more. It is also the part most likely to lift at the corners in ASA, so give it a brim.
 - **Layers of 0.2 mm,** but [the trackball's bearings](../plugins/modules/trackball_34/README.md#printed-parts) in 0.1 mm.
 - **Shrinkage:** ASA and ABS shrink by about 0.5 % as they cool, nearly 1 mm over the length of the tub, and the board inside doesn't. Print a bar of 100 mm first, measure it, and set the slicer's shrinkage compensation by it.
 - **Not tried yet:** no part has been printed. Start with the left half's lid and frame: between them they have every kind of insert and screw, and the one has to lie in the other.
 
 ## Hardware
 
-Metric screws and heat-set inserts, foam tape and rubber feet. The parts page has the sizes, and the [build guide](building.md) the tools. For the inserts, the holes are 4.6 mm wide for M3 and 3.2 mm for M2, and the insert has to be about 0.4 mm wider than its hole to grip.
+Metric screws and heat-set inserts, foam tape, rubber feet, and a sheet of [soft open-cell foam](case.md#sound), 6 mm thick. The parts page has the sizes, and the [build guide](building.md) the tools. For the inserts, the holes are 4.6 mm wide for M3 and 3.2 mm for M2, and the insert has to be about 0.4 mm wider than its hole to grip.

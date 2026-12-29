@@ -21,24 +21,24 @@ At 0° the same battery needs a case 3 mm deeper all over; the code doesn't deep
 
 ## Shape
 
-The outline is made from the keys: a wall round them, then straight sides instead of curves, and every sharp corner cut off flat. A side is only ever moved outwards, so the wall is nowhere thinner. A step in the keys stays a step. `ROUNDING` and `CORNER` in [`sizes.py`](../tuple_kb/build/case/sizes.py) set how much is straightened and how far corners are cut. The slope along the top keeps the edge off your hands.
+The outline is made from the keys: a wall round them, then straight sides instead of curves, and every sharp corner cut off flat. Straightening only moves a side outwards, and a cut stops where the wall would get thinner than 2.9 mm. A step in the keys stays a step. `ROUNDING` and `CORNER` in [`sizes.py`](../tuple_kb/build/case/sizes.py) set how much is straightened and how far corners are cut. The slope along the top keeps the edge off your hands.
 
 ## Sound
 
-A tented case is a wedge of air over a thin floor. Both ring, and that sounds hollow. So:
+A tented case is a wedge of air over a thin floor. Both ring, and that sounds hollow. So there are two remedies, one for the floor and one for the air:
 
-- **The floor under the keys lies level with the board,** 9 mm below it, instead of flat on the desk. The wedge becomes part of the print, where the slicer fills it loosely. The thicker floor is much stiffer.
-- **A 6 mm sheet of soft open-cell foam lies on it,** one shape for both halves. `print` writes a page to [cut it by](building.md#10-case), `tuple58-foam.pdf`. Towards the low edge there is less room than the sheet is thick, and the board squeezes it a little, with about 6 N in all.
+- **The floor under the keys lies level with the board,** 9 mm below it, instead of flat on the desk. The wedge becomes part of the print, where the slicer fills it loosely. The thicker floor is stiffer and swings less. By itself this does nothing for the ringing air. Beside the battery the raised floor has a notch, for a module's cable and for the [thread](daily-use.md#battery) that cuts an old battery loose.
+- **A 6 mm sheet of soft open-cell foam lies on it** and takes the ringing out of the air. It is one shape for both halves. `print` writes a page to [cut it by](building.md#10-case), `tuple58-foam.pdf`. Towards the low edge there is less room than the sheet is thick, and the board squeezes it a little, with about 6 N in all.
 
 Simulated for one half, with a loosely filled print:
 
-| | thin floor, empty | level floor and foam |
-|---|---|---|
-| sound at 1 to 3 kHz dies away in | about 60 ms | 14 to 20 ms, depending on the foam |
-| the floor's own swinging, 100 to 500 Hz | | about 10 dB less |
-| the same, 0.5 to 4 kHz | | about 3 dB less |
+| | level floor and foam, against a thin floor and no foam |
+|---|---|
+| the floor's own swinging, 100 to 500 Hz | about 10 dB less |
+| the same, 0.5 to 4 kHz | about 3 dB less |
+| sound in the air at 1 to 3 kHz dies away in | 14 to 20 ms, depending on the foam |
 
-These numbers compare two cases. They don't say how loud or how good a keyboard sounds, and nobody has built one yet. Foam fits only under the keys: the battery and the module fill the space beside them.
+**How long it rings without foam is not known:** that hangs on how much sound the bare plastic swallows, which we haven't measured. Guesses from low to high give 130 to 30 ms. The floor's numbers may be too good as well, as they take the infill to be a tenth as stiff as solid plastic. They don't say how loud or how good a keyboard sounds, and nobody has built one yet. Foam fits only under the keys: the battery and the module fill the space beside them.
 
 ## Openings
 

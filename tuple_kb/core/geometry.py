@@ -8,7 +8,7 @@ from shapely.geometry import Polygon, box
 from tuple_kb.core.keyboard import Box, Key
 
 XY = tuple[float, float]
-SHARP = 125.0                           # degrees: a corner with less is cut off
+SHARP, LEAST_CUT = 125.0, 1.0           # degrees: a corner with less is cut off; and mm: a cut nearer to it than that isn't worth it
 
 
 def key_centre(key: Key, pitch: tuple[float, float]) -> tuple[float, float]:
@@ -32,10 +32,12 @@ def outline_in_box(outline: Iterable[tuple[float, float]], b: Box) -> Polygon:
 
 
 def straight(shape: Polygon, most: float) -> Polygon:
-    """Fewer, longer sides, all outside the shape: leaves out one corner after the other while that adds no more than so many mm2."""
-    at = _corners(shape)
-    while ways := [way for way in _simpler(at) if way[0] <= most]:
-        _, at = min(ways, key=lambda way: way[0])
+    """Fewer, longer sides, all outside the shape: leaves out corner after corner, while the next one adds no more than so many mm2."""
+    at, simpler = _corners(shape), True
+    while simpler and len(at) > 4:
+        ways = sorted((way for way in _simpler(at) if way[0] <= most), key=lambda way: way[0])
+        simpler = next((after for _, after in ways if Polygon(after).is_valid), None)
+        at = simpler or at
     return Polygon(at)
 
 
@@ -59,17 +61,20 @@ def _run_on(a: XY, b: XY, c: XY, d: XY) -> XY | None:
     return (b[0] + far * along[0], b[1] + far * along[1]) if far > 0 and other > 0 else None
 
 
-def corners_cut(shape: Polygon, by: float) -> Polygon:
-    """Every sharp outward corner cut off flat, so far from it on both sides, or less where a side is short."""
+def corners_cut(shape: Polygon, by: float, keep: Polygon) -> Polygon:
+    """Every sharp outward corner cut off flat, so far from it on both sides, or less if a side is short or `keep` is in the way."""
     at, out = _corners(shape), []
     for a, b, c in zip(at[-1:] + at[:-1], at, at[1:] + at[:1], strict=True):
         before, after = hypot(a[0] - b[0], a[1] - b[1]), hypot(c[0] - b[0], c[1] - b[1])
         angle = degrees(acos(((a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1])) / before / after))
-        if _turn(a, b, c) <= 0 or angle > SHARP:
-            out.append(b)
-        else:
-            near = min(by, 0.45 * before, 0.45 * after)
-            out += [(b[0] + (to[0] - b[0]) * near / far, b[1] + (to[1] - b[1]) * near / far) for to, far in ((a, before), (c, after))]
+        near, cut = min(by, 0.45 * before, 0.45 * after), [b]
+        while _turn(a, b, c) > 0 and angle <= SHARP and near > LEAST_CUT:
+            ends = [(b[0] + (to[0] - b[0]) * near / far, b[1] + (to[1] - b[1]) * near / far) for to, far in ((a, before), (c, after))]
+            if not Polygon([ends[0], b, ends[1]]).intersects(keep):
+                cut = ends
+                break
+            near *= 0.9
+        out += cut
     return Polygon(out)
 
 
