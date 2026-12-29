@@ -39,7 +39,7 @@ A wireless keyboard remembers five computers.
 - **Charge each half by itself,** at its own USB port, [with its switch on](power-and-link.md#battery). From empty that takes five to six hours.
 - **After 2 hours without a key, the knob or the pointer a half sleeps,** unless it is on USB. Press a key on each half to wake both; the trackpad and the ball don't wake it. Nor do they wake a sleeping computer, on any keyboard: press a key for that.
 - **When it is empty,** any USB charger will do, also for the half that doesn't talk to the computer. Leave its switch on.
-- **To replace one that is old or has swollen:** switch off, open the case and pull its plug out. Then take dental floss or a strong thread, lead it under the cell through the two gaps in the frame round it, and saw through the foam tape. **Never pry with metal or bend it:** a cell that is pierced burns. It goes to a battery collection point.
+- **To replace one that is old or has swollen:** switch off, open the case and pull its plug out. Then take dental floss or a strong thread, lead it under the cell through the two gaps in the frame round it (towards the keys it comes up in the notch of the raised floor; tweezers help), and saw through the foam tape. **Never pry with metal or bend it:** a cell that is pierced burns. It goes to a battery collection point.
 
 ## Changing a module
 
