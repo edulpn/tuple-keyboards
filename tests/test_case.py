@@ -183,8 +183,13 @@ def test_foam_that_doesnt_fit_under_the_keys_is_found(design, monkeypatch):
     assert not failed(alone(soft, tub, {}, tent, places))
     assert lies in failed(alone(soft, tub, {}, tent, replace(places, sheet=affinity.translate(places.sheet, -4, 0))))
     assert failed(alone(soft, tub, {}, tent, replace(places, sheet=box(0, -20, 60, 10)))) == {under}
+    over_the_notch = places.sheet.union(box(90, -42, 103.5, -20))
+    assert failed(alone(soft, tub, {}, tent, replace(places, sheet=over_the_notch))) == {"the soft foam has floor under it"}
     for thick in (4.0, 8.0):
         assert failed(alone(soft, tub, {}, tent, replace(places, thick=thick))) >= {fills}
+    with monkeypatch.context() as deeper:
+        deeper.setattr(s, "NOTCH", (9.0, 24.0))
+        assert not failed(alone(soft, built(design, only=["tub"])["tub"], {}, tent, rests.places(design)))
     monkeypatch.setattr(s, "UNDER_KEYS", 5.0)
     assert fills in failed(alone(soft, built(design, only=["tub"])["tub"], {}, tent, places))
 
@@ -195,7 +200,8 @@ def test_the_trackballs_cable_folds_away_beside_the_foam(monkeypatch):
     cable = {solid.name: cad.gather(solid) for solid in contents.modules(trackball, "rhs") if solid.name == "cable"}
     assert cable and not failed(alone(soft, tub, cable, tent, rests.places(trackball)))
     monkeypatch.setattr(s, "NOTCH", (0.0, 24.0))
-    assert failed(alone(soft, tub, cable, tent, rests.places(trackball))) == {"nothing else is where the soft foam lies"}
+    whole = built(trackball, only=["tub"])["tub"]
+    assert failed(alone(soft, whole, cable, tent, rests.places(trackball))) == {"nothing else is where the soft foam lies"}
 
 
 def test_the_page_to_cut_the_foam_by_has_its_real_size(design):

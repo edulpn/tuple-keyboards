@@ -26,7 +26,7 @@ MOST = 0.95                             # of those places: a corner may be cut o
 SOCKET, TRAVEL = 1.85, 0.75             # how far a hotswap socket comes down, and how far the board does when a key is hit
 LEFT, AIR = 0.3, 1.0                    # how much of its thickness the soft foam keeps at least under a socket. And where there is most
                                         # room, how much air may be left between them, besides that travel
-KEYS_SHARE = 0.4                        # of each key's area has foam under it, at least
+KEYS_SHARE, CARRIED = 0.4, 0.995        # of each key's area has foam under it, and of the foam floor, at least
 LIES = 0.15                             # how much the frame can be moved in the tub, to any side
 POST_IN, POST_OUT, OVER = 1.7, 2.4, 0.2 # a post round its insert, and how far above the board it may end
 
@@ -60,7 +60,8 @@ def foam(bodies: Mapping[str, cad.Body], lean: Tent, at: Foam, side: str) -> Ite
 
 def sheet(tub: cad.Body, others: Mapping[str, cad.Body], lean: Tent, at: Foam, side: str) -> Iterator[Check]:
     """The soft foam under the keys. Towards the low edge the board squeezes it, but not hard, and elsewhere the sockets just miss it."""
-    rooms = [_room(tub, key.centroid.coords[0], lean) for key in at.keys]
+    parts = [at.sheet.intersection(key) for key in at.keys]
+    rooms = [_room(tub, _middle(part), lean) for part in parts if part.area > PROBE ** 2 * 10]
     least, most, free = min(rooms), max(rooms), SOCKET + TRAVEL + at.thick
     above = Prism(box(-outlines.FAR, -outlines.FAR, outlines.FAR, outlines.FAR), FLOOR + 0.05, outlines.FAR, on_desk=True)
     lies = Prism(at.sheet, 0.05 - BOARD - most, at.thick - BOARD - most)
@@ -68,11 +69,18 @@ def sheet(tub: cad.Body, others: Mapping[str, cad.Body], lean: Tent, at: Foam, s
     shared = [f"{name}: {volume:.1f} mm3" for name, body in {"tub": tub, **others}.items() if (volume := cad.overlap(place, body)) > 0.01]
     yield Check(f"{side}: nothing else is where the soft foam lies", not shared,
                 "; ".join(shared) or f"clear of {', '.join(['tub', *others])}")
+    under = cad.build(Solid("under", (Step("add", (Prism(at.sheet, -0.55 - BOARD - most, -0.05 - BOARD - most),)),), lean).keep(above))
+    carried = cad.overlap(under, tub) / under.Volume()
+    yield Check(f"{side}: the soft foam has floor under it", carried >= CARRIED, f"{carried:.1%} of it")
     yield Check(f"{side}: the soft foam fills the room under the keys", least >= SOCKET + LEFT * at.thick and free <= most <= free + AIR,
                 f"{least:.1f} mm from board to floor where it is least, wanted {SOCKET + LEFT * at.thick:.1f}; "
                 f"{most:.1f} where it is most, wanted {free:.1f} to {free + AIR:.1f}")
-    covered = min(at.sheet.intersection(key).area / key.area for key in at.keys)
-    yield Check(f"{side}: there is soft foam under every key", covered >= KEYS_SHARE, f"{covered:.0%} of a key's area, or more")
+    covered = min(part.area / key.area for part, key in zip(parts, at.keys, strict=True))
+    yield Check(f"{side}: there is soft foam under every key", covered >= KEYS_SHARE, f"{covered:.0%} of the key with the least")
+
+
+def _middle(part: Polygon) -> XY:
+    return (part.centroid if part.contains(part.centroid.buffer(PROBE)) else part.representative_point()).coords[0]
 
 
 def _has_plate(plate: cad.Body, at: XY, lean: Tent) -> bool:
