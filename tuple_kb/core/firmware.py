@@ -17,19 +17,20 @@ class Encoder:
     detents: int
 
 
+BUTTON = (Signal.COL1, Signal.ROW4)         # the matrix position that every half keeps for its module's push button
+
+
 @dataclass(frozen=True)
-class ModuleKey:
-    """A key on a module's own board, with a diode from its column to its row, and its place in mm from the bay's middle."""
-    row: Signal                     # one of the port's five
-    col: Signal                     # COL1, which is free with ROW4 only, or any line of the port that the module doesn't use otherwise
-    x: float = 0.0
-    y: float = 0.0
-    knob: bool = False              # it is pressed by pushing the knob
+class Contact:
+    """A key on a module's own board that closes one of the port's lines to ground, and its place in mm from the bay's middle."""
+    line: Signal
+    x: float
+    y: float
 
 
 @dataclass(frozen=True)
 class Pointer:
-    """What moves the pointer on a module. The code that runs it is in `build/firmware/pointing`, the same for both firmwares."""
+    """What moves the pointer on a module. The code that runs it is in `build/firmware/modules`, the same for both firmwares."""
     sensor: str                     # a driver in its `core`: "pmw3610", "iqs5xx"
     scroll_step: int                # counts of the sensor that scroll by one step
     turn: int = 0                   # degrees clockwise, in steps of 90: how the sensor sits on the module
@@ -43,10 +44,9 @@ class Pointer:
 
 @dataclass(frozen=True)
 class Screen:
-    """An SSD1306 on I2C, the right way up as the module goes in on the lhs. What it shows is up to the firmware's side of this."""
+    """An OLED with an SSD1306 on I2C at 0x3C, the right way up as the module goes in on the lhs."""
     width: int                      # dots
     height: int
-    address: int = 0x3C
 
 
 @dataclass(frozen=True)
@@ -75,5 +75,4 @@ class Layer:
     name: str
     keys: str
     knob: tuple[str, str, str] = ("___", "___", "___")          # turned left, turned right, pressed: on whichever half it is
-    for_pointer: bool = False                   # without a pointing module nothing holds it: `Enter/@name` is just Enter
     modules: Mapping[str, str] = field(default_factory=dict)    # plugin: what the keys on it do, in reading order, if not its own keymap

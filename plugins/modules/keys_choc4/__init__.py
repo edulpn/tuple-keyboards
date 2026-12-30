@@ -1,7 +1,7 @@
 from tuple_kb.core import parts
-from tuple_kb.core.board import Wire
+from tuple_kb.core.board import Text, Wire
 from tuple_kb.core.carrier import Carrier, OnBoard
-from tuple_kb.core.firmware import ModuleKey, Qmk, Zmk
+from tuple_kb.core.firmware import Contact, Qmk, Zmk
 from tuple_kb.core.plugin import Body, Kind, Needs, Plugin
 from tuple_kb.core.signals import Signal as S
 from tuple_kb.core.solids import Prism, rectangle
@@ -11,37 +11,32 @@ PITCH = 19.05                       # mm, as the keyboard's own keys
 SIDE = PITCH / 2
 LEFT, RIGHT, BACK, FRONT = -SIDE, SIDE, SIDE, -SIDE
 
-# Two rows of two. The front pair is turned by half a turn, so all the sockets are at the outside and the cable has the middle. Current
-# goes from a column through the switch and its diode to a row. The switches hold the board, so it has no screws
+# Two rows of two. The front pair is turned by half a turn, so all the sockets are at the outside and the cable has the middle. Each
+# switch closes a line of its own to ground. The switches hold the board, so it has no screws
+KEYS = (Contact(S.GPIO2, LEFT, BACK), Contact(S.SCLK, RIGHT, BACK), Contact(S.MOSI, LEFT, FRONT), Contact(S.GPIO1, RIGHT, FRONT))
 CARRIER = Carrier(
     outline=(-20.0, -18.2, 20.0, 18.2),
     parts={
-        "switch-1": OnBoard("choc-hotswap-below", LEFT, BACK, {"S1": S.MOSI, "S2": "KEY1"}, parts.CHOC_SOCKET),
-        "switch-2": OnBoard("choc-hotswap-below", RIGHT, BACK, {"S1": "KEY2", "S2": S.SCLK}, parts.CHOC_SOCKET),
-        "switch-3": OnBoard("choc-hotswap-below", LEFT, FRONT, {"S1": "KEY3", "S2": S.MOSI}, parts.CHOC_SOCKET, turn=180),
-        "switch-4": OnBoard("choc-hotswap-below", RIGHT, FRONT, {"S1": S.SCLK, "S2": "KEY4"}, parts.CHOC_SOCKET, turn=180),
-        "diode-1": OnBoard("sod-123-below", -3.4, 5.9, {"A": "KEY1", "K": S.ROW0}, parts.DIODE, turn=90),
-        "diode-2": OnBoard("sod-123-below", -1.0, 5.9, {"A": "KEY2", "K": S.ROW0}, parts.DIODE, turn=90),
-        "diode-3": OnBoard("sod-123-below", -3.4, -5.9, {"A": "KEY3", "K": S.ROW1}, parts.DIODE, turn=-90),
-        "diode-4": OnBoard("sod-123-below", -1.0, -5.9, {"A": "KEY4", "K": S.ROW1}, parts.DIODE, turn=-90),
-        "connector": OnBoard("port-module-below", 3.0, 0.0, {"GND": "GND", "ROW0": S.ROW0, "ROW1": S.ROW1, "MOSI": S.MOSI,
-                                                             "SCLK": S.SCLK}, parts.PORT_CONNECTOR, turn=90),
+        "switch-1": OnBoard("choc-hotswap-below", LEFT, BACK, {"S1": "GND", "S2": S.GPIO2}, parts.CHOC_SOCKET),
+        "switch-2": OnBoard("choc-hotswap-below", RIGHT, BACK, {"S1": S.SCLK, "S2": "GND"}, parts.CHOC_SOCKET),
+        "switch-3": OnBoard("choc-hotswap-below", LEFT, FRONT, {"S1": S.MOSI, "S2": "GND"}, parts.CHOC_SOCKET, turn=180),
+        "switch-4": OnBoard("choc-hotswap-below", RIGHT, FRONT, {"S1": "GND", "S2": S.GPIO1}, parts.CHOC_SOCKET, turn=180),
+        "strap-cs": OnBoard("0805-below", -6.0, -0.5, {"1": S.MODULE_CS, "2": "GND"}, parts.STRAP),
+        "strap-miso": OnBoard("0805-below", -11.5, -0.5, {"1": S.MISO, "2": "GND"}, parts.STRAP),
+        "connector": OnBoard("port-module-below", 3.0, 0.0, {"GND": "GND", "GPIO1": S.GPIO1, "GPIO2": S.GPIO2, "MOSI": S.MOSI,
+                                                             "SCLK": S.SCLK, "MISO": S.MISO, "CS": S.MODULE_CS},
+                             parts.PORT_CONNECTOR, turn=90),
     },
     wires=(
-        Wire(S.MOSI, TRACK, ("B", (-13.025, 15.525), (-15.975, 15.525), (-18.6, 12.9), (-18.6, -13.0))),
-        Wire(S.MOSI, TRACK, ("B", (0.96, 3.25), (2.6, 3.25), "F", (-18.6, 3.25), "B")),
-        Wire(S.SCLK, TRACK, ("B", (18.6, 13.325), (18.6, 10.8), "F", (18.6, -12.8), (15.875, -15.525), (15.2, -15.525), "B",
-                             (13.025, -15.525))),
-        Wire(S.SCLK, TRACK, ("B", (0.96, 5.25), (2.6, 5.25), "F", (18.6, 5.25))),
-        Wire(S.ROW0, TRACK, ("B", (-3.4, 4.25), (-1.0, 4.25), (-1.0, 2.7), (-0.05, 1.75), (0.96, 1.75))),
-        Wire(S.ROW1, TRACK, ("B", (0.96, 2.25), (2.6, 2.25), "F", (-2.2, 2.25), (-2.2, -4.25), "B")),
-        Wire(S.ROW1, TRACK, ("B", (-3.4, -4.25), (-1.0, -4.25))),
-        Wire("KEY1", TRACK, ("B", (-1.9, 13.325), (-1.9, 9.05), (-3.4, 7.55))),
-        Wire("KEY2", TRACK, ("B", (6.025, 15.525), (1.625, 15.525), (1.0, 14.9), (1.0, 9.55), (-1.0, 7.55))),
-        Wire("KEY3", TRACK, ("B", (-6.025, -15.525), (-2.425, -15.525), (-1.9, -15.0), (-1.9, -9.05), (-3.4, -7.55))),
-        Wire("KEY4", TRACK, ("B", (1.0, -13.325), (1.0, -9.55), (-1.0, -7.55))),
+        Wire(S.GPIO2, TRACK, ("B", (0.96, 3.75), (-0.3, 3.75), (-1.0, 4.45), (-1.0, 13.325))),
+        Wire(S.SCLK, TRACK, ("B", (0.96, 5.25), (0.0, 5.25), (0.0, 8.0), (1.0, 9.0), (1.0, 14.9), (1.625, 15.525), (6.025, 15.525))),
+        Wire(S.MOSI, TRACK, ("B", (0.96, 3.25), (-0.8, 3.25), (-1.9, 2.15), (-1.9, -15.0), (-2.425, -15.525), (-6.025, -15.525))),
+        Wire(S.GPIO1, TRACK, ("B", (0.96, 2.75), (-0.6, 2.75), (-1.0, 2.35), (-1.0, -7.55), (1.0, -9.55), (1.0, -13.325))),
+        Wire(S.MODULE_CS, TRACK, ("B", (0.96, 4.25), (2.6, 4.25), "F", (-4.6, 4.25), (-8.3, 0.55), (-8.3, -0.5), "B", (-7.0, -0.5))),
+        Wire(S.MISO, TRACK, ("B", (0.96, 4.75), (1.9, 4.75), (2.4, 5.25), "F", (-8.4, 5.25), (-13.8, -0.15), (-13.8, -0.5), "B", (-12.5, -0.5))),
         *(Wire("GND", TRACK, ("B", (0.96, y), (2.2, y), "F")) for y in (-0.75, 0.75)),
     ),
+    texts=tuple(Text("1k", (x, -2.3), "B") for x in (-6.0, -11.5)),
 )
 
 # Choc switches click into 1.3 mm of lid at most (Kailh's drawing CPG135001D01), with room below it for their clips.
@@ -67,9 +62,9 @@ PLUGIN = Plugin(
     kind=Kind.MODULE,
     title="Four low-profile keys (Choc)",
     firmware={"qmk": Qmk(), "zmk": Zmk()},
-    keys=tuple(ModuleKey(row, col, x, y) for row, y in ((S.ROW0, BACK), (S.ROW1, FRONT)) for col, x in ((S.MOSI, LEFT), (S.SCLK, RIGHT))),
+    keys=KEYS,
     keymap={"base": "VolDown VolUp Mute Play", "fn": "Prev Next Home End"},
-    needs=Needs(signals=(S.ROW0, S.ROW1, S.MOSI, S.SCLK)),
+    needs=Needs(signals=(S.GPIO1, S.GPIO2, S.MOSI, S.SCLK, S.MISO, S.MODULE_CS)),
     parts=parts.FOR_A_MODULE,
     carrier=CARRIER,
     body=BODY,

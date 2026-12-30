@@ -1,0 +1,8 @@
+config TUPLE_MODULE
+    bool "Whatever module is in this half's bay"
+    default y
+    depends on DT_HAS_TUPLE_MODULE_ENABLED
+    select GPIO
+    select I2C
+    select INPUT
+    select SENSOR

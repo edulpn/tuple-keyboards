@@ -1,0 +1,5 @@
+description: Tells the other half's screen the layer, and in the bits above 8 whether caps lock is on.
+
+compatible: "tuple,behavior-show"
+
+include: one_param.yaml

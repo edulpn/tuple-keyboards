@@ -1,0 +1,139 @@
+// See screen.h.
+#include "screen.h"
+#include <string.h>
+#include "bay.h"
+#include "font.h"
+
+#define ADDRESS 0x3C
+#define COMMANDS 0x00                       // what the bytes after this one are
+#define DOTS 0x40
+#define WIDTH 128
+#define MAX_PAGES 8                         // rows of characters, 8 dots high
+#define AT_ONCE 16                          // bytes, half a millisecond
+#define RETRY_MS 1000                       // after it didn't answer
+
+typedef enum { NONE, STARTING, RUNNING } phase_t;
+
+static phase_t phase;
+static uint8_t pages;
+static bool turned, lit = true, is_lit;
+static uint32_t due;
+static uint8_t layer;
+static bool caps, stale;                    // what it says is from before
+static uint8_t dots[MAX_PAGES][WIDTH];
+static uint16_t sent;                       // of those bytes
+
+static bool command(const uint8_t *bytes, uint8_t count) {
+    uint8_t message[32] = {COMMANDS};
+    memcpy(message + 1, bytes, count);
+    return port_i2c_write(ADDRESS, message, count + 1);
+}
+
+static bool set_up(void) {
+    const uint8_t small = pages <= 4;
+    const uint8_t settings[] = {
+        0xAE,                               // off, until there is something to see
+        0xD5, 0x80, 0xA8, 8 * pages - 1, 0xD3, 0x00, 0x40, 0xDA, small ? 0x02 : 0x12,
+        0x8D, 0x14, 0xD9, 0xF1, 0xDB, 0x40, // its supply is made on the screen
+        0x20, 0x02,                         // a page at a time
+        turned ? 0xA0 : 0xA1, turned ? 0xC0 : 0xC8,
+        0x81, 0x8F, 0xA4, 0xA6,
+    };
+    return command(settings, sizeof(settings));
+}
+
+static uint8_t doubled(uint8_t four_dots) {
+    uint8_t out = 0;
+    for (uint8_t i = 0; i < 4; i++)
+        if (four_dots >> i & 1) out |= 3 << 2 * i;
+    return out;
+}
+
+// `size` 2 is twice as large, on two pages
+static void draw(uint8_t page, const char *text, uint8_t size) {
+    for (uint8_t x = 0; *text && x + (FONT_WIDTH + 1) * size <= WIDTH; text++, x += (FONT_WIDTH + 1) * size) {
+        const uint8_t *columns = font[(*text < FONT_FIRST || *text > FONT_LAST ? '?' : *text) - FONT_FIRST];
+        for (uint8_t i = 0; i < FONT_WIDTH * size; i++) {
+            uint8_t column = columns[i / size];
+            dots[page][x + i] = size == 1 ? column : doubled(column & 0x0F);
+            if (size == 2) dots[page + 1][x + i] = doubled(column >> 4);
+        }
+    }
+}
+
+static void draw_all(void) {
+    memset(dots, 0, sizeof(dots));
+    draw(0, screen_title, 1);
+    if (layer < screen_layer_count) draw(pages / 2 - 1, screen_layers[layer], 2);
+    if (caps) draw(pages - 1, "CAPS LOCK", 1);
+    stale = false;
+    sent = 0;
+}
+
+void screen_start(uint8_t height, bool on_rhs) {
+    pages = height / 8;
+    turned = on_rhs;
+    phase = STARTING;
+    due = port_now();
+}
+
+void screen_show(uint8_t now_layer, bool now_caps) {
+    stale |= now_layer != layer || now_caps != caps;
+    layer = now_layer;
+    caps = now_caps;
+}
+
+void screen_light(bool on) {
+    lit = on;
+}
+
+static bool send_some(void) {
+    uint8_t page = sent / WIDTH, column = sent % WIDTH, message[1 + AT_ONCE] = {DOTS};
+    memcpy(message + 1, &dots[page][column], AT_ONCE);
+    if (!command((const uint8_t[]){0xB0 | page, column & 0x0F, 0x10 | column >> 4}, 3)) return false;
+    if (!port_i2c_write(ADDRESS, message, sizeof(message))) return false;
+    sent += AT_ONCE;
+    return true;
+}
+
+static bool is_sent(void) {
+    return sent >= pages * WIDTH;
+}
+
+static bool switch_light(void) {
+    is_lit = lit;
+    return command((const uint8_t[]){lit ? 0xAF : 0xAE}, 1);
+}
+
+static bool go_on(void) {
+    if (phase == STARTING) {
+        if (!set_up()) return false;
+        phase = RUNNING;
+        is_lit = false;
+        draw_all();
+    }
+    if (stale) draw_all();
+    if (!is_sent()) return send_some();
+    return is_lit == lit || switch_light();
+}
+
+static bool has_work(void) {
+    return phase == STARTING || (phase == RUNNING && (stale || !is_sent() || is_lit != lit));
+}
+
+void screen_task(void) {
+    if (!has_work() || (int32_t)(due - port_now()) > 0 || go_on()) return;
+    phase = STARTING;                       // it may have lost its supply for a moment, and its settings with that
+    due = port_now() + RETRY_MS;
+}
+
+uint16_t screen_rest(void) {
+    if (!has_work()) return FOREVER;
+    int32_t left = due - port_now();
+    return left > 0 ? left : 0;
+}
+
+void screen_sleep(void) {
+    if (phase == RUNNING) command((const uint8_t[]){0xAE}, 1);
+    phase = NONE;
+}

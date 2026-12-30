@@ -70,17 +70,19 @@ MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
     # Alps EC11E with a switch, from above: A, C and B on the left, C in the middle; the switch's two pins on the right
     "knob-ec11": (("gpio1", (-7.5, 2.5)), ("GND", (-7.5, 0.0)), ("gpio2", (-7.5, -2.5)), ("col1", (7.0, -2.5)), ("BUTTON", (7.0, 2.5)),
                   # and its diode under the board: the stripe, where the current leaves, at the row
-                  ("row4", (1.55, 8.2)), ("BUTTON", (4.85, 8.2))),
-    # the same encoder at the back, from its shaft at (0, 7.5); its diode's stripe towards the cable; and the pads for the screen's
-    # wires, by the names printed beside them
+                  ("row4", (1.55, 8.2)), ("BUTTON", (4.85, 8.2)),
+                  # the resistor that says what it is
+                  ("miso", (7.9, 8.6)), ("GND", (7.9, 10.6))),
+    # the same encoder at the back, from its shaft at (0, 7.5); its diode's stripe towards the cable; the resistor that says what
+    # it is; and the pads for the screen's wires, by the names printed beside them
     "knob-oled": (("gpio1", (-7.5, 10.0)), ("GND", (-7.5, 7.5)), ("gpio2", (-7.5, 5.0)), ("col1", (7.0, 5.0)), ("BUTTON", (7.0, 10.0)),
-                  ("row4", (11.5, 9.85)), ("BUTTON", (11.5, 13.15)),
+                  ("row4", (11.5, 9.85)), ("BUTTON", (11.5, 13.15)), ("module-cs", (9.4, 9.0)), ("GND", (9.4, 11.0)),
                   ("GND", (-12.0, -6.6)), ("3V3", (-9.46, -6.6)), ("scl", (-6.92, -6.6)), ("sda", (-4.38, -6.6))),
     # Kailh's socket for Choc, from below the board: the two pads 12 mm apart, for each key and, in front, turned by half a turn; then
-    # the diodes, their stripes at the rows, towards the middle
-    "keys-choc4": (("mosi", (-13.02, 15.52)), ("KEY1", (-1.02, 13.32)), ("KEY2", (6.03, 15.52)), ("sclk", (18.03, 13.32)),
-                   ("KEY3", (-6.03, -15.52)), ("mosi", (-18.03, -13.32)), ("sclk", (13.02, -15.52)), ("KEY4", (1.02, -13.32)),
-                   *(("row0", (x, 4.25)) for x in (-3.4, -1.0)), *(("row1", (x, -4.25)) for x in (-3.4, -1.0))),
+    # the two resistors that say what it is
+    "keys-choc4": (("GND", (-13.02, 15.52)), ("gpio2", (-1.02, 13.32)), ("sclk", (6.03, 15.52)), ("GND", (18.03, 13.32)),
+                   ("mosi", (-6.03, -15.52)), ("GND", (-18.03, -13.32)), ("GND", (13.02, -15.52)), ("gpio1", (1.02, -13.32)),
+                   ("module-cs", (-7.0, -0.5)), ("GND", (-5.0, -0.5)), ("miso", (-12.5, -0.5)), ("GND", (-10.5, -0.5))),
     # PixArt's datasheet r2.4, figures 1 and 5, turned over: pins 1 to 8 without 4 on the left, 16 to 9 on the right, from the front
     "trackball-34": (*(pin for pin in _down("+VCSEL miso sclk - module-cs 3V0 gpio2 gpio1".split(), -2.45, -3.18) if pin[0] != "-"),
                      *_down("-VCSEL -VCSEL 1V8 CN CP GND +VCSEL VCP".split(), 8.25, -2.29)),

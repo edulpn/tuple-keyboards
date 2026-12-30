@@ -58,7 +58,6 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
                 f"{connector.at[1]:g} mm from it, turned by {connector.turn:g} degrees")
     has = {str(net) for name, net in connector.nets.items() if net == schematic.MODULE_PORT.get(name)}
     needs = {schematic.GND, *module.needs.current_ma, *(str(signal) for signal in module.needs.signals)}
-    needs |= {str(line) for key in module.keys for line in (key.row, key.col)}
     yield Check("its connector has the signals and the supply it needs, each on its own contact",
                 has == needs and len(connector.nets) == len(needs), ", ".join(sorted(has)) or "none")
     yield from port.module(board, connector, bool(module.needs.i2c))

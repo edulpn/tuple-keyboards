@@ -1,0 +1,20 @@
+description: Whatever module is in this half's bay, with the lines and the bus it can use
+
+compatible: "tuple,module"
+
+include: base.yaml
+
+properties:
+  line-gpios:
+    type: phandle-array
+    required: true
+    description: The module's own lines, in the order GPIO1, GPIO2, SCLK, MOSI, MISO, CS.
+  i2c:
+    type: phandle
+    required: true
+  first-key:
+    type: int
+    required: true
+    description: Where the keys of this half's modules begin in the keymap.
+  on-rhs:
+    type: boolean

@@ -1,0 +1,12 @@
+if(CONFIG_TUPLE_MODULE)
+  set(here ${CMAKE_CURRENT_LIST_DIR}/modules)
+  set(names modules core/bay core/contacts core/iqs5xx core/knob core/pmw3610 core/pointer core/screen
+      zmk/knob zmk/module zmk/port zmk/show zmk/tell)
+  if(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+    list(APPEND names core/hand core/tuning core/use zmk/central zmk/hold zmk/wheel)
+  endif()
+  list(TRANSFORM names PREPEND ${here}/)
+  list(TRANSFORM names APPEND .c)
+  target_sources(app PRIVATE ${names})
+  set_source_files_properties(${names} TARGET_DIRECTORY app PROPERTIES COMPILE_OPTIONS -Werror)
+endif()

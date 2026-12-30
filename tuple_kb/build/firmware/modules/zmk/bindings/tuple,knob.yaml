@@ -1,0 +1,5 @@
+description: The knob of a half's module, if it has one
+
+compatible: "tuple,knob"
+
+include: sensor-device.yaml

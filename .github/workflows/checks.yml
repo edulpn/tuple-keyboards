@@ -87,14 +87,6 @@ jobs:
           for step in order print parts firmware; do
             docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb "$step"
           done
-          # and the firmware of some builds with other modules
-          for build in "wired --lhs keys-choc4 --rhs trackball-34" "wireless --lhs trackball-34 --rhs keys-choc4" \
-                       "wired --lhs knob-oled --rhs trackpad-tps43" "wired --lhs knob-oled --rhs trackball-34" \
-                       "wireless --lhs knob-oled --rhs trackball-34" "wireless --lhs knob-oled --rhs keys-choc4" \
-                       "wireless --lhs trackball-34 --rhs trackpad-tps43"; do
-            # shellcheck disable=SC2086
-            docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --build $build
-          done
       - id: pins
         run: echo "qmk=$(sed -n 's/^REVISION = "\([^"]*\)".*/\1/p' tuple_kb/build/firmware/qmk.py)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
@@ -159,18 +151,20 @@ jobs:
               shield=$(basename "$half" .overlay)
               set --
               name=$(sed -n "/shield: $shield\$/{n;s/.*artifact-name: //p;}" "$module/build.yaml")
+              # builds that only differ in their modules have the same firmware: tests/test_firmware.py
+              [ ! -f "$files/$name.uf2" ] || continue
               # the half that talks to the computer, as build.yaml says
               if grep -A2 "shield: $shield\$" "$module/build.yaml" | grep -q snippet; then
                 set -- -DSNIPPET=studio-rpc-usb-uart -DCONFIG_ZMK_STUDIO=y
               fi
               west build -s zmk/app -d "build/$build/$shield" -b nice_nano//zmk -- -DSHIELD="$shield" -DZMK_CONFIG="$module/config" \
                 -DZMK_EXTRA_MODULES="$module" "$@"
-              # with a pointer, our code has to hear of a key before ZMK's keeps it back: see zmk/hold.c
+              # on the half that talks to the computer our code has to hear of a key before ZMK's keeps it back: see zmk/hold.c
               nm=$(sed -n 's/^CMAKE_NM:.*=//p' "build/$build/$shield/CMakeCache.txt")
               heard=$("$nm" -n "build/$build/$shield/zephyr/zmk.elf" |
                 sed -n 's/.*zmk_event_sub_\(.*_hold.*\)zmk_position_state_changed$/\1/p' | tr '\n' ' ')
               echo "$name: a key goes to $heard"
-              case $heard in "" | "behavior_hold_tap " | "tuple_hold behavior_hold_tap ") ;; *) exit 1 ;; esac
+              case $heard in "" | "tuple_hold behavior_hold_tap ") ;; *) exit 1 ;; esac
               cp "build/$build/$shield/zephyr/zmk.uf2" "$files/$name.uf2"
             done
           done

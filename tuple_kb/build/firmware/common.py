@@ -1,17 +1,21 @@
 """What both firmwares need to know: every key's place and matrix position, the keymap in that order, and pins in text."""
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import groupby
+from math import ceil
 from string import Template
 
 from tuple_kb.build.firmware import keycodes
-from tuple_kb.core.firmware import Encoder, Layer, ModuleKey, Screen
+from tuple_kb.core.firmware import Contact, Layer, Qmk, Zmk
+from tuple_kb.core.keyboard import Build
 from tuple_kb.core.plugin import Kind, Plugin
 from tuple_kb.core.resolver import Design, Half
-from tuple_kb.core.signals import Signal
+from tuple_kb.core.schematic import MODULE_KEY
+from tuple_kb.registry import load_plugins
 
 SIDES = ("lhs", "rhs")
 TAP_MS = 400                                    # how long Enter, which scrolls while it is held, is still a tap
+ABOVE = 1.0                                     # key pitches, from the keys to the row of those on modules, in the same pictures
 GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
 
 
@@ -28,46 +32,56 @@ class Position:
     turn: float = 0.0                           # degrees, clockwise
 
 
+def modules() -> tuple[Plugin, ...]:
+    """Every module there is, as the firmware knows them all, whichever are in a build's bays."""
+    return tuple(sorted((plugin for plugin in load_plugins().values() if plugin.kind is Kind.MODULE), key=lambda module: module.id))
+
+
+def keys_of(module: Plugin) -> list[Contact]:
+    """In reading order. On the rhs, where it goes in turned by half a turn, the last one is the first: core/bay.c sees to that."""
+    return sorted(module.keys, key=lambda key: (-round(key.y, 1), key.x))
+
+
+def keys_on_modules() -> list[tuple[Plugin, Contact]]:
+    """Of all modules one after the other. Each has a place of its own in the keymap, on both halves."""
+    return [(module, key) for module in modules() for key in keys_of(module)]
+
+
 def positions(design: Design) -> list[Position]:
-    """In reading order: a row of the lhs, the same row of the rhs. Last come the keys on modules, as `keys_on_modules` has them."""
+    """In reading order: a row of the lhs, the same row of the rhs. Last come each half's places for modules: the push button, then the
+    keys. Pictures show those in a row above the half."""
     keyboard = design.keyboard
     rows = [list(row) for _, row in groupby(sorted(keyboard.keys, key=lambda k: (k.row, k.x)), key=lambda k: k.row)]
     wide = max(key.x for key in keyboard.keys) + GAP / 2 + 0.5
     halves = {"lhs": lambda x: x - wide, "rhs": lambda x: wide - x}
     found = [Position(side, k.row, k.col, place(k.x), -k.y, k.w, k.h, -k.rot if side == "lhs" else k.rot)
              for row in rows for side, place in halves.items() for k in (row if side == "lhs" else reversed(row))]
-    for side, _, key, (x, y) in keys_on_modules(design):
-        x, y = halves[side](x / design.pitch[0]), -y / design.pitch[1]
-        found.append(Position(side, int(key.row[-1]), _column(design, side, key.col), x, y))
+    above = min(p.y - p.h / 2 for p in found) - ABOVE
+    (row, column), count = MODULE_KEY, len(keys_on_modules())
+    cells = [(row, column), *((n % design.matrix[0], design.matrix[1] + n // design.matrix[0]) for n in range(count))]
+    for side in SIDES:
+        first = min(p.x for p in found if p.side == side)
+        found += [Position(side, *cell, first + i, above) for i, cell in enumerate(cells)]
     left, top = min(p.x - p.w / 2 for p in found), min(p.y - p.h / 2 for p in found)
     return [Position(p.side, p.row, p.col, p.x - left, p.y - top, p.w, p.h, p.turn) for p in found]
 
 
-def keys_on_modules(design: Design) -> list[tuple[str, Plugin, ModuleKey, tuple[float, float]]]:
-    """Side, module, key, and its place on the half board in mm: each module's in reading order, a knob last. On the rhs a module goes in
-    turned by half a turn, and that half is seen from its other face."""
-    out = []
-    for side, half in design.halves.items():
-        for bay, module in half.modules.items():
-            box, turn = design.keyboard.bays[bay].box, 1 if side == "lhs" else -1
-            keys = sorted(module.keys, key=lambda k, turn=turn: (k.knob, -turn * round(k.y, 1), turn * k.x))
-            out += [(side, module, key, ((box.x0 + box.x1) / 2 + key.x, (box.y0 + box.y1) / 2 + turn * key.y)) for key in keys]
-    return out
-
-
-def added_columns(design: Design, side: str) -> list[Signal]:
-    """The lines that a half's modules use as columns, after the matrix's own."""
-    return sorted({key.col for module in design.halves[side].modules.values() for key in module.keys if not key.col.startswith("col")},
-                  key=list(Signal).index)
+def first_key(design: Design, side: str) -> int:
+    """Where the keys of that half's modules begin in `positions`."""
+    return 2 * len(design.keyboard.keys) + SIDES.index(side) * (1 + len(keys_on_modules())) + 1
 
 
 def columns(design: Design) -> int:
-    """Of one half, as the firmware counts them: as many on both."""
-    return design.matrix[1] + max(len(added_columns(design, side)) for side in SIDES)
+    """Of one half, as the firmware counts them: the matrix's own, and those for the keys of modules."""
+    return design.matrix[1] + ceil(len(keys_on_modules()) / design.matrix[0])
 
 
-def _column(design: Design, side: str, line: Signal) -> int:
-    return int(line[-1]) if line.startswith("col") else design.matrix[1] + added_columns(design, side).index(line)
+def title(design: Design) -> str:
+    """The firmware's own name: that of the first build with the same parts, whatever its modules are."""
+    def rest(build: Build) -> Build:
+        return replace(build, modules={})
+    builds = design.keyboard.builds
+    return next(name for name, build in builds.items() if rest(build) == rest(builds[design.build]))
 
 
 def names(design: Design, layer: Layer) -> list[str]:
@@ -75,20 +89,14 @@ def names(design: Design, layer: Layer) -> list[str]:
     keys = layer.keys.split()
     if len(keys) != 2 * len(design.keyboard.keys):
         raise ValueError(f"layer '{layer.name}' has {len(keys)} keys, the keyboard {2 * len(design.keyboard.keys)}")
-    for half in design.halves.values():
-        for module in half.modules.values():
-            keys += _on_module(module, layer)
-    useless = {other.name for other in design.keyboard.layers if other.for_pointer} if keycodes.POINTER in lacks(design) else ()
-    return [name.partition(keycodes.HELD)[0] if name.partition(keycodes.HELD)[2] in useless else name for name in keys]
+    return keys + [name for _ in SIDES for name in (layer.knob[2], *(key for module in modules() for key in _on_module(module, layer)))]
 
 
 def _on_module(module: Plugin, layer: Layer) -> list[str]:
-    does = iter(layer.modules.get(module.id, module.keymap.get(layer.name, "")).split())
-    count = sum(not key.knob for key in module.keys)
-    names = list(does) or [keycodes.BELOW] * count
-    if len(names) != count:
-        raise ValueError(f"layer '{layer.name}' has {len(names)} keys for {module.id}, which has {count}")
-    return names + [layer.knob[2] for key in module.keys if key.knob]
+    names = layer.modules.get(module.id, module.keymap.get(layer.name, "")).split() or [keycodes.BELOW] * len(module.keys)
+    if len(names) != len(module.keys):
+        raise ValueError(f"layer '{layer.name}' has {len(names)} keys for {module.id}, which has {len(module.keys)}")
+    return names
 
 
 def lines(design: Design, codes: list[str], indent: str, separator: str) -> str:
@@ -96,20 +104,10 @@ def lines(design: Design, codes: list[str], indent: str, separator: str) -> str:
     places = positions(design)
     wide = max(map(len, codes)) + len(separator) + 1
     out = []
-    for _, row in groupby(range(len(codes)), key=lambda i: (places[i].row, i >= 2 * len(design.keyboard.keys))):
+    for _, row in groupby(range(len(codes)), key=lambda i: places[i].side if i >= 2 * len(design.keyboard.keys) else places[i].row):
         cells = [codes[i] + (separator if i < len(codes) - 1 else "") for i in row]
         out.append(indent + "".join(cell.ljust(wide) for cell in cells).rstrip())
     return "\n".join(out)
-
-
-def encoders(design: Design) -> dict[str, Encoder]:
-    """Each half's knob. The rhs's goes in turned by half a turn, which doesn't change which way is clockwise."""
-    return {side: plugin.encoder for side, half in design.halves.items() for plugin in half.plugins if plugin.encoder}
-
-
-def turns(design: Design, layer: Layer, side: str) -> tuple[str, str]:
-    """What that half's knob does in the layer, turned left and turned right. Without one it does nothing."""
-    return layer.knob[:2] if side in encoders(design) else ("___", "___")
 
 
 def filled(value, words: Mapping[str, str]):
@@ -124,11 +122,6 @@ def filled(value, words: Mapping[str, str]):
     return value
 
 
-def screens(design: Design) -> dict[str, Screen]:
-    """By side."""
-    return {side: plugin.screen for side, half in design.halves.items() for plugin in half.plugins if plugin.screen}
-
-
 def words(half: Half, pin) -> dict[str, str]:
     """What the `$` words in a plugin's fragments stand for (`core/firmware.py`)."""
     return {signal.value.replace("-", "_"): pin(use.chip) for signal, use in half.pins.items()}
@@ -136,10 +129,14 @@ def words(half: Half, pin) -> dict[str, str]:
 
 def lacks(design: Design) -> tuple[str, ...]:
     """The beginnings of the names of keys that do nothing on this keyboard."""
-    fitted = [plugin for half in design.halves.values() for plugin in half.plugins]
-    has = {keycodes.LIGHT: any(plugin.kind is Kind.LIGHTING for plugin in fitted),
-           keycodes.POINTER: any(plugin.pointer for plugin in fitted)}
-    return tuple(name for name, there in has.items() if not there)
+    lights = any(plugin.kind is Kind.LIGHTING for half in design.halves.values() for plugin in half.plugins)
+    return () if lights else (keycodes.LIGHT,)
+
+
+def fragments(design: Design) -> dict[str, Qmk | Zmk]:
+    """What each part adds to the firmware, by plugin. Of modules that is every one there is, like all else in here."""
+    plugins = [plugin for half in design.halves.values() for plugin in half.plugins if plugin.kind is not Kind.MODULE]
+    return {plugin.id: plugin.firmware[design.firmware] for plugin in (*plugins, *modules())}
 
 
 def features(design: Design, side: str) -> frozenset[str]:
@@ -153,7 +150,5 @@ def rows_of(design: Design, side: str, pin) -> list[str]:
 
 
 def columns_of(design: Design, side: str, pin) -> list[str]:
-    """And its columns, with those of the half's modules."""
-    pins = design.halves[side].pins
-    return [pin(use.chip) for signal, use in sorted(pins.items()) if signal.startswith("col")] + [
-        pin(pins[line].chip) for line in added_columns(design, side)]
+    """And its own columns, without those for the keys of modules."""
+    return [pin(use.chip) for signal, use in sorted(design.halves[side].pins.items()) if signal.startswith("col")]
