@@ -59,6 +59,7 @@ USB_C_JACK = Part("usb-c-jack", "USB-C jack, through-hole (GCT USB4085)", "usb-c
 LINK_RESISTOR = _resistor(values.LINK_OHMS, "0805W8F6800T5E", "C17798")
 LINK_CAPACITOR = _capacitor(values.LINK_CAPACITOR, "C0G", "CC0805JRNPO9BN561", "C107119")
 SHARED_LINE = _resistor(values.ONE_LINE_OHMS, "0805W8F4701T5E", "C17673")
+STRAP = _resistor(values.STRAP_OHMS, "0805W8F1001T5E", "C17513")
 PULL_UP = _resistor(4700, "0805W8F4701T5E", "C17673")
 KNOB_PULL_UP = _resistor(220e3, "0805W8F2203T5E", "C17556")          # 15 uA through a closed contact, so a battery lasts
 FUSE = Part("mf-msmf075", "resettable fuse, 0.75 A, 1812 (Bourns MF-MSMF075)", "fuse-1812-both-faces", 1.9, "MF-MSMF075-2", "C84140")

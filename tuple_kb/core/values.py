@@ -9,6 +9,7 @@ LINK_CAPACITOR = 560e-12                     # from each of the link's pins to g
 LINK_FARADS = (0.8 * LINK_CAPACITOR, 1.2 * LINK_CAPACITOR)
 LINK_SURGE_FARADS = 5e-12                   # of the surge diode at each data contact of the jack, at most
 LINK_BAUD = 115_200                         # half of QMK's default, which these resistors would round off too much
+STRAP_OHMS = 1000.0                        # that hold a line of the port low or high, to say which module it is
 ONE_LINE_OHMS = 4700.0                      # from MOSI to the one data line of a sensor that has no two
 ONE_LINE_HZ = 500_000                       # its clock, with that resistor. The trackball's sensor takes up to 2 MHz
 LED_DATA_OHMS = 330.0                       # between the LED buffer and the first LED
@@ -45,6 +46,7 @@ PIN_FARADS = 5e-12
 LOGIC_VOLTS = (3.2, 3.4)                    # what the controllers' 3.3 V regulators give
 
 NRF_READS = 0.3, 0.7                        # the nRF52840's, of its supply (product specification 6.9.2)
+PULL_OHMS = 11e3, 80e3                      # a controller's own pull-ups and pull-downs: the nRF52840's 11 to 16, the RP2040's 50 to 80
 
 # ---------------------------------------------------------------- PMW3610, the trackball's sensor (PixArt, r2.4), of its supply
 SENSOR_VOLTS = (1.7, 3.3)                   # for its inputs and outputs, ripple included

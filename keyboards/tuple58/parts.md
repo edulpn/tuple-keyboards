@@ -42,6 +42,7 @@ For both halves, by build. Written by `python3 -m tuple_kb parts`, which counts 
 | rotary encoder with a push button (Alps EC11E) | 1 | 1 | 1 | EC11E15244G1 | [C370970](https://www.lcsc.com/product-detail/C370970.html) |
 | module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 2 | 2 | 2 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
 | 220 kΩ resistor, 0805 | 2 | 2 | 2 | 0805W8F2203T5E | [C17556](https://www.lcsc.com/product-detail/C17556.html) |
+| 1 kΩ resistor, 0805 | 1 | 1 | 1 | 0805W8F1001T5E | [C17513](https://www.lcsc.com/product-detail/C17513.html) |
 | 1N4148W diode, SOD-123 | 1 | 1 | 1 | 1N4148W | [C81598](https://www.lcsc.com/product-detail/C81598.html) |
 | flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 2 | 2 | 2 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
 | M2 × 5 pan head screw | 4 | 4 | 4 |  |  |
@@ -112,7 +113,7 @@ What each one needs, instead of the parts of that half's own module. `parts tupl
 |---|---|---|---|
 | Four low-profile keys (Choc), its board, 1.6 mm: `keys-choc4-gerbers.zip` | 1 |  |  |
 | Kailh Choc hotswap socket | 4 | CPG135001S30 | [C5333465](https://www.lcsc.com/product-detail/C5333465.html) |
-| 1N4148W diode, SOD-123 | 4 | 1N4148W | [C81598](https://www.lcsc.com/product-detail/C81598.html) |
+| 1 kΩ resistor, 0805 | 2 | 0805W8F1001T5E | [C17513](https://www.lcsc.com/product-detail/C17513.html) |
 | module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 1 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
 | flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 1 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
 | low-profile switch, Kailh Choc V1 (PG1350) | 4 |  |  |
@@ -129,6 +130,7 @@ What each one needs, instead of the parts of that half's own module. `parts tupl
 | 220 kΩ resistor, 0805 | 2 | 0805W8F2203T5E | [C17556](https://www.lcsc.com/product-detail/C17556.html) |
 | 4.7 kΩ resistor, 0805 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
 | 100 nF ceramic capacitor, X7R, 0805 | 1 | CL21B104KBCNNNC | [C1711](https://www.lcsc.com/product-detail/C1711.html) |
+| 1 kΩ resistor, 0805 | 1 | 0805W8F1001T5E | [C17513](https://www.lcsc.com/product-detail/C17513.html) |
 | 1N4148W diode, SOD-123 | 1 | 1N4148W | [C81598](https://www.lcsc.com/product-detail/C81598.html) |
 | flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 1 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
 | thin insulated wire, 30 mm | 4 |  |  |

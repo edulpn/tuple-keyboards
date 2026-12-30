@@ -6,14 +6,14 @@ from enum import StrEnum
 from types import MappingProxyType
 
 from tuple_kb.core import geometry
+from tuple_kb.core.firmware import BUTTON
 from tuple_kb.core.keyboard import SIDES, Build, Keyboard
 from tuple_kb.core.parts import Part
 from tuple_kb.core.plugin import Kind, Plugin
 from tuple_kb.core.schematic import MODULE_KEY, MODULE_PORT, RAW, V5
 from tuple_kb.core.signals import JUMPERED, SHARED, SOCKET, Jumper, Signal, bus_instances, can_carry, hole_for
 
-ID_ADDRESS = 0x50        # I2C, kept free on the module port
-_FREE = f"row{MODULE_KEY[0]} with col{MODULE_KEY[1]}"
+KEY_LINES = (Signal.GPIO1, Signal.GPIO2, Signal.SCLK, Signal.MOSI)      # MISO and CS say which module it is: core/straps.py
 OVERLAP_MM2 = 0.01      # less than this is rounding, not an overlap
 
 
@@ -83,6 +83,7 @@ class Design:
     halves: Mapping[str, Half]
     usb: RailUse                        # what one USB port sees
     board: Mapping[str, str]            # place: footprint, the same for every build of the keyboard
+    modules: tuple[Plugin, ...]         # every one there is, by id, whichever are in this build's bays: its firmware knows them all
 
 
 def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> Design:
@@ -125,7 +126,7 @@ def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> De
     if problems:
         raise ResolveError(what, tuple(problems))
     return Design(keyboard, build, controller, _firmware(controller), pitch, matrix, MappingProxyType(halves), usb,
-                  MappingProxyType(board))
+                  MappingProxyType(board), tuple(sorted((p for p in plugins.values() if p.kind is Kind.MODULE), key=lambda p: p.id)))
 
 
 # ---------------------------------------------------------------- which plugins
@@ -200,8 +201,10 @@ def _pin_problems(plugins: tuple[Plugin, ...], controller: Plugin) -> Iterator[P
     pins, on_hole, buses = controller.provides.pins, defaultdict(list), defaultdict(dict)
     for signal, users in _users(plugins).items():
         holes, function = SOCKET[signal]
-        if len(users) > 1 and signal not in SHARED:
-            yield Problem(Rule.PIN_CLASH, f"{' and '.join(users)} both use {signal}")
+        # the matrix leaves one of its positions to a module's push button
+        rivals = [p.id for p in plugins if signal in p.needs.signals and not (signal in BUTTON and p.kind is Kind.MATRIX)]
+        if len(rivals) > 1 and signal not in SHARED:
+            yield Problem(Rule.PIN_CLASH, f"{' and '.join(rivals)} both use {signal}")
         hole = hole_for(signal, pins)
         if hole is None:
             yield Problem(Rule.PIN_FUNCTION, f"{', '.join(users)}: {signal} is on {' and '.join(holes)}, "
@@ -265,31 +268,27 @@ def _draw(plugin: Plugin, keys: int, rails: Mapping[str, float]) -> dict[str, fl
 
 def _port_problems(modules: Mapping[str, Plugin]) -> Iterator[Problem]:
     for module in modules.values():
-        asked = {*module.needs.current_ma, *module.needs.key_current_ma, *map(str, module.needs.signals),
-                 *(str(line) for key in module.keys for line in (key.row, key.col))}
+        asked = {*module.needs.current_ma, *module.needs.key_current_ma, *map(str, module.needs.signals)}
         for net in sorted(asked - {*map(str, MODULE_PORT.values())}):
             yield Problem(Rule.PORT, f"{module.id} needs {net}, which the module port doesn't carry")
+        keys = {signal for signal in module.needs.signals if signal.startswith(("row", "col"))}
+        if keys and keys != {*BUTTON}:
+            yield Problem(Rule.PORT, f"{module.id} needs {_names(sorted(keys))}; of the matrix it can only have {_names(BUTTON)}, "
+                                     "for a push button")
         if Signal.LED_DATA in module.needs.signals and RAW not in module.needs.current_ma:
             yield Problem(Rule.PORT, f"{module.id} has lights that don't run from RAW, and behind the keys' LEDs their data is at 5 V")
-        if ID_ADDRESS in module.needs.i2c:
-            yield Problem(Rule.PORT, f"{module.id} is at I2C address {ID_ADDRESS:#04x}, kept for a chip that says what a module is")
 
 
 def _key_problems(modules: Mapping[str, Plugin]) -> Iterator[Problem]:
-    """A module's keys sit on the shared rows. Its columns are lines of its own, but for the one place that every half leaves free."""
-    users = defaultdict(list)
+    """Each key of a module closes a line of its own to ground. The rows and columns are the half's."""
     for module in modules.values():
-        for key in module.keys:
-            users[key.row, key.col].append(module.id)
-            if not key.row.startswith("row") or key.col.startswith("row"):
-                yield Problem(Rule.MATRIX, f"{module.id} has a key from {key.col} to {key.row}, which isn't a column and a row")
-            elif key.col.startswith("col") and (int(key.row[-1]), int(key.col[-1])) != MODULE_KEY:
-                yield Problem(Rule.MATRIX, f"{module.id} has a key on {key.col} and {key.row}, where only {_FREE} is left free")
-            for line in {key.row, key.col} - {Signal(f"col{MODULE_KEY[1]}"), Signal(f"row{MODULE_KEY[0]}")} - {*module.needs.signals}:
-                yield Problem(Rule.PORT, f"{module.id} has a key on {line}, which isn't among the signals it needs")
-    for (row, col), names in users.items():
-        if len(names) > 1:
-            yield Problem(Rule.MATRIX, f"{' and '.join(names)}: {len(names)} keys on {row} and {col}")
+        lines = [key.line for key in module.keys]
+        for line in sorted({*lines} - {*KEY_LINES}):
+            yield Problem(Rule.PORT, f"{module.id} has a key on {line}; it can be on {_names(map(str, KEY_LINES))}")
+        for line in sorted({*lines} & {*KEY_LINES} - {*module.needs.signals}):
+            yield Problem(Rule.PORT, f"{module.id} has a key on {line}, which isn't among the signals it needs")
+        for line in sorted({line for line in lines if lines.count(line) > 1}):
+            yield Problem(Rule.PORT, f"{module.id} has {lines.count(line)} keys on {line}")
 
 
 def _rails(plugins: tuple[Plugin, ...], controller: Plugin, keys: int) -> dict[str, RailUse]:

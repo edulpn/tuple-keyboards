@@ -1,8 +1,7 @@
 """A ZMK module with the keyboard as a shield for each half, and the configuration to build it with."""
 from collections.abc import Mapping
 
-from tuple_kb.build.firmware import common, keycodes, pointing
-from tuple_kb.core.firmware import Screen
+from tuple_kb.build.firmware import common, keycodes, modules
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Signal
 
@@ -24,41 +23,31 @@ jobs:
 """
 
 
-# A screen of one colour, drawn on a thread of its own, so that it holds up nothing else
-SCREEN = {"CONFIG_ZMK_DISPLAY": "y", "CONFIG_ZMK_DISPLAY_WORK_QUEUE_DEDICATED": "y", "CONFIG_I2C": "y", "CONFIG_SSD1306": "y",
-          "CONFIG_LV_Z_VDB_SIZE": 64, "CONFIG_LV_DPI_DEF": 148, "CONFIG_LV_Z_BITS_PER_PIXEL": 1, "CONFIG_LV_COLOR_DEPTH_1": "y"}
-
-
-def central(design: Design) -> str:
-    """The half that talks to the computer: one with a pointing module, as its movements then take one step less through the air."""
-    return next(iter(pointing.pointers(design)), "lhs")
+# It talks to the computer, whatever the modules are: a ball or a trackpad is best on the rhs, and then its movements take one step less
+# through the air.
+CENTRAL, AWAY = "rhs", "lhs"
 
 
 def sources(design: Design) -> dict[str, str]:
     """By path, in the module's folder, which is also the `zmk-config` repository to build from."""
     name = design.keyboard.id
     shield, sides = f"boards/shields/{name}", list(design.halves)
-    adds = {plugin.id: plugin.firmware["zmk"] for half in design.halves.values() for plugin in half.plugins}.values()
-    # while the radio is busy it moves on slowly, and a mouse button whose end doesn't fit in it stays down: pointing/zmk/tell.c
-    config = {"CONFIG_ZMK_POINTING": "y", "CONFIG_INPUT_QUEUE_MAX_MSGS": 128}
+    adds = common.fragments(design).values()
+    # while the radio is busy it moves on slowly, and a mouse button whose end doesn't fit in it stays down: modules/zmk/tell.c
+    config = {"CONFIG_ZMK_POINTING": "y", "CONFIG_INPUT_QUEUE_MAX_MSGS": 128, "CONFIG_ZMK_HID_INDICATORS": "y", **I2C_TIMEOUT}
     config |= {key: value for added in adds for key, value in added.config.items()}
     main = {key: value for added in adds for key, value in added.main.items()}
-    knob = {"CONFIG_EC11": "y", "CONFIG_EC11_TRIGGER_GLOBAL_THREAD": "y"}
     # the other half's keys and pointer come through one queue, and a key's end that doesn't fit would leave it down
     main["CONFIG_ZMK_SPLIT_BLE_CENTRAL_POSITION_QUEUE_SIZE"] = 32
     # what a pointer without a computer of its own tells goes through one more queue, and the oldest of it is lost when that is full
-    far = {"CONFIG_ZMK_INPUT_SPLIT_MSG_QUEUE_SIZE": 128}
-    own = {side: (main if side == central(design) else {}) | (knob if side in common.encoders(design) else {})
-           | (I2C_TIMEOUT if side in pointing.pointers(design) else {})
-           | (far if side in pointing.pointers(design) and side != central(design) else {})
-           | (SCREEN if side in common.screens(design) else {}) for side in sides}
+    own = {CENTRAL: main, AWAY: {"CONFIG_ZMK_INPUT_SPLIT_MSG_QUEUE_SIZE": 128}}
     return {
         **_module(design),
         "build.yaml": _build(design),
         ".github/workflows/build.yml": WORKFLOW,
         "config/west.yml": _west(),
         f"config/{name}.conf": _settings(config),
-        **{f"{shield}/{name}_{side}.conf": _settings(some) for side, some in own.items() if some},
+        **{f"{shield}/{name}_{side}.conf": _settings(some) for side, some in own.items()},
         f"config/{name}.keymap": _keymap(design),
         f"{shield}/Kconfig.shield": "".join(f"config SHIELD_{f'{name}_{side}'.upper()}\n"
                                             f"    def_bool $(shields_list_contains,{name}_{side})\n\n" for side in sides),
@@ -72,13 +61,12 @@ def sources(design: Design) -> dict[str, str]:
 
 def _module(design: Design) -> dict[str, str]:
     """What tells Zephyr that this folder is a module, and which code of its own it has."""
-    out, folder = f"# {NOTE}\nname: {design.keyboard.id}\nbuild:\n", pointing.CODE / "zmk"
+    out, folder = f"# {NOTE}\nname: {design.keyboard.id}\nbuild:\n", modules.CODE / "zmk"
     return {
         "zephyr/module.yml": out + "  cmake: .\n  kconfig: Kconfig\n  settings:\n    board_root: .\n    dts_root: .\n",
         **{name: (folder / name).read_text() for name in ("CMakeLists.txt", "Kconfig")},
         **{f"dts/bindings/{file.name}": file.read_text() for file in sorted((folder / "bindings").glob("*.yaml"))},
-        "pointing/zmk/wheel.c": (folder / "wheel.c").read_text(),          # for a knob, also without a pointing module
-        **pointing.sources(design, NOTE),
+        **modules.sources(design, NOTE),
     }
 
 
@@ -100,14 +88,14 @@ def _build(design: Design) -> str:
     out = f"# {NOTE}\ninclude:\n"
     for side in design.halves:
         out += f"  - board: {BOARD}\n    shield: {design.keyboard.id}_{side}\n    artifact-name: {file_name(design, side)}\n"
-        if side == central(design):
+        if side == CENTRAL:
             out += f"    snippet: {STUDIO}\n    cmake-args: -DCONFIG_ZMK_STUDIO=y\n"
     return out + f"  - board: {BOARD}\n    shield: {RESET}\n    artifact-name: {RESET}\n"
 
 
 def file_name(design: Design, side: str) -> str:
     """Of what goes on that half's controller, without its `.uf2`: the half comes last."""
-    return f"{design.keyboard.id}_{design.build}_{side}".replace("-", "_")
+    return f"{design.keyboard.id}_{common.title(design)}_{side}".replace("-", "_")
 
 
 def _west() -> str:
@@ -117,7 +105,7 @@ def _west() -> str:
 
 def _defconfig(design: Design) -> str:
     shields = {side: f"SHIELD_{design.keyboard.id}_{side}".upper() for side in design.halves}
-    return f'''if {shields[central(design)]}
+    return f'''if {shields[CENTRAL]}
 
 config ZMK_KEYBOARD_NAME
     default "{design.keyboard.title}"
@@ -139,8 +127,7 @@ endif
 def _about(design: Design) -> str:
     name = design.keyboard.id
     siblings = "".join(f"  - {name}_{side}\n" for side in design.halves)
-    features = ["keys", "studio", *(["encoder"] if common.encoders(design) else []),
-                *(["pointer"] if pointing.pointers(design) else []), *(["display"] if common.screens(design) else [])]
+    features = ["keys", "studio", "encoder", "pointer", "display"]
     return (f'file_format: "1"\nid: {name}\nname: {design.keyboard.title}\ntype: shield\n'
             f"url: https://github.com/edulpn/tuple-keyboards\nrequires: [pro_micro]\nfeatures:\n"
             + "".join(f"  - {feature}\n" for feature in features) + f"siblings:\n{siblings}")
@@ -206,48 +193,38 @@ def _shared(design: Design) -> str:
     kscan = <&kscan>;
 }};
 '''
-    if knobs := common.encoders(design):
-        nodes = "".join(f'''
-    encoder_{side}: encoder_{side} {{
-        compatible = "alps,ec11";
-        steps = <{4 * knob.pulses}>;
+    knobs = "".join(f'''
+    knob_{side}: knob_{side} {{
+        compatible = "tuple,knob";
         status = "disabled";
     }};
-''' for side, knob in knobs.items())
-        out += f'''
-/ {{{nodes}
+''' for side in common.SIDES)
+    return out + f'''
+// one for each half's module, whether it has any or not
+/ {{{knobs}
     sensors: sensors {{
         compatible = "zmk,keymap-sensors";
-        sensors = <{" ".join(f"&encoder_{side}" for side in knobs)}>;
-        triggers-per-rotation = <{next(iter(knobs.values())).detents}>;
+        sensors = <{" ".join(f"&knob_{side}" for side in common.SIDES)}>;
+        triggers-per-rotation = <{TURN}>;
     }};
 }};
-'''
-    if away := _away(design):
-        nodes = "".join(f'''
-        pointing_{side}: pointing_{side}@{i} {{
-            compatible = "zmk,input-split";
-            reg = <{i}>;
-        }};
-''' for i, side in enumerate(away))
-        out += f'''
+
 // a pointer on the half that doesn't talk to the computer reaches the other one through here
 / {{
     split_inputs {{
         #address-cells = <1>;
         #size-cells = <0>;
-{nodes}    }};
+
+        pointing_{AWAY}: pointing_{AWAY}@0 {{
+            compatible = "zmk,input-split";
+            reg = <0>;
+        }};
+    }};
 }};
 '''
-    return out
-
-
-def _away(design: Design) -> list[str]:
-    return [side for side in pointing.pointers(design) if side != central(design)]
 
 
 def _half(design: Design, side: str) -> str:
-    half = design.halves[side]
     out = f'''// {NOTE}
 #include <zephyr/dt-bindings/i2c/i2c.h>
 #include "{design.keyboard.id}.dtsi"
@@ -263,79 +240,36 @@ def _half(design: Design, side: str) -> str:
 '''
     if side == "rhs":
         out += f"\n&transform {{\n    col-offset = <{common.columns(design)}>;\n}};\n"
-    if knob := common.encoders(design).get(side):
-        chip = {signal: pin(use.chip) for signal, use in half.pins.items()}
-        out += f'''
-&encoder_{side} {{
-    a-gpios = <{chip[knob.a]} GPIO_ACTIVE_HIGH>;          // a knob's module has its own pull-ups
-    b-gpios = <{chip[knob.b]} GPIO_ACTIVE_HIGH>;
-    status = "okay";
-}};
-'''
-    if screen := common.screens(design).get(side):
-        out += _screen(screen, side)
-    if side in pointing.pointers(design):
-        out += _pointing(design, side)
-    if side in _away(design):
-        out += f"\n&pointing_{side} {{\n    device = <&pointing>;\n}};\n"
-    return out + (_listens() if side == central(design) and pointing.pointers(design) else "")
+    out += f'\n&knob_{side} {{\n    status = "okay";\n}};\n' + _bay(design, side)
+    return out + (LISTENS if side == CENTRAL else f"\n&pointing_{AWAY} {{\n    device = <&bay>;\n}};\n")
 
 
-def _screen(screen: Screen, side: str) -> str:
-    """The standard status screen of ZMK. On the rhs, where a module goes in turned by half a turn, both ways it draws are the others."""
-    ways = "        segment-remap;\n        com-invdir;\n" if side == "lhs" else ""
-    return f'''
-&pro_micro_i2c {{
-    status = "okay";
-
-    screen: ssd1306@{screen.address:x} {{
-        compatible = "solomon,ssd1306fb";
-        reg = <0x{screen.address:x}>;
-        width = <{screen.width}>;
-        height = <{screen.height}>;
-        segment-offset = <0>;
-        page-offset = <0>;
-        display-offset = <0>;
-        multiplex-ratio = <{screen.height - 1}>;
-{ways}        com-sequential;
-        prechargep = <0x22>;
-        inversion-on;
-    }};
-}};
-
-/ {{
-    chosen {{
-        zephyr,display = &screen;
-    }};
-}};
-'''
-
-
-def _pointing(design: Design, side: str) -> str:
-    """The module in this half's bay, and the bus that it may use."""
-    sda, scl = ("{}, {}".format(*_parts(pointing.port_pin(design, signal))) for signal in (Signal.SDA, Signal.SCL))
+def _bay(design: Design, side: str) -> str:
+    """Whatever module is in this half's bay, and the bus that it may use."""
+    sda, scl = ("{}, {}".format(*_parts(modules.port_pin(design, signal))) for signal in (Signal.SDA, Signal.SCL))
     psels = f"psels = <NRF_PSEL(TWIM_SDA, {sda})>, <NRF_PSEL(TWIM_SCL, {scl})>;"
-    lines = [pin(pointing.port_pin(design, signal)) for signal in pointing.LINES]
+    lines = [pin(modules.port_pin(design, signal)) for signal in modules.LINES]
     return f'''
 / {{
-    pointing: pointing {{
-        compatible = "tuple,pointing";
+    bay: bay {{
+        compatible = "tuple,module";
         // GPIO1, GPIO2, SCLK, MOSI, MISO, CS
         line-gpios
             = {_pins(lines, "GPIO_ACTIVE_HIGH").replace("        ,", "            ,")}
             ;
-        i2c = <&i2c0>;{chr(10) + "        on-rhs;" if side == "rhs" else ""}
+        i2c = <&i2c0>;
+        first-key = <{common.first_key(design, side)}>;{chr(10) + "        on-rhs;" if side == "rhs" else ""}
     }};
 }};
 
 &pinctrl {{
-    pointing_bus: pointing_bus {{
+    module_bus: module_bus {{
         group1 {{
             {psels}
             bias-pull-up;                       // a module with I2C has the real ones. Without it, the bus has to rest too
         }};
     }};
-    pointing_bus_sleep: pointing_bus_sleep {{
+    module_bus_sleep: module_bus_sleep {{
         group1 {{
             {psels}
             low-power-enable;
@@ -345,21 +279,20 @@ def _pointing(design: Design, side: str) -> str:
 
 &i2c0 {{
     status = "okay";
-    pinctrl-0 = <&pointing_bus>;
-    pinctrl-1 = <&pointing_bus_sleep>;
+    pinctrl-0 = <&module_bus>;
+    pinctrl-1 = <&module_bus_sleep>;
     pinctrl-names = "default", "sleep";
     clock-frequency = <I2C_BITRATE_FAST>;
 }};
 '''
 
 
-def _listens() -> str:
-    return '''
+LISTENS = '''
 // both halves' modules come from this one
 / {
     listener: listener {
         compatible = "zmk,input-listener";
-        device = <&pointing>;
+        device = <&bay>;
     };
 };
 '''
@@ -380,7 +313,7 @@ MOUSE_LT = '''        mouse_lt: mouse_lt {
         };
 
 '''
-# The same two, which a pointer knows of before they are decided: pointing/core/use.h
+# The same two, which a pointer knows of before they are decided: modules/core/use.h
 POINTER_LT = "".join(f'''        pointer_{name}: pointer_{name} {{
             compatible = "tuple,behavior-layer-tap";
             #binding-cells = <2>;
@@ -389,16 +322,24 @@ POINTER_LT = "".join(f'''        pointer_{name}: pointer_{name} {{
         }};
 
 ''' for name, title in (("lt", "Layer or key"), ("mouse_lt", "Layer or mouse button")))
-TUNE = '''        // what the keys for the pointing module do, by number: pointing/core/tuning.h
+TUNE = '''        // what the keys for the pointing module do, by number: modules/core/tuning.h
         tune: tune {
             compatible = "tuple,behavior-tune";
             #binding-cells = <1>;
             display-name = "Pointer";
         };
 '''
+SHOW = '''        // tells the other half's screen what to show: modules/zmk/show.c
+        show: show {
+            compatible = "tuple,behavior-show";
+            #binding-cells = <1>;
+            display-name = "Screen";
+        };
+'''
 
 
-WHEEL = {"WheelUp": "&wheel 1", "WheelDown": "&wheel 0"}     # pointing/zmk/wheel.c
+TURN = 360                                                  # clicks, as modules/zmk/knob.c counts them
+WHEEL = {"WheelUp": "&wheel 1", "WheelDown": "&wheel 0"}     # modules/zmk/wheel.c
 WHEEL_NODE = '''        wheel: wheel {
             compatible = "tuple,behavior-wheel";
             #binding-cells = <1>;
@@ -433,30 +374,28 @@ COMPUTERS = "".join(f'''        bt{n}: bt{n} {{
 FREE = "".join(f'\n        extra{n} {{\n            status = "reserved";\n        }};\n' for n in (1, 2))
 
 
-def _lt(repeats: bool) -> str:
-    """Held as soon as another key was tapped inside it, or a quick chord would type both. Tapped and at once held it repeats, as in QMK,
-    but not where a pointer scrolls with it: one sends a line and then scrolls."""
-    return (f'\n&lt {{\n    flavor = "balanced";\n    tapping-term-ms = <{common.TAP_MS}>;\n'
-            + ("    quick-tap-ms = <200>;\n" if repeats else "") + "};\n")
+# Held as soon as another key was tapped inside it, or a quick chord would type both. Tapped and at once held it doesn't repeat, as a
+# pointer scrolls with it: one sends a line and then scrolls.
+LT = f'\n&lt {{\n    flavor = "balanced";\n    tapping-term-ms = <{common.TAP_MS}>;\n}};\n'
 
 
 def _keymap(design: Design) -> str:
-    layers, knobs = design.keyboard.layers, common.encoders(design)
+    layers = design.keyboard.layers
     known, lacks = [layer.name for layer in layers], common.lacks(design)
-    own, shown = MOUSE_LT + ("" if keycodes.POINTER in lacks else POINTER_LT + TUNE), ""
+    own, shown = MOUSE_LT + POINTER_LT + TUNE + SHOW, ""
     for layer in layers:
         codes = [keycodes.zmk(name, known, lacks) for name in common.names(design, layer)]
         shown += f'\n        {layer.name} {{\n            display-name = "{layer.name}";\n            bindings = <\n'
         shown += f"{common.lines(design, codes, ' ' * 16, '')}\n            >;\n"
-        if knobs and layer.knob[:2] != ("___", "___"):          # without this, ZMK goes on to the layer below
+        if layer.knob[:2] != ("___", "___"):          # without this, ZMK goes on to the layer below
             turn, needs = _turned(layer.name, *layer.knob[:2], known, lacks)
             own += needs
-            shown += f"            sensor-bindings = {', '.join([turn] * len(knobs))};\n"
+            shown += f"            sensor-bindings = {', '.join([turn] * len(common.SIDES))};\n"
         shown += "        };\n"
     includes = "".join(f"#include <dt-bindings/zmk/{name}.h>\n" for name in ("bt", "keys", "outputs", "pointing"))
     numbers = "".join(f"#define {keycodes.layer(name, known)} {i}\n" for i, name in enumerate(known))
     own += WHEEL_NODE if "&wheel" in own else ""
-    return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{_lt(keycodes.POINTER in lacks)}\n/ {{\n"
+    return (f"// {NOTE}\n#include <behaviors.dtsi>\n{includes}\n{numbers}{LT}\n/ {{\n"
             + f"    behaviors {{\n{own}    }};\n\n"
             + f"    macros {{\n{COMPUTERS}    }};\n\n"
             + f'    keymap {{\n        compatible = "zmk,keymap";\n{shown}{FREE}    }};\n}};\n')

@@ -9,6 +9,7 @@ from tuple_kb.build import firmware, module_board
 from tuple_kb.build.firmware import common, keycodes
 from tuple_kb.core import values
 from tuple_kb.core.check import Check
+from tuple_kb.core.firmware import BUTTON
 from tuple_kb.core.plugin import Kind
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Jumper, Signal
@@ -26,10 +27,10 @@ def checks(design: Design) -> Iterator[Check]:
 def compare(design: Design, files: Mapping[str, str]) -> Iterator[Check]:
     joins = {side: copper(design, side) for side in design.halves}
     said = read.READERS[design.firmware](files)
-    yield _none("every key is on its switch's row and column", _keys(said, joins), f"{len(said.keys)} keys")
+    yield _none("every key is on its switch's row and column", _keys(design, said, joins), f"{len(said.keys)} keys")
     yield _none("every key and knob does what the keymap says", _keymap(design, said), f"{len(said.layers)} layers")
-    yield _none("each knob is on its encoder's contacts", _knobs(design, said, joins), f"{len(said.knobs)} on this keyboard")
-    yield _none("each pointer is on its pins and heard", _pointers(design, said, joins), f"{len(said.pointers)} on this keyboard")
+    yield _none("the port's lines are on their pins, and a pointer and a knob are heard", _bays(said, joins), "on both halves")
+    yield _none("every module is told apart and run as its board is wired", _modules(design, said), ", ".join(m.id for m in design.modules))
     yield _none("each pointer is set as its module says", _tuned(design, said), "sensor, turn, layers and the rest")
     yield _none("what the parts need is switched on", settings.missing(design, files), "every setting is there")
     if design.firmware == "qmk":
@@ -42,8 +43,7 @@ def compare(design: Design, files: Mapping[str, str]) -> Iterator[Check]:
         yield Check("the NFC pins are ordinary ones", said.nfc_freed or not rows & NFC, "freed" if said.nfc_freed else "still the radio's")
         yield Check("any key wakes a sleeping half", said.wakes, "wakeup-source" if said.wakes else "the matrix doesn't wake it")
         yield Check("a half that isn't used goes to sleep", said.sleeps, "on" if said.sleeps else "off")
-        wanted = next((side for side, half in design.halves.items() for module in half.modules.values() if module.pointer), "lhs")
-        yield Check("the half with the pointer talks to the computer", said.joined == (wanted,), " and ".join(said.joined) or "neither")
+        yield Check("the rhs talks to the computer", said.joined == ("rhs",), " and ".join(said.joined) or "neither")
 
 
 def _place(said: read.Said, joins: Mapping[str, Copper]) -> Callable[[read.Key], tuple[str, tuple[float, float] | str]]:
@@ -60,9 +60,9 @@ def _place(said: read.Said, joins: Mapping[str, Copper]) -> Callable[[read.Key],
     return place
 
 
-def _keys(said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
-    place, met = _place(said, joins), set()
-    for key in said.keys:
+def _keys(design: Design, said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
+    place, met, own = _place(said, joins), set(), sum(len(half.keys) for half in joins.values())
+    for key in said.keys[:own]:
         side, found = place(key)
         wanted = joins[side].keys.get(found)
         nets = tuple(joins[side].nets.get(pin, "nothing") for pin in (key.column, key.row))
@@ -72,14 +72,28 @@ def _keys(said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
     missing = {(side, at) for side in joins for at in joins[side].keys}
     if missing - met:
         yield f"not in the firmware: {sorted(missing - met, key=str)[:3]}"
+    yield from _keys_on_modules(design, said.keys[own:], joins)
     if not said.idle_low:
         yield "a row isn't pulled down or a pin is active low, so keys would seem held"
+
+
+def _keys_on_modules(design: Design, keys: tuple[read.Key, ...], joins: Mapping[str, Copper]) -> Iterator[str]:
+    """For each half the push button, on the position that the matrix leaves free, and then the keys of all modules in their order."""
+    count = len(common.keys_on_modules(design))
+    if [key.side for key in keys] != [side for side in joins for _ in range(1 + count)]:
+        yield f"{len(keys)} places for keys on modules instead of {1 + count} a half"
+        return
+    for i, (side, half) in enumerate(joins.items()):
+        button, *others = keys[i * (1 + count):(i + 1) * (1 + count)]
+        if (nets := tuple(half.nets.get(pin, "nothing") for pin in (button.column, button.row))) != BUTTON:
+            yield f"{side}: a module's push button is on {' and '.join(nets)}"
+        if (numbers := [key.number for key in others]) != [*range(count)]:
+            yield f"{side}: the keys of modules are {numbers}"
 
 
 def _keymap(design: Design, said: read.Said) -> Iterator[str]:
     layers = design.keyboard.layers
     known = [layer.name for layer in layers]
-    sides = list(design.halves if design.firmware == "qmk" else common.encoders(design))       # QMK's halves always have a knob
 
     def code(name: str) -> str:
         return (keycodes.qmk if design.firmware == "qmk" else keycodes.zmk)(name, known, common.lacks(design))
@@ -91,62 +105,83 @@ def _keymap(design: Design, said: read.Said) -> Iterator[str]:
         wanted = [code(name) for name in common.names(design, layer)]
         if list(codes) != wanted:
             yield f"{layer.name}: {[pair for pair in zip(codes, wanted, strict=False) if pair[0] != pair[1]][:3] or len(codes)}"
-        turned = [tuple(map(code, common.turns(design, layer, side))) for side in sides] if common.encoders(design) else []
+        turned = [tuple(map(code, layer.knob[:2]))] * len(design.halves)
         if list(turns) != turned and (turns or layer.knob[:2] != ("___", "___")):
             yield f"{layer.name}: its knobs do {turns} instead of {turned}"
 
 
-def _knobs(design: Design, said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
-    wanted = {}
-    for side, half in design.halves.items():
-        for module in half.modules.values():
-            if module.encoder:
-                pads = next(p for p in module_board.lay_out(module).parts if p.ref == "encoder").nets
-                wanted[side] = (str(pads["A"]), str(pads["B"]), 4 * module.encoder.pulses / module.encoder.detents)
-    found = {side: (*(joins[side].nets.get(pin, "nothing") for pin in (knob.a, knob.b)), knob.steps) for side, knob in said.knobs.items()}
-    if found != wanted:
-        yield f"A, B and steps per click are {found}, the boards have {wanted}"
+LINES = (Signal.GPIO1, Signal.GPIO2, Signal.SCLK, Signal.MOSI, Signal.MISO, Signal.MODULE_CS)       # as modules/core/port.h has them
 
 
-LINES = (Signal.GPIO1, Signal.GPIO2, Signal.SCLK, Signal.MOSI, Signal.MISO, Signal.MODULE_CS)       # as pointing/core/port.h has them
+def _bays(said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
+    for side, bay in said.bays.items():
+        if len(bay.lines) != len(LINES):
+            yield f"{side}: {len(bay.lines)} lines instead of {len(LINES)}"
+        for net, pin in (*zip(LINES, bay.lines, strict=False), *zip((Signal.SDA, Signal.SCL), bay.i2c, strict=True)):
+            if joins[side].nets.get(pin) != net:
+                yield f"{side}: {net} is looked for on {pin}, which has {joins[side].nets.get(pin, 'nothing')}"
+        if not bay.heard:
+            yield f"{side}: what a pointer reports doesn't reach the computer"
+        if not bay.turns:
+            yield f"{side}: a knob does nothing"
+        if bay.hz > values.ONE_LINE_HZ:
+            yield f"{side}: a clock of up to {bay.hz / 1e3:.0f} kHz, simulated at {values.ONE_LINE_HZ / 1e3:.0f}"
 
 
-def _pointers(design: Design, said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:
-    wanted = {side: module for side, half in design.halves.items() for module in half.modules.values() if module.pointer}
-    if set(said.pointers) != set(wanted):
-        yield f"on {sorted(said.pointers) or 'neither half'}, the modules are on {sorted(wanted) or 'neither'}"
-    for side, pointer in said.pointers.items():
-        known = joins[side].nets                # only the lines that this build's modules use have a net here
-        for net, pin in (*zip(LINES, pointer.lines, strict=False), *zip((Signal.SDA, Signal.SCL), pointer.i2c, strict=True)):
-            if side in wanted and net in wanted[side].needs.signals and known.get(pin) != net:
-                yield f"{side}: {net} is looked for on {pin}, which has {known.get(pin, 'nothing')}"
-        if len(pointer.lines) != len(LINES):
-            yield f"{side}: {len(pointer.lines)} lines instead of {len(LINES)}"
-        if not pointer.heard:
-            yield f"{side}: what it reports doesn't reach the computer"
-        if side in wanted and Signal.SCLK in wanted[side].needs.signals and pointer.hz > values.ONE_LINE_HZ:
-            yield f"{side}: a clock of up to {pointer.hz / 1e3:.0f} kHz, simulated at {values.ONE_LINE_HZ / 1e3:.0f}"
+def _modules(design: Design, said: read.Said) -> Iterator[str]:
+    """modules.c, against the copper of every module's board."""
+    wanted, first = {}, 0
+    for module in design.modules:
+        parts = module_board.lay_out(module).parts
+        nets = [[str(net) for net in part.nets.values()] for part in parts]
+        ends = {"GND": "STRAP_LOW", "3V3": "STRAP_HIGH"}
+        held = tuple(next((ends[end] for end in ends if any({line, end} == {*some} for some in nets)), "STRAP_OPEN")
+                     for line in (Signal.MISO, Signal.MODULE_CS))
+        if held == ("STRAP_OPEN", "STRAP_OPEN"):
+            if not module.pointer or module.pointer.sensor not in said.pointing:
+                yield f"nothing tells {module.id}"
+            continue
+        if held in wanted:
+            yield f"{module.id} says that it is another module"
+        encoder = next((part.nets for part in parts if part.ref == "encoder"), None)
+        if encoder and (encoder["A"], encoder["B"]) != (Signal.GPIO1, Signal.GPIO2):
+            yield f"{module.id}: A and B are on {encoder['A']} and {encoder['B']}"
+        switches = sorted((part for part in parts if "GND" in (part.nets.get("S1"), part.nets.get("S2"))),
+                          key=lambda part: (-part.at[1], part.at[0]))
+        lines = [str(net) for part in switches for net in part.nets.values() if net != "GND"]
+        wanted[held] = {"knob": str(4 * module.encoder.pulses // module.encoder.detents) if encoder else "0", "lines": lines,
+                        "first": str(first) if lines else "0", "screen": str(module.screen.height if module.screen else 0)}
+        first += len(lines)
+    found = {}
+    for one in said.modules:
+        names = [f"LINE_{line.name.removeprefix('MODULE_')}" for line in LINES]
+        lines = [str(LINES[names.index(name)]) for name in re.findall(r"LINE_\w+", one.get("key_lines", ""))]
+        found[one["miso"], one["cs"]] = {"knob": one.get("knob", "0"), "lines": lines[:int(one.get("keys", 0))],
+                                         "first": one.get("first_key", "0"), "screen": one.get("screen", "0")}
+    yield from (f"{held}: {found.get(held)} instead of {wanted.get(held)}" for held in {*wanted, *found}
+                if found.get(held) != wanted.get(held))
 
 
 def _tuned(design: Design, said: read.Said) -> Iterator[str]:
-    """settings.c, against the module's description. A module on the rhs goes in turned by half a turn."""
+    """modules.c, against each module's description. On the rhs a module goes in turned by half a turn, which core/pointer.c sees to."""
     def layers(text: str) -> set[str]:
         return {said.numbered[int(number)] for number in re.findall(r"1 << (\d+)", text)}
-    for side, half in design.halves.items():
-        for module in half.modules.values():
-            if not module.pointer or side not in said.pointers:
-                continue
-            wants, has = module.pointer, dict(said.pointers[side].values)
-            found = {
-                "sensor": (has["sensor"], f"SENSOR_{wants.sensor.upper()}"),
-                "turn": (int(has["turn"]) * 90, (wants.turn + (180 if side == "rhs" else 0)) % 360),
-                "scrolling layers": (layers(has["scroll_layers"]), set(wants.scroll_layers)),
-                "slow layers": (layers(has["slow_layers"]), set(wants.slow_layers)),
-                "taps": (has["taps"], str(wants.taps).lower()),
-                "supply": (has["on_battery"] == "true", design.firmware == "zmk"),
-                **{name: (int(has[name]), getattr(wants, name)) for name in ("cpi", "speed", "scroll_step", "typing_ms")},
-            }
-            yield from (f"{side}: {name} {is_} instead of {wanted}" for name, (is_, wanted) in found.items() if is_ != wanted)
+    for module in design.modules:
+        if not (wants := module.pointer):
+            continue
+        has = said.pointing.get(wants.sensor)
+        if not has:
+            yield f"nothing on {wants.sensor}"
+            continue
+        found = {
+            "turn": (int(has["turn"]) * 90, wants.turn),
+            "scrolling layers": (layers(has["scroll_layers"]), set(wants.scroll_layers)),
+            "slow layers": (layers(has["slow_layers"]), set(wants.slow_layers)),
+            "taps": (has["taps"], str(wants.taps).lower()),
+            "supply": (has["on_battery"] == "true", design.firmware == "zmk"),
+            **{name: (int(has[name]), getattr(wants, name)) for name in ("cpi", "speed", "scroll_step", "typing_ms")},
+        }
+        yield from (f"{module.id}: {name} {is_} instead of {wanted}" for name, (is_, wanted) in found.items() if is_ != wanted)
 
 
 def _link(said: read.Said, joins: Mapping[str, Copper]) -> Iterator[str]:

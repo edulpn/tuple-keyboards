@@ -10,7 +10,7 @@ from shapely.ops import unary_union
 from tuple_kb.build import half_board
 from tuple_kb.build.case import outlines, sizes
 from tuple_kb.build.module_board import lay_out, on_boards
-from tuple_kb.core import schematic
+from tuple_kb.core import schematic, straps
 from tuple_kb.core import values as v
 from tuple_kb.core.board import Board, Placed, Text
 from tuple_kb.core.check import Check
@@ -58,7 +58,6 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
                 f"{connector.at[1]:g} mm from it, turned by {connector.turn:g} degrees")
     has = {str(net) for name, net in connector.nets.items() if net == schematic.MODULE_PORT.get(name)}
     needs = {schematic.GND, *module.needs.current_ma, *(str(signal) for signal in module.needs.signals)}
-    needs |= {str(line) for key in module.keys for line in (key.row, key.col)}
     yield Check("its connector has the signals and the supply it needs, each on its own contact",
                 has == needs and len(connector.nets) == len(needs), ", ".join(sorted(has)) or "none")
     yield from port.module(board, connector, bool(module.needs.i2c))
@@ -66,6 +65,7 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
         high = {str(net) for part in board.parts if "pull-up" in part.ref and "3V3" in part.nets.values() for net in part.nets.values()}
         loose = {str(module.encoder.a), str(module.encoder.b)} - high
         yield Check("the knob's lines rest high by themselves", not loose, ", ".join(sorted(loose)) or "a pull-up on each")
+    yield Check("it says what it is, whatever the controller's pull-ups", *_told(module, board))
     yield Check("its parts' contacts meet their nets", *_met(module, board))
     yield solderable(board, connector)
     astray = [text.text for text in board.texts if not _beside_its_pad(text, board)]
@@ -89,6 +89,32 @@ def solderable(board: Board, connector: Placed) -> Check:
     metal = connector.move(unary_union([box(*PORT_LEGS), *(pad.shape() for pad in connector.footprint.pads)]))
     gap, nearest = min(((part.move(pad.shape()).distance(metal), part.ref) for part, pad in pins), default=(math.inf, "no pins"))
     return Check("pins to solder clear of the connector's contacts", gap >= BY_HAND, f"{gap:.2f} mm, {nearest}" if pins else nearest)
+
+
+def _told(module: Plugin, board: Board) -> tuple[bool, str]:
+    """The firmware pulls MISO and CS up and down, and sees which way they go. What holds one has to win against that by far, and a module
+    whose sensor is asked instead may only hold CS high. Lines that a resistor joins to these are left alone meanwhile."""
+    lowest, highest = min(v.PIN_READS_LOW / v.LOGIC_VOLTS[1], v.NRF_READS[0]), max(v.PIN_READS_HIGH / v.LOGIC_VOLTS[0], v.NRF_READS[1])
+    wrong, said = [], []
+    try:
+        straps.of(module)
+    except ValueError as error:
+        return False, str(error)
+    for ref, place in module.carrier.parts.items():
+        ends = {str(net) for net in place.nets.values()}
+        lines, rails = ends & {*straps.LINES}, ends & {schematic.GND, "3V3"}
+        if not lines or ref == "connector":
+            continue
+        if ref.startswith("strap-"):
+            share = place.part.value / (place.part.value + v.PULL_OHMS[0])
+            said.append(f"{min(lines)} at {share:.0%} of the supply from {min(rails)}")
+            if share > min(lowest, 1 - highest):
+                wrong.append(f"{ref} is too weak: {said[-1]}")
+            continue
+        is_resistor, is_sensor = place.part.id.startswith("resistor-"), module.pointer and len(ends) > 2
+        if not is_sensor and not (is_resistor and (not rails or ends == {S.MODULE_CS, "3V3"})):
+            wrong.append(f"{ref} is on {min(lines)}, which says what a module is")
+    return not wrong, "; ".join(wrong or said) or "by its sensor"
 
 
 def _met(module: Plugin, board: Board) -> tuple[bool, str]:

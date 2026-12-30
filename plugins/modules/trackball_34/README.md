@@ -83,4 +83,4 @@ It moves the pointer, and scrolls while `Enter` or `fn` is held. That, the mouse
 
 ## Driver
 
-Neither firmware has one that fits, so [ours](../../../tuple_kb/build/firmware/pointing/core/pmw3610.c) serves both. It moves the pins itself, as the controllers' SPI can't go as slow as the data line needs. A [test](../../../tests/test_pointing.py) runs it on the computer against a [simulated sensor](../../../tests/pointing/ball.c).
+Neither firmware has one that fits, so [ours](../../../tuple_kb/build/firmware/modules/core/pmw3610.c) serves both. It moves the pins itself, as the controllers' SPI can't go as slow as the data line needs. A [test](../../../tests/test_modules.py) runs it on the computer against a [simulated sensor](../../../tests/modules/ball.c).

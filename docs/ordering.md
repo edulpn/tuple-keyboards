@@ -18,11 +18,10 @@ docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58
 
 The boards, the shopping lists and the case are then in `out/tuple58/shared/`, and what differs between the builds in a folder for each.
 
-**For other modules than a ready-made build has,** such as a knob with a screen on the left, add them to the last two, as below. What those write is then in `out/tuple58/wired-lhs-knob-oled-rhs-trackball-34/`; the boards and lids of all modules are in `shared` already. What one module needs is also on the [parts page](../keyboards/tuple58/parts.md#the-other-modules).
+**For other modules than a ready-made build has,** such as a knob with a screen on the left, add them to the one for the parts, as below. What it writes is then in `out/tuple58/wired-lhs-knob-oled-rhs-trackball-34/`; the boards and lids of all modules are in `shared` already, and the [firmware](firmware.md) is the same for any. What one module needs is also on the [parts page](../keyboards/tuple58/parts.md#the-other-modules).
 
 ```
 docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb parts tuple58 --build wired --lhs knob-oled --rhs trackball-34
-docker run --rm -v "$PWD":/work tuple python3 -m tuple_kb firmware tuple58 --build wired --lhs knob-oled --rhs trackball-34
 ```
 
 ## Boards

@@ -8,6 +8,7 @@ from tuple_kb.core.firmware import Layer
 from tuple_kb.core.resolver import Design
 
 KEY, EDGE, TITLE = 54.0, 20.0, 34.0             # a key pitch, the space round a layer and the height of its title, in the picture's units
+KNOB = 0.85                                     # its circle, in key pitches
 PAPER, CAP, HELD, QUIET, INK = "#ffffff", "#f1f1ee", "#ffe2b8", "#fafaf9", "#22262c"
 SIGNS = {"Left": "←", "Down": "↓", "Up": "↑", "Right": "→", "VolUp": "Vol +", "VolDown": "Vol −", "Mouse1": "left click",
          "Mouse2": "right click", "Mouse3": "middle click", "WheelUp": "scroll up", "WheelDown": "scroll down", "PgUp": "Page up",
@@ -28,8 +29,7 @@ def drawn(design: Design) -> str:
     places = common.positions(design)
     wide, high = (max(at + size / 2 for at, size in some) * KEY + 2 * EDGE
                   for some in ([(p.x, p.w) for p in places], [(p.y, p.h) for p in places]))
-    unused = {layer.name for layer in design.keyboard.layers if layer.for_pointer and keycodes.POINTER in common.lacks(design)}
-    layers = [layer for layer in design.keyboard.layers if layer.name not in unused and set(layer.keys.split()) != {keycodes.BELOW}]
+    layers = [layer for layer in design.keyboard.layers if set(layer.keys.split()) != {keycodes.BELOW}]
     each = high + TITLE
     shown = "".join(f'<g transform="translate(0 {i * each:.0f})">\n{_layer(design, layer)}</g>\n' for i, layer in enumerate(layers))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide:.0f} {len(layers) * each:.0f}" '
@@ -39,7 +39,7 @@ def drawn(design: Design) -> str:
 
 def _layer(design: Design, layer: Layer) -> str:
     out = f'<text x="{EDGE:.0f}" y="30" font-size="19" font-weight="bold" text-anchor="start" fill="{INK}">{layer.name}</text>\n'
-    knobs = {2 * len(design.keyboard.keys) + i for i, (_, _, key, _) in enumerate(common.keys_on_modules(design)) if key.knob}
+    knobs = {common.first_key(design, side) - 1 for side in common.SIDES}
     for i, (at, name) in enumerate(zip(common.positions(design), common.names(design, layer), strict=True)):
         x, y = EDGE + at.x * KEY, EDGE + TITLE + at.y * KEY
         out += f'<g transform="translate({x:.1f} {y:.1f}){f" rotate({at.turn:g})" if at.turn else ""}">'
@@ -58,7 +58,7 @@ def _key(name: str, wide: float, high: float) -> str:
 
 def _knob(layer: Layer) -> str:
     says = [(f"{sign} {' '.join(_words(name))}", INK) for sign, name in zip("↺↻⊙", layer.knob, strict=True) if name != keycodes.BELOW]
-    return f'<circle r="{KEY * 0.85:.1f}" fill="{CAP if says else QUIET}" stroke="#d5d5d0"/>' + _text(says, 1.8)
+    return f'<circle r="{KEY * KNOB:.1f}" fill="{CAP if says else QUIET}" stroke="#d5d5d0"/>' + _text(says, 1.8)
 
 
 def _words(name: str) -> list[str]:

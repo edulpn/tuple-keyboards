@@ -22,7 +22,7 @@ A ball or a pad in the [bay](modules.md#bays), on either half or on both. They a
 
 ## Making it yours
 
-Hold `system` and press a key under the right hand. It changes the module that you moved last:
+Hold `system` and press a key under the right hand. It changes the module that you moved last. The ball and the pad each keep their own settings, on each half:
 
 | key | |
 |---|---|
@@ -41,15 +41,17 @@ These are ordinary keys in the [keymap](firmware.md#the-keymap), named `PtrFaste
 
 ## Which half talks to the computer
 
-By cable, the one with the USB cable. Over Bluetooth, **the half with the pointing module**, as its movements would otherwise go through the air twice: first to the other half, then to the computer. That half's battery lasts less long, and it is the one to connect by USB for typing over a cable. With a module on both halves it is the left one.
+By cable, the one with the USB cable. Over Bluetooth, **always the right one**, whichever modules there are: ZMK fixes it when the firmware is made. That half's battery lasts less long, and it is the one to connect by USB for typing over a cable.
+
+So on a wireless keyboard the right half is the better one for a pointing module. On the left one its movements go through the air twice, first to the other half and then to the computer, which takes a few thousandths of a second more.
 
 ## How it works
 
-The code is in [`build/firmware/pointing`](../tuple_kb/build/firmware/pointing), in C:
+The code is among that of [all modules](code.md#the-modules-firmware), in [`build/firmware/modules`](../tuple_kb/build/firmware/modules):
 
-- **`core`** knows neither firmware. Each sensor has a driver there. `pointer.c` adds up how far a module has gone, on its own half; `use.c` turns that into movement, scrolling and clicks on the half that talks to the computer; `tuning.c` has what the keys change.
+- **`core`** knows neither firmware. Each sensor has a driver there, and the one that [answers](modules.md#how-a-half-knows-its-module) is used. `pointer.c` adds up how far a module has gone, on its own half; `use.c` turns that into movement, scrolling and clicks on the half that talks to the computer; `tuning.c` has what the keys change.
 - **`qmk`** and **`zmk`** connect it to the pins, to the link between the halves, and to the computer.
-- **`settings.c`** is written for each build, from what the module's [plugin](plugins.md) says about it: `Pointer` in [`core/firmware.py`](../tuple_kb/core/firmware.py).
+- **`modules.c`** is written by the generator, from what each module's [plugin](plugins.md) says about it: `Pointer` in [`core/firmware.py`](../tuple_kb/core/firmware.py).
 
 What matters for how it feels:
 
@@ -60,4 +62,4 @@ What matters for how it feels:
 - **A button doesn't stick.** While the radio is busy, the wireless half that talks to the computer adds up movement and only passes it on once the last of it has gone, so that there is room for the end of a click. With a pointer on both halves, the other one keeps half a second of movement.
 - **A sensor that fails for a moment** is found and set up again: the trackball's within 2 s, or 5 s on battery. The trackpad watches itself, and says so when it has started anew. After half a minute without a key a wireless half only looks at either when something moves or a key is pressed.
 
-A [test](../tests/test_pointing.py) runs all of `core` on a computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, a simulated [trackpad](../tests/pointing/pad.c), two halves under QMK, and each half under ZMK. What only a real module can show is under [not proven yet](firmware.md#not-proven-yet).
+A [test](../tests/test_modules.py) runs all of `core` on a computer, with a [simulated sensor](../tests/modules/ball.c) that stops at anything the real one wouldn't put up with, a simulated [trackpad](../tests/modules/pad.c), two halves under QMK, and each half under ZMK. What only a real module can show is under [not proven yet](firmware.md#not-proven-yet).

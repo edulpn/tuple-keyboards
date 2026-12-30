@@ -1,10 +1,11 @@
 """The module port: its order on each board, what a cable the wrong way round does, and the modules it has room for."""
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 from tuple_kb.build import half_board, module_board
-from tuple_kb.core.firmware import ModuleKey
+from tuple_kb.core.firmware import BUTTON, Contact
 from tuple_kb.core.footprints import PORT_ORDER
 from tuple_kb.core.plugin import Kind, Needs, Plugin
 from tuple_kb.core.resolver import ResolveError, resolve
@@ -95,24 +96,24 @@ def test_the_cable_is_long_enough_and_a_connector_further_out_is_found(module):
 
 
 # ---------------------------------------------------------------- modules to come, each on every build
-I2C, SPI = (S.SDA, S.SCL), (S.SCLK, S.MOSI, S.MODULE_CS)
-ROWS, PAIR = (S.ROW0, S.ROW1, S.ROW2, S.ROW3, S.ROW4), (S.GPIO1, S.GPIO2)
+I2C, SPI, PAIR = (S.SDA, S.SCL), (S.SCLK, S.MOSI, S.MISO, S.MODULE_CS), (S.GPIO1, S.GPIO2)
+SAYS = (S.MISO, S.MODULE_CS)                    # which module it is, on one without a sensor that is asked
 LIGHTS = {"RAW": 40.0}
-TO_COME = {
-    "trackpad with three buttons": Needs(signals=(*I2C, *PAIR, S.MOSI, *ROWS[:3])),
-    "trackball with four buttons and lights": Needs(signals=(*SPI, S.MISO, *PAIR, S.SDA, *ROWS[:4], S.LED_DATA), current_ma=LIGHTS),
-    "pointing stick with three buttons": Needs(signals=(S.SDA, S.SCL, S.GPIO1, S.MOSI, *ROWS[:3])),
-    "macro pad with lights": Needs(signals=(*ROWS[:2], S.SCLK, S.MOSI, S.LED_DATA), current_ma=LIGHTS),
-    "macro pad with a screen": Needs(signals=(*ROWS[:2], S.SCLK, S.MOSI, *I2C), current_ma={"3V3": 20.0}, i2c=(0x3C,)),
-    "three knobs with push buttons": Needs(signals=(*PAIR, *I2C, S.SCLK, S.MOSI, S.MISO, *ROWS[:3])),
-    "touch screen": Needs(signals=(*SPI, *PAIR, *I2C), current_ma={"3V3": 120.0}),
-    "joystick": Needs(signals=PAIR),
-    "a module with its own chip and lights": Needs(signals=(*I2C, *PAIR, S.LED_DATA), current_ma=LIGHTS, i2c=(0x20,)),
-    "a motor for feedback, from the unregulated supply": Needs(signals=I2C, current_ma={"RAW": 40.0}, i2c=(0x5A,)),
+TO_COME = {                                     # the signals beside the keys', and the lines of these
+    "a trackpad with two buttons": (Needs(signals=(*I2C, *PAIR)), (S.SCLK, S.MOSI)),
+    "a trackball with lights": (Needs(signals=(*SPI, *PAIR, S.LED_DATA), current_ma=LIGHTS), ()),
+    "a pointing stick with three buttons": (Needs(signals=(*I2C, S.GPIO1)), (S.GPIO2, S.SCLK, S.MOSI)),
+    "a macro pad with lights": (Needs(signals=(*SAYS, S.LED_DATA), current_ma=LIGHTS), (*PAIR, S.SCLK, S.MOSI)),
+    "a macro pad with a screen": (Needs(signals=(*SAYS, *I2C), current_ma={"3V3": 20.0}, i2c=(0x3C,)), (*PAIR, S.SCLK, S.MOSI)),
+    "a knob with two keys and a screen": (Needs(signals=(*SAYS, *PAIR, *I2C), current_ma={"3V3": 25.0}, i2c=(0x3C,)), (S.SCLK, S.MOSI)),
+    "a touch screen": (Needs(signals=(*SPI, *PAIR, *I2C), current_ma={"3V3": 120.0}), ()),
+    "a joystick with two keys": (Needs(signals=(*SAYS, *PAIR)), (S.SCLK, S.MOSI)),
+    "a module with its own chip and lights": (Needs(signals=(*I2C, *PAIR, S.LED_DATA), current_ma=LIGHTS, i2c=(0x20,)), ()),
+    "a motor for feedback, from RAW": (Needs(signals=I2C, current_ma={"RAW": 40.0}, i2c=(0x5A,)), ()),
 }
 
 
-def with_module(needs: Needs, build: str, *keys: ModuleKey):
+def with_module(needs: Needs, build: str, *keys: Contact):
     extra = Plugin("extra", Kind.MODULE, "a module made for a test", frozenset({"qmk", "zmk"}), needs, keys=keys,
                    outline=((-5, -5), (5, -5), (5, 5), (-5, 5)))
     builds = {name: replace(b, modules={"rhs": {"inner": "extra"}}) for name, b in TUPLE58.builds.items()}
@@ -122,10 +123,17 @@ def with_module(needs: Needs, build: str, *keys: ModuleKey):
 @pytest.mark.parametrize("build", BUILDS)
 @pytest.mark.parametrize("name", TO_COME)
 def test_it_has_what_a_module_to_come_needs(name, build):
-    """And a key on the free place, beside all of that."""
-    needs = TO_COME[name]
-    pins = with_module(needs, build, ModuleKey(S.ROW4, S.COL1)).pins
-    assert {signal: pins[signal].users[-1] for signal in needs.signals} == dict.fromkeys(needs.signals, "extra")
+    """And the push button that every half has a place for, beside all of that."""
+    needs, lines = TO_COME[name]
+    signals = (*needs.signals, *lines, *BUTTON)
+    assert len({*signals}) == len(signals)
+    pins = with_module(replace(needs, signals=signals), build, *(Contact(line, 0.0, 0.0) for line in lines)).pins
+    assert {signal: pins[signal].users[-1] for signal in signals} == dict.fromkeys(signals, "extra")
+
+
+def test_the_page_of_the_port_lists_the_same_modules_to_come():
+    page = (Path(__file__).parents[1] / "docs/port.md").read_text().split("## What it has room for")[1].split("##")[0]
+    assert [line[2:].rstrip(";.") for line in page.splitlines() if line.startswith("- ")] == [*TO_COME]
 
 
 @pytest.mark.parametrize(("build", "closed"), [("wired", Jumper.LED_BYPASS), ("wired-rgb", None), ("wireless", Jumper.LED_LINK)])
@@ -139,30 +147,32 @@ def test_the_lights_of_a_module_get_their_data_on_every_build(build, closed):
     (Needs(signals=(S.COL2,)), "extra needs col2, which the module port doesn't carry"),
     (Needs(key_current_ma={"5V": 2.0}), "extra needs 5V, which the module port doesn't carry"),
     (Needs(signals=(S.LED_DATA,), current_ma={"3V3": 40.0}), "don't run from RAW"),
-    (Needs(signals=I2C, i2c=(0x50,)), "0x50"),
+    (Needs(signals=(S.COL1, S.ROW0)), "extra needs col1.*row0; of the matrix it can only have col1.*row4"),
+    (Needs(signals=(S.ROW4,)), "extra needs row4; of the matrix"),
 ])
 def test_what_it_has_not_is_refused(needs, words):
     with pytest.raises(ResolveError, match=words):
         with_module(needs, "wired")
 
 
-KEY = ModuleKey(S.ROW0, S.MOSI)
+KEY = Contact(S.MOSI, 0.0, 0.0)
 
 
 @pytest.mark.parametrize(("signals", "keys", "words"), [
-    ((S.ROW0, S.MOSI), (KEY, KEY), "2 keys on row0 and mosi"),
-    ((S.ROW0,), (KEY,), "a key on mosi, which isn't among the signals"),
-    ((S.ROW0,), (ModuleKey(S.ROW0, S.COL1),), "only row4 with col1 is left free"),
-    ((S.ROW0, S.MOSI), (ModuleKey(S.MOSI, S.ROW0),), "isn't a column and a row"),
-    ((), (ModuleKey(S.ROW4, S.COL2),), "col2, which the module port doesn't carry"),
+    ((S.MOSI,), (KEY, KEY), "2 keys on mosi"),
+    ((S.SCLK,), (KEY,), "a key on mosi, which isn't among the signals"),
+    (BUTTON, (Contact(S.ROW4, 0.0, 0.0),), "a key on row4; it can be on gpio1, gpio2, sclk"),
+    ((S.MISO,), (Contact(S.MISO, 0.0, 0.0),), "a key on miso"),         # that line says which module it is
 ])
 def test_keys_where_a_module_can_have_none_are_refused(signals, keys, words):
     with pytest.raises(ResolveError, match=words):
         with_module(Needs(signals=signals), "wired", *keys)
 
 
-def test_a_key_on_the_free_place_and_keys_on_lines_of_the_module_are_fine():
-    with_module(Needs(signals=(S.ROW0, S.MOSI)), "wireless", KEY, ModuleKey(S.ROW4, S.COL1))
+@pytest.mark.parametrize("build", BUILDS)
+def test_four_keys_and_a_push_button_are_fine(build):
+    lines = (S.GPIO1, S.GPIO2, S.SCLK, S.MOSI)
+    with_module(Needs(signals=(*lines, *BUTTON)), build, *(Contact(line, 0.0, 0.0) for line in lines))
 
 
 def test_the_unregulated_supply_is_the_battery_on_a_wireless_build_and_5_v_on_a_wired_one():

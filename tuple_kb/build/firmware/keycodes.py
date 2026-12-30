@@ -31,11 +31,11 @@ _OTHER: dict[str, tuple[str | None, str | None]] = {
     "RgbOn": ("RM_TOGG", None), "RgbNext": ("RM_NEXT", None), "RgbHue": ("RM_HUEU", None), "RgbSat": ("RM_SATU", None),
     "RgbUp": ("RM_VALU", None), "RgbDown": ("RM_VALD", None), "RgbFast": ("RM_SPDU", None),
 }
-# Of the pointing module that was moved last. In the order of pointing/core/tuning.h
+# Of the pointing module that was moved last. In the order of modules/core/tuning.h
 _TUNE = ("PtrSlower", "PtrFaster", "PtrScrollSlower", "PtrScrollFaster", "PtrLeft", "PtrRight", "PtrScrollFlip", "PtrReset", "PtrPause")
 _OTHER |= {name: (f"QK_KB_{n}", f"&tune {n}") for n, name in enumerate(_TUNE)}
 NAMES = frozenset({*_KEYS, *_OTHER})
-LIGHT, POINTER = "Rgb", "Ptr"           # what the names begin with that only a keyboard with that part has
+LIGHT = "Rgb"                           # what the names begin with that only a keyboard with lights has
 
 
 def qmk(name: str, layers: Collection[str], lacks: tuple[str, ...] = ()) -> str:
@@ -57,7 +57,7 @@ def zmk(name: str, layers: Collection[str], lacks: tuple[str, ...] = ()) -> str:
         tap, held = name.split(HELD)
         code = zmk(tap, layers, lacks)
         behaviour = {"&kp": "lt", "&mkp": "mouse_lt"}[code.split()[0]]
-        return f"&{'' if POINTER in lacks else 'pointer_'}{behaviour} {layer(held, layers)} {code.split()[1]}"
+        return f"&pointer_{behaviour} {layer(held, layers)} {code.split()[1]}"
     if name in _KEYS:
         return f"&kp {_KEYS[name][1]}"
     return _OTHER[NOTHING][1] if name.startswith(lacks) else _known(name)[1] or _OTHER[NOTHING][1]

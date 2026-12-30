@@ -1,7 +1,9 @@
 """The picture of the keymap, which text can be compared for, unlike the other pictures."""
 import re
+from itertools import combinations
 from pathlib import Path
 
+from tuple_kb.build.firmware import common
 from tuple_kb.core.resolver import resolve
 from tuple_kb.registry import load_keyboards, load_plugins
 from tuple_kb.render import keymap
@@ -20,7 +22,13 @@ def test_it_has_every_layer_with_keys_of_its_own():
     assert titles == [layer.name for layer in KEYBOARD.layers if layer.name != "aim"]
 
 
-def test_without_a_pointer_it_leaves_out_the_layers_for_one():
+def test_it_is_the_same_for_every_module():
     keyboard, name = KEYBOARD.with_modules("wired", {"lhs": "knob-ec11", "rhs": "keys-choc4"})
-    picture = keymap.drawn(resolve(keyboard, name, load_plugins()))
-    assert "hold: scroll" not in picture and re.findall(r'font-weight="bold"[^>]*>(\w+)<', picture) == ["base", "fn", "system", "boot"]
+    assert keymap.drawn(resolve(keyboard, name, load_plugins())) == keymap.drawn(DESIGN)
+
+
+def test_nothing_lies_on_something_else():
+    places = common.positions(DESIGN)
+    knobs = {common.first_key(DESIGN, side) - 1 for side in common.SIDES}
+    reach = [(place.x, place.y, keymap.KNOB if i in knobs else 0.5) for i, place in enumerate(places) if not place.turn and place.h == 1]
+    assert min(max(abs(x - u) - r - s, abs(y - w) - r - s) for (x, y, r), (u, w, s) in combinations(reach, 2)) > -1e-6
