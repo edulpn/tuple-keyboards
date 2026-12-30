@@ -45,6 +45,7 @@ static void act(const char *what) {
     else if (!strcmp(what, "slid")) printf("%d %d %d %d\n", bay_turned(1), bay_turned(2), bay_turned(3), bay_turned(4));
     else if (!strcmp(what, "show") && scanf("%d %d", &a, &b) == 2) bay_show(a, b);
     else if (!strcmp(what, "light") && scanf("%d", &a)) bay_light(a);
+    else if (!strcmp(what, "dims")) printf("%d\n", bay_dims_leds());
     else if (!strcmp(what, "screen")) module_says_screen();
     else if (!module_does(what)) stop(what);
 }

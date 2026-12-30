@@ -42,6 +42,7 @@ Which pin of which controller each one is: [Controllers](controllers.md#pins).
 - **I2C pull-ups are on the module.**
 - **Logic is 3.3 V, LED data isn't always.** Behind the keys' RGB it comes from the last of them, at 5 V. Otherwise the controller gives it, at 3.3 V.
 - **So a module's lights run from RAW,** through a buffer that is fed from RAW and reads both, such as the half board's own SN74LV1T34. Never put LED data on a pin that takes 3.3 V at most.
+- **Beside LEDs under the keys,** a module that draws more than 8 mA makes those [darker](half-board.md#brightness), and about 40 mA is the most.
 - **RAW comes through a resettable fuse for 0.4 A** on the half board, so a short in the cable or on a module trips it.
 - **RAW is 3.0 to 5.25 V,** and stays on while a wireless half sleeps. What a module runs from it has to switch off together with 3V3, or it empties the battery.
 - **The module's connector sits at most 9 to 11 mm to the right of the bay's middle,** depending on its height. Further out, the 50 mm cable is too short: both its ends are stiff for 8 mm, so it turns back only after that. A [check](checks.md#the-modules-boards) works it out for each module.
@@ -83,7 +84,7 @@ On a battery the lights need a switch on the module: an SK6812 draws [1 mA even 
 
 ## What it has room for
 
-[A test](../tests/test_port.py) resolves each of these on a wired, a wired RGB and a wireless build, with a push button beside all of it:
+[A test](../tests/test_port.py) resolves each of these on a wired, a wired RGB and a wireless build, with a push button beside all of it. Only the touch screen, whose light alone draws 120 mA, is [too much beside RGB](half-board.md#brightness):
 
 - a trackpad with two buttons;
 - a trackball with lights;

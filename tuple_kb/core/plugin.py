@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from tuple_kb.core import values as v
 from tuple_kb.core.carrier import Carrier
 from tuple_kb.core.firmware import Contact, Encoder, Fragment, Pointer, Screen
 from tuple_kb.core.parts import Item, Part
@@ -27,6 +28,13 @@ class ChipPin:
 
 
 @dataclass(frozen=True)
+class Dimmed:
+    """What LEDs are kept to beside a module that draws a lot."""
+    brightness: int
+    key_current_ma: Mapping[str, float]
+
+
+@dataclass(frozen=True)
 class Needs:
     signals: tuple[Signal, ...] = ()
     fast: tuple[Signal, ...] = ()                                       # those of them it changes faster than 10 kHz
@@ -35,6 +43,7 @@ class Needs:
     brightness: int = 255                                               # of 255: the LEDs' most, which that counts with
     i2c: tuple[int, ...] = ()                                           # its addresses
     features: frozenset[str] = frozenset()                              # what another plugin has to provide
+    dimmed: Dimmed | None = None                                        # instead, while a module in either half `dims_leds`
 
 
 @dataclass(frozen=True)
@@ -98,3 +107,8 @@ class Plugin:
     chip_keys: int = 0                                                  # or as many that its own controller reports
     sliders: int = 0                                                    # how many, on its ADC's inputs from 0 on, from the left
     keymap: Mapping[str, str] = field(default_factory=dict)             # layer: what the keys do, unless the keyboard's keymap says it
+
+    @property
+    def dims_leds(self) -> bool:
+        """A module that draws so much that the LEDs under the keys, in both halves, have to leave it some of the supply."""
+        return sum(self.needs.current_ma.values()) > v.MODULE_MA_BESIDE_LEDS

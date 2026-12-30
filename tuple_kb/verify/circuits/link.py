@@ -92,16 +92,16 @@ def _half(c: Circuit, name: str, state: State, supply: Corner, amps: Mapping[str
 
 def plugging_in(design: Design, other: State) -> Iterator[Check]:
     """The cable joins a half on USB to the other one, and is pulled out again. It may already be in either of them."""
-    amps = {rail: max(half.rails[rail].used_ma for half in design.halves.values()) / 1000 for rail in ("3V3", "5V")}
     signals = [f"v({half}.{line},{half}.gnd)" for half in "ab" for line in (*LINES, "3v3")]
     if not other.charged:
         signals += [f"v(b.{line}.clamp,b.3v3)" for line in LINES]
     jobs, senders = [], []
-    for supply, cable_in, (ground_touches, power_touches), data_touches, sends, regulator in product(
-            _corners(), "ab", POWER_TOUCHES, DATA_TOUCHES, (0.0, LOGIC), v.REGULATOR_AMPS if not other.charged else v.REGULATOR_AMPS[1:]):
+    for (near, far), supply, cable_in, (ground_touches, power_touches), data_touches, sends, regulator in product(
+            _draws(design), _corners(), "ab", POWER_TOUCHES, DATA_TOUCHES, (0.0, LOGIC),
+            v.REGULATOR_AMPS if not other.charged else v.REGULATOR_AMPS[1:]):
         c = Circuit()
-        _half(c, "a", ON_USB, supply, amps, sends, v.REGULATOR_AMPS[1])
-        _half(c, "b", other, supply, amps, sends, regulator)
+        _half(c, "a", ON_USB, supply, near, sends, v.REGULATOR_AMPS[1])
+        _half(c, "b", other, supply, far, sends, regulator)
         c.resistor("a.gnd", GROUND, 1e-3)
         c.resistor("b.gnd", GROUND, 10e6)                       # only the cable joins the halves' grounds
         plugged = "b" if cable_in == "a" else "a"
@@ -133,6 +133,16 @@ def plugging_in(design: Design, other: State) -> Iterator[Check]:
     yield at_least(f"{where}: lowest pin", lowest, v.PIN_LOWEST, "V")
     yield at_least(f"{where}: 3.3 V of the half on USB", min(w["v(a.3v3,a.gnd)"].min() for w in waves), CONTROLLER_NEEDS, "V")
     yield at_most(f"{where}: its RX while the other TX sends a zero", max(joined), v.PIN_READS_LOW, "V")
+
+
+def _draws(design: Design) -> list[tuple[Mapping[str, float], Mapping[str, float]]]:
+    """Amps by rail, of the half on USB and of the other one. If one half draws the most on every rail, both as that one, which is the
+    worst; otherwise each its own, both ways round."""
+    lhs, rhs = ({rail: half.rails[rail].used_ma / 1000 for rail in ("3V3", "5V")} for half in design.halves.values())
+    for one, other in ((lhs, rhs), (rhs, lhs)):
+        if all(one[rail] >= other[rail] for rail in one):
+            return [(one, one)]
+    return [(lhs, rhs), (rhs, lhs)]
 
 
 def _takes(supply: np.ndarray) -> np.ndarray:

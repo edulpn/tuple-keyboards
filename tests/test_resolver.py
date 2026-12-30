@@ -99,6 +99,9 @@ BROKEN = {
         Rule.USB_OVER, "wired-rgb", TUPLE58,
         {**PLUGINS, "sk6812-mini-e": replace(PLUGINS["sk6812-mini-e"], needs=Needs(signals=(S.LED_DATA,),
                                                                                   key_current_ma={"5V": 9.0}))}, ["500 mA"]),
+    "LEDs beside a touchscreen": (
+        Rule.LED_VOLTS, "wired-rgb", with_modules({"lhs": {"inner": "own-controller"}, "rhs": {"inner": "knob-ec11"}}), PLUGINS,
+        ["far half's last LED", "3.70 V"]),
     "a module that asks for more than its connector carries": (
         Rule.PORT, "wireless", *beside_the_trackpad(module(signals=(S.LINK_RX,))), ["extra", "link-rx"]),
     "a module larger than its bay": (
@@ -157,10 +160,19 @@ def test_the_keys_leds_need_the_hole_that_the_last_column_takes_on_a_controller_
 
 
 def test_the_led_bypass_is_closed_for_a_module_with_leds_on_a_half_without():
-    keyboard, plugins = beside_the_trackpad(module(signals=(S.LED_DATA,), current_ma={"RAW": 20.0}))
+    keyboard, plugins = beside_the_trackpad(module(signals=(S.LED_DATA,), current_ma={"RAW": 10.0}))
     closed = {b: [side for side, half in resolve(keyboard, b, plugins).halves.items() if half.jumpers[Jumper.LED_BYPASS]]
               for b in ("wired", "wired-rgb", "wireless")}
     assert closed == {"wired": ["rhs"], "wired-rgb": [], "wireless": []}
+
+
+def test_leds_leave_a_module_what_it_draws():
+    """Those of the half without the module too. It may draw 40 mA. Up to 8 mA dims nothing, even with as much in the other half."""
+    def leds(ma, others="knob-ec11"):
+        plugins = {**PLUGINS, "extra": module(current_ma={"3V3": ma})}
+        design = resolve(with_modules({"lhs": {"inner": "extra"}, "rhs": {"inner": others}}), "wired-rgb", plugins)
+        return round(design.halves["rhs"].rails["5V"].used_ma / 29, 2)
+    assert leds(8.0) == leds(8.0, "extra") == 3.82 and leds(8.5) == leds(40.0) == 2.69
 
 
 def test_an_unknown_build_is_refused():

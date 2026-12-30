@@ -44,7 +44,7 @@ If the halves of a wireless keyboard don't find each other, or a computer doesn'
 
 - **Which half it is, wired:** the [RHS jumper](half-board.md#solder-jumpers) on a pin with its pull-up on. QMK's own function leaves the pin loose, so ours replaces it.
 - **The link** runs at the 115,200 baud that the [circuit simulation](checks.md#circuit-simulation) uses.
-- **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one.
+- **LED brightness** is capped at the value that the [power budget](half-board.md#rgb) counts with, also when an earlier firmware stored a higher one. With a screen in either half it is [lower](half-board.md#brightness).
 - **Pointing modules** have a [page of their own](pointing.md).
 - **The rhs,** where a module goes in turned by half a turn: movement and the [screen's](../plugins/modules/knob_oled/README.md) picture are turned back, and a module's keys are counted from the other end, so they still go from left to right. The knob needs nothing, as clockwise stays clockwise.
 - **NFC pins** of the nRF52840 are set to ordinary use: two rows are on them.

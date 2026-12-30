@@ -126,6 +126,10 @@ def with_module(needs: Needs, build: str, *keys: Contact):
 def test_it_has_what_a_module_to_come_needs(name, build):
     """And the push button that every half has a place for, beside all of that."""
     needs, lines = TO_COME[name]
+    if (name, build) == ("a touch screen", "wired-rgb"):        # its light alone draws too much beside LEDs under the keys
+        with pytest.raises(ResolveError, match="last LED"):
+            with_module(needs, build)
+        return
     signals = (*needs.signals, *lines, *BUTTON)
     assert len({*signals}) == len(signals)
     pins = with_module(replace(needs, signals=signals), build, *(Contact(line, 0.0, 0.0) for line in lines)).pins
@@ -177,9 +181,9 @@ def test_four_keys_and_a_push_button_are_fine(build):
 
 
 def test_the_unregulated_supply_is_the_battery_on_a_wireless_build_and_5_v_on_a_wired_one():
-    needs = Needs(current_ma={"RAW": 40.0})
+    needs = Needs(current_ma={"RAW": 8.0})
     drawn = {build: {rail: use.used_ma for rail, use in with_module(needs, build).rails.items()} for build in BUILDS}
     idle = {build: {rail: use.used_ma for rail, use in with_module(Needs(), build).rails.items()} for build in BUILDS}
     more = {build: {rail: round(ma - idle[build][rail], 6) for rail, ma in rails.items() if ma != idle[build][rail]}
             for build, rails in drawn.items()}
-    assert more == {"wired": {"5V": 40.0}, "wired-rgb": {"5V": 40.0}, "wireless": {"RAW": 40.0}}
+    assert more == {"wired": {"5V": 8.0}, "wired-rgb": {"5V": 8.0}, "wireless": {"RAW": 8.0}}

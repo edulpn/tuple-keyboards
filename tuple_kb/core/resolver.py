@@ -1,11 +1,12 @@
 """Turns a keyboard and one of its builds into a Design, or says everything that is wrong with it."""
 from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from types import MappingProxyType
 
 from tuple_kb.core import geometry
+from tuple_kb.core import values as v
 from tuple_kb.core.firmware import BUTTON
 from tuple_kb.core.keyboard import SIDES, Build, Keyboard
 from tuple_kb.core.parts import Part
@@ -27,6 +28,7 @@ class Rule(StrEnum):
     RAIL_MISSING = "rail-missing"
     RAIL_OVER = "rail-over"
     USB_OVER = "usb-over"
+    LED_VOLTS = "led-volts"             # too little for the LEDs of the half that is further from the computer
     PORT = "port"                       # a module that asks for what its connector doesn't carry
     BAY_FIT = "bay-fit"                 # a module larger than its bay
     PLACE_CLASH = "place-clash"         # keys, bays and controller on top of each other
@@ -118,6 +120,9 @@ def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> De
     usb = _usb(halves, controller, plugins[keyboard.builds[build].link])
     if usb.used_ma > usb.limit_ma:
         problems.append(Problem(Rule.USB_OVER, f"it draws {usb.used_ma:.0f} mA, USB gives {usb.limit_ma:.0f} mA"))
+    elif any(p.kind is Kind.LIGHTING for p in sides["lhs"]) and (volts := far_volts(halves, usb)) < v.LED_LOWEST_VOLTS:
+        problems.append(Problem(Rule.LED_VOLTS, f"the far half's last LED gets {volts:.2f} V and needs {v.LED_LOWEST_VOLTS:.2f} V: "
+                                                f"too much for the cables at {usb.used_ma:.0f} mA"))
     problems += _place_problems(keyboard, pitch)
     problems += _matrix_problems(keyboard, matrix)
     problems += _firmware_problems(sides, controller)
@@ -165,7 +170,9 @@ def _unknown(keyboard: Keyboard, plugins: Mapping[str, Plugin]) -> Iterator[Prob
 
 def _fitted(keyboard: Keyboard, build: Build, side: str, plugins: Mapping[str, Plugin]) -> tuple[Plugin, ...]:
     names = [name for _, name in _slots(keyboard, build)] + list(build.modules.get(side, {}).values())
-    return tuple(plugins[name] for name in names)
+    dimmed = any(plugins[name].dims_leds for bays in build.modules.values() for name in bays.values())
+    return tuple(replace(p, needs=replace(p.needs, key_current_ma=p.needs.dimmed.key_current_ma)) if dimmed and p.needs.dimmed else p
+                 for p in map(plugins.get, names))
 
 
 # ---------------------------------------------------------------- one half
@@ -322,6 +329,13 @@ def _usb(halves: Mapping[str, Half], controller: Plugin, link: Plugin) -> RailUs
     each = [sum(rail.used_ma for rail in half.rails.values()) for half in halves.values()]
     used = sum(each) if "5V" in link.needs.current_ma else max(each) + controller.provides.charge_ma
     return RailUse(used, controller.provides.usb_ma)
+
+
+def far_volts(halves: Mapping[str, Half], usb: RailUse) -> float:
+    """5 V as it gets to the far half's last LED, with everything on and each value at its worst. Either half can be the far one."""
+    raw = v.USB_VOLTS[0] - v.CONTROLLER_DIODE_VOLTS[1] - usb.used_ma / 1000 * (v.USB_CABLE_OHMS[1] + v.CONTROLLER_FUSE_OHMS[1])
+    far = max(sum(rail.used_ma for rail in half.rails.values()) for half in halves.values()) / 1000
+    return raw - far * (2 * v.FUSE_OHMS[1] + v.LINK_CABLE_OHMS[1] + sum(v.BOARD_OHMS))
 
 
 def _place_problems(keyboard: Keyboard, pitch: tuple[float, float]) -> Iterator[Problem]:

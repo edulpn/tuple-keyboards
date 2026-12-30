@@ -11,7 +11,7 @@ A round touchscreen with an RP2040 on it, as the example of a module that brings
 | ![the board from above](images/above.png) | ![the board from below](images/below.png) |
 
 - **It is Waveshare's [RP2040-Touch-LCD-1.28](https://www.waveshare.com/wiki/RP2040-Touch-LCD-1.28),** 240 × 240 points and 32.4 mm across.
-- **For a wired keyboard only.** We count 150 mA for it at full brightness, and a wireless half gives a module [50 mA from its battery](../../controllers/nice_nano/README.md). The [checks](../../../docs/code.md#the-resolver) refuse that build.
+- **For a wired keyboard without RGB only.** We count 150 mA for it at full brightness, and a wireless half gives a module [50 mA from its battery](../../controllers/nice_nano/README.md). The [checks](../../../docs/code.md#the-resolver) refuse that build. They refuse it with RGB as well: [too little voltage](../../../docs/half-board.md#brightness) would be left for the last LED, even with every LED dark. A module of your own with a small controller [can work with RGB](../../../docs/own-controller.md#wiring).
 - **The board behind it** is the same small adapter that the [1.3 inch screen](../screen_13/README.md#the-board-behind-it) has.
 
 ## Its program

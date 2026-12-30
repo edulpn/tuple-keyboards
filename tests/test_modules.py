@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from plugins.lighting import sk6812_mini_e as LIGHTING
 from tuple_kb.build.firmware import common, keycodes, modules
 from tuple_kb.core.resolver import resolve
 from tuple_kb.registry import load_keyboards, load_plugins
@@ -540,6 +541,60 @@ def test_a_screen_that_never_answers_is_left_alone(any_module):
     assert any_module("mute 1", "run 5000", "rest", "run 20000", "rest", module=SCREEN)[1] == [0xFFFF]
     said = any_module("mute 1", "run 20000", "mute 0", "light 0", "run 10", "light 1", "run 400", "screen", module=SCREEN)
     assert text(said)[1][1] == "base"
+
+
+@pytest.fixture(scope="module")
+def lights(tmp_path_factory):
+    """The LEDs' code of one half under QMK. The other half is what a test says it is."""
+    program = tmp_path_factory.mktemp("lights") / "lights"
+    subprocess.run([*STRICT, f"-DDIMMED_BRIGHTNESS={LIGHTING.DIMMED}", f"-DRGB_MATRIX_MAXIMUM_BRIGHTNESS={LIGHTING.BRIGHTNESS_CAP}",
+                    f"-I{Path(LIGHTING.__file__).parents[1]}", f"-I{BENCH / 'qmk'}",
+                    f"-I{modules.CODE.parent}", "-o", program, BENCH / "qmk/lights.c"], check=True)
+
+    def run(*commands):
+        said = subprocess.run([program], input="\n".join(commands) + "\n", capture_output=True, text=True, check=True, timeout=60)
+        return numbers(said.stdout)
+    return run
+
+
+FULL, LESS = LIGHTING.BRIGHTNESS_CAP, LIGHTING.DIMMED
+
+
+@pytest.mark.parametrize("master", [1, 0])
+@pytest.mark.parametrize("ours, theirs", [(0, 0), (0, 1), (1, 0), (1, 1)])
+def test_a_module_that_draws_a_lot_dims_both_halves(lights, master, ours, theirs):
+    """And until the halves have spoken there may be one."""
+    said = lights(f"master {master}", f"dims {ours}", f"other {theirs}", "lit", "run 600", "lit")
+    assert said == [LESS, LESS if ours or theirs else FULL]
+
+
+def test_the_light_goes_down_when_the_other_half_is_gone(lights):
+    """It may come back with another module in it."""
+    assert lights("master 1", "run 600", "lit", "linked 0", "run 600", "lit", "linked 1", "run 600", "lit") == [FULL, LESS, FULL]
+
+
+def test_an_answer_that_gets_lost_changes_nothing(lights):
+    assert lights("master 1", "run 600", "lit", "deaf 1", "run 600", "lit") == [FULL, FULL]
+    assert lights("master 1", "deaf 1", "run 600", "lit", "deaf 0", "run 600", "lit") == [LESS, FULL]
+
+
+def test_a_half_that_answers_before_it_has_started_says_nothing(lights):
+    assert lights("master 1", "silent 1", "run 600", "lit", "silent 0", "run 600", "lit") == [LESS, FULL]
+
+
+def test_a_brightness_from_an_earlier_firmware_is_cut(lights):
+    assert lights("stored 255", "master 1", "run 600", "lit") == [FULL]
+
+
+@pytest.mark.parametrize("module", [NONE, BALL, PAD, KNOB, SCREEN, FOUR, SWITCHES, LARGE, SLIDERS, DIAL, TOUCH])
+def test_a_half_knows_whether_its_module_draws_a_lot(any_module, module):
+    assert any_module("run 1500", "dims", module=module) == [[int(module in (SCREEN, LARGE, TOUCH))]]
+
+
+@pytest.mark.parametrize("module", [LARGE, TOUCH])
+def test_a_module_that_answers_late_dims_the_leds_until_then_too(any_module, module):
+    assert any_module("mute 1", "power", "dims", "run 5000", "dims", "mute 0", "run 61000", "dims", module=module) == [[1], [1], [1]]
+    assert any_module("run 1500", "dims", module="unknown") == [[1]]
 
 
 def test_the_screen_goes_dark_and_comes_back(any_module):

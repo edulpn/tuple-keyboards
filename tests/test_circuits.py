@@ -20,6 +20,7 @@ ROOT = Path(__file__).parents[1]
 pytestmark = pytest.mark.skipif(not shutil.which("ngspice") and "CI" not in os.environ, reason="needs ngspice")
 
 
+@cache
 def design(build):
     return resolve(load_keyboards()["tuple58"], build, load_plugins())
 
@@ -36,6 +37,28 @@ def failing(circuit):
 @pytest.mark.parametrize("build", load_keyboards()["tuple58"].builds)
 def test_tuple58_passes(build):
     assert [(c.what, c.found) for c in clean(build) if not c.ok] == []
+
+
+@pytest.mark.parametrize("build, lhs, rhs", [
+    ("wired-rgb", "screen-13", "screen-13"),            # draw the most of all beside LEDs
+    ("wired-rgb", "knob-oled", "trackpad-tps43"),
+    ("wired", "own-controller", "screen-13"),           # one draws the most from 5 V, the other from 3.3 V
+    ("wired", "own-controller", "own-controller"),
+])
+def test_the_modules_that_draw_the_most_pass(build, lhs, rhs):
+    design = resolve(*load_keyboards()["tuple58"].with_modules(build, {"lhs": lhs, "rhs": rhs}), load_plugins())
+    assert [(c.what, c.found) for c in verify.SUITES["circuit"](design) if not c.ok] == []
+
+
+def test_a_half_draws_what_its_own_module_does():
+    keyboard = load_keyboards()["tuple58"]
+
+    def draws(lhs, rhs):
+        return link._draws(resolve(*keyboard.with_modules("wired", {"lhs": lhs, "rhs": rhs}), load_plugins()))
+    (touch, screen), (screen_too, touch_too) = draws("own-controller", "screen-13")
+    assert (touch, screen) == (touch_too, screen_too) and touch["5V"] > screen["5V"] and touch["3V3"] < screen["3V3"]
+    ((one, other),) = draws("knob-ec11", "screen-13")
+    assert one == other == screen
 
 
 def test_a_build_is_checked_for_what_it_has():
@@ -107,6 +130,7 @@ BROKEN = {      # the circuit, what is changed in it: (where, name, value), and 
 @pytest.mark.parametrize("fault", BROKEN)
 def test_a_broken_circuit_fails(fault, monkeypatch):
     circuit, changes, expected = BROKEN[fault]
+    design("wired-rgb")                         # with the values as they are: the resolver would refuse some of the changed ones
     for where, name, value in changes:
         monkeypatch.setattr(where, name, value)
     assert expected <= failing(circuit)

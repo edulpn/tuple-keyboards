@@ -16,6 +16,11 @@ class Setting(NamedTuple):
     text: str
 
 
+def _code(text: str) -> str:
+    """This code, however it is spread over lines."""
+    return r"\s+".join(map(re.escape, text.split()))
+
+
 ALWAYS = {
     "qmk": (
         Setting("volume and brightness keys", "keyboard.json", r'"extrakey": true'),
@@ -65,6 +70,17 @@ LEDS = (
     Setting("the LEDs' driver", "keyboard.json", r'"ws2812": \{[^}]*"driver": "vendor"'),
     Setting("the cap on a stored brightness", ".c", r"void keyboard_post_init_kb\(void\) \{\s+if \(rgb_matrix_config\.hsv\.v > (\w+)\) \{"
             r"\s+rgb_matrix_config\.hsv\.v = \1;"),
+    Setting("less light beside a module that draws a lot", ".c", _code("rgb_t rgb_matrix_hsv_to_rgb(hsv_t hsv) { if (other_dims || "
+            "bay_dims_leds()) hsv.v = (uint16_t)hsv.v * DIMMED_BRIGHTNESS / RGB_MATRIX_MAXIMUM_BRIGHTNESS; return hsv_to_rgb(hsv); }")),
+    Setting("that until the other half has spoken", ".c", _code("static bool other_dims = true;")),
+    Setting("what a half tells the other one", ".c", _code("to_tell(void) { return bay_dims_leds() ? DIMMED : FULL; }")),
+    Setting("a half that is asked", ".c", _code("other_dims = *(const uint8_t *)in != FULL; *(uint8_t *)out = to_tell(); }")),
+    Setting("a half that asks", ".c", _code("uint8_t ours = to_tell(), theirs = DIMMED; if (!is_transport_connected()) other_dims = true; "
+            "else if (transaction_rpc_exec(TUPLE_DIMS, sizeof(ours), &ours, sizeof(theirs), &theirs)) other_dims = theirs != FULL; }")),
+    Setting("the halves tell each other", ".c", _code("transaction_register_rpc(TUPLE_DIMS, on_asked);")),
+    Setting("room for that between the halves", "config.h", r"#define SPLIT_TRANSACTION_IDS_KB TUPLE_DIMS\n"),
+    Setting("a module that isn't known dims them too", "bay.c", _code("return module ? module->dims_leds : miso != STRAP_OPEN || "
+            "cs != STRAP_OPEN;")),
 )
 MODULES = {                                     # whatever is in the bays
     "qmk": (

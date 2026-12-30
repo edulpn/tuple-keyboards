@@ -138,6 +138,8 @@ def _module(design: Design, held: tuple[str, str, int], module: Plugin) -> str:
         values["own_pulls"] = "true"
     if module.screen:
         values["screen"] = module.screen.height
+    if module.dims_leds:
+        values["dims_leds"] = "true"
     if module.sliders:
         values["sliders"] = module.sliders
     if module.pointer:
