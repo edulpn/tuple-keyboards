@@ -2,7 +2,8 @@
 from collections.abc import Iterable, Iterator
 from itertools import combinations
 
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
 from tuple_kb.build.half_board import SCREW_ROOM, antenna
@@ -12,6 +13,7 @@ from tuple_kb.core.resolver import Design
 
 TOUCHING = 0.01                         # mm2: less than this is rounding
 AT_THE_EDGE = ("link-jack", "battery-switch")   # they are reached from outside the case
+OVER_THE_CORNERS = {"toggle-mts-102": 1.5}      # mm: their bodies stand above the half board too, which the case's checks look at
 TO_THE_EDGE = 0.3                       # mm from copper; JLCPCB asks for 0.2
 JOINT = 0.35                            # mm: a wider plated hole takes a pin, a narrower one is a via
 SIDEWAYS = 0.25                         # mm a cable's two ends may be apart sideways
@@ -34,10 +36,16 @@ def parts(board: Board) -> Iterator[Check]:
     yield _none("no part over another one's joints", [f"{a} on {b}" for a, _, body in bodies for b, joint in joints
                                                      if a != b and body.intersects(joint)])
     yield _none("parts inside the board's edge", [ref for ref, _, body in bodies if ref not in AT_THE_EDGE
-                                                  and body.difference(board.whole()).area > TOUCHING])
+                                                  and body.difference(_carries(board, ref)).area > TOUCHING])
     inside = board.whole().buffer(TOUCHING - TO_THE_EDGE)
     yield _none("tracks clear of the board's edge and openings", [f"a track of {net}" for net, shape in _lines(board)
                                                                   if not inside.contains(shape)])
+
+
+def _carries(board: Board, ref: str) -> BaseGeometry:
+    """Where a part may be: over the board, and some also over its rounded corners."""
+    over = next((OVER_THE_CORNERS.get(part.footprint.id, 0.0) for part in board.parts if part.ref == ref), 0.0)
+    return board.whole().buffer(over).intersection(box(*board.whole().bounds))
 
 
 def _none(what: str, faults: list[str]) -> Check:

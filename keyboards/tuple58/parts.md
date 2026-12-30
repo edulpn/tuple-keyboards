@@ -105,7 +105,23 @@ As above, with these more or fewer:
 
 ## The other modules
 
-What each one needs, instead of the parts of that half's own module. `parts tuple58 --build wired --lhs keys-choc4` adds up a whole keyboard with it.
+What each one needs, instead of the parts of that half's own module. `parts tuple58 --build wired --lhs dial-as5600` adds up a whole keyboard with it.
+
+### `dial-as5600`
+
+| | | maker's number | LCSC |
+|---|---|---|---|
+| Scroll dial on a ball bearing, its board, 1.6 mm: `dial-as5600-gerbers.zip` | 1 |  |  |
+| magnetic angle sensor, SO-8 (ams AS5600) | 1 | AS5600-ASOM | [C499458](https://www.lcsc.com/product-detail/C499458.html) |
+| module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 1 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | 1 | CL21B104KBCNNNC | [C1711](https://www.lcsc.com/product-detail/C1711.html) |
+| 1 kΩ resistor, 0805 | 1 | 0805W8F1001T5E | [C17513](https://www.lcsc.com/product-detail/C17513.html) |
+| 4.7 kΩ resistor, 0805 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
+| flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 2 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
+| 608 ball bearing, 22 × 8 × 7 mm, as in skates | 1 |  |  |
+| round magnet, 6 × 2.5 mm, magnetised across (diametric), not from top to bottom | 1 |  |  |
+| M2 × 5 pan head screw | 4 |  |  |
+| M2 heat-set insert, 3.6 mm wide, 3 mm long | 4 |  |  |
 
 ### `keys-choc4`
 
@@ -137,3 +153,61 @@ What each one needs, instead of the parts of that half's own module. `parts tupl
 | double-sided foam tape, 1 mm thick, 10 × 30 mm | 2 |  |  |
 | M2 × 5 pan head screw | 4 |  |  |
 | M2 heat-set insert, 3.6 mm wide, 3 mm long | 4 |  |  |
+
+### `own-controller`
+
+| | | maker's number | LCSC |
+|---|---|---|---|
+| Module with its own controller (round touchscreen), its board, 1.6 mm: `own-controller-gerbers.zip` | 1 |  |  |
+| module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 1 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
+| 1 kΩ resistor, 0805 | 1 | 0805W8F1001T5E | [C17513](https://www.lcsc.com/product-detail/C17513.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | 1 | CL21B104KBCNNNC | [C1711](https://www.lcsc.com/product-detail/C1711.html) |
+| 4.7 kΩ resistor, 0805 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
+| flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 1 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
+| touchscreen with an RP2040 (Waveshare RP2040-Touch-LCD-1.28) and its 12-pin cable | 1 |  |  |
+| thin double-sided tape, 2 × 10 mm | 9 |  |  |
+| double-sided foam tape, 15 × 20 mm, as thick as the gap | 1 |  |  |
+| M2 × 4 pan head screw | 4 |  |  |
+| M2 heat-set insert, 3.6 mm wide, 3 mm long | 4 |  |  |
+
+### `screen-13`
+
+| | | maker's number | LCSC |
+|---|---|---|---|
+| Screen (1.3 inch OLED), its board, 1.6 mm: `screen-13-gerbers.zip` | 1 |  |  |
+| module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 1 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
+| 1 kΩ resistor, 0805 | 1 | 0805W8F1001T5E | [C17513](https://www.lcsc.com/product-detail/C17513.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | 1 | CL21B104KBCNNNC | [C1711](https://www.lcsc.com/product-detail/C1711.html) |
+| 4.7 kΩ resistor, 0805 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
+| flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 1 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
+| 1.3 inch OLED screen on its board, 128 × 64, SH1106 or SSD1306, I2C, 35.6 × 33.7 mm at most | 1 |  |  |
+| thin insulated wire, 30 mm | 4 |  |  |
+| double-sided foam tape, 1.5 mm thick, 15 × 20 mm | 1 |  |  |
+| thin double-sided tape, 2 × 30 mm | 2 |  |  |
+
+### `sliders-4`
+
+| | | maker's number | LCSC |
+|---|---|---|---|
+| Four sliders (Bourns PTA1543), its board, 1.6 mm: `sliders-4-gerbers.zip` | 1 |  |  |
+| slider, 15 mm, 100 kΩ linear, 15 mm lever (Bourns PTA1543) | 4 | PTA1543-2015CPB104 |  |
+| module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 1 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
+| 16-bit ADC with four inputs, VSSOP-10 (TI ADS1115) | 1 | ADS1115IDGSR | [C37593](https://www.lcsc.com/product-detail/C37593.html) |
+| 100 nF ceramic capacitor, X7R, 0805 | 1 | CL21B104KBCNNNC | [C1711](https://www.lcsc.com/product-detail/C1711.html) |
+| 1 kΩ resistor, 0805 | 1 | 0805W8F1001T5E | [C17513](https://www.lcsc.com/product-detail/C17513.html) |
+| 4.7 kΩ resistor, 0805 | 2 | 0805W8F4701T5E | [C17673](https://www.lcsc.com/product-detail/C17673.html) |
+| flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 1 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |
+| M2 × 5 pan head screw | 4 |  |  |
+| M2 heat-set insert, 3.6 mm wide, 3 mm long | 4 |  |  |
+| slider knob for a 4 mm wide lever | 4 |  |  |
+
+### `switches-4`
+
+| | | maker's number | LCSC |
+|---|---|---|---|
+| Four toggle switches, its board, 1.6 mm: `switches-4-gerbers.zip` | 1 |  |  |
+| toggle switch, on-on, M6 thread, straight pins 4.7 mm apart (Yuen Fung MT-0-102-A101-M200-RS, MTS-102 type) | 4 | MT-0-102-A101-M200-RS | [C1788492](https://www.lcsc.com/product-detail/C1788492.html) |
+| module port: 22-pin 0.5 mm FPC connector, contacts at the bottom (JUSHUO AFC01-S22FCA-00 or Hirose FH12-22S-0.5SH) | 1 | AFC01-S22FCA-00 | [C262668](https://www.lcsc.com/product-detail/C262668.html) |
+| 220 kΩ resistor, 0805 | 4 | 0805W8F2203T5E | [C17556](https://www.lcsc.com/product-detail/C17556.html) |
+| 1 kΩ resistor, 0805 | 2 | 0805W8F1001T5E | [C17513](https://www.lcsc.com/product-detail/C17513.html) |
+| flat cable, 22 contacts, 0.5 mm apart, on the same side at both ends (type A), 50 mm | 2 |  | [C2857506](https://www.lcsc.com/product-detail/C2857506.html) |

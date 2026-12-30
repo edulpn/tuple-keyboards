@@ -21,6 +21,11 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | modules | [Rotary knob with a push button (EC11)](../plugins/modules/knob_ec11/README.md) | `knob-ec11` |
 | modules | [Rotary knob with a small screen (EC11, 0.91 inch OLED)](../plugins/modules/knob_oled/README.md) | `knob-oled` |
 | modules | [Four low-profile keys (Choc)](../plugins/modules/keys_choc4/README.md) | `keys-choc4` |
+| modules | [Four toggle switches](../plugins/modules/switches_4/README.md) | `switches-4` |
+| modules | [Four sliders (Bourns PTA1543)](../plugins/modules/sliders_4/README.md) | `sliders-4` |
+| modules | [Scroll dial on a ball bearing](../plugins/modules/dial_as5600/README.md) | `dial-as5600` |
+| modules | [Screen (1.3 inch OLED)](../plugins/modules/screen_13/README.md) | `screen-13` |
+| modules | [Module with its own controller (round touchscreen)](../plugins/modules/own_controller/README.md) | `own-controller` |
 
 ## Writing one
 
@@ -28,7 +33,7 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 2. Change `__init__.py`. The `id` is the folder's name with `-` for `_`.
 3. Write its `README.md`. The heading holds the plugin's title, and the line under it says where the page is, one folder deeper than in the template. Add the page to the table above.
 4. Run `python3 -m pytest`. Every plugin gets the standard checks in `tests/test_plugins.py`.
-5. For a module: give the half a way to [know it](modules.md#how-a-half-knows-its-module). A knob, keys or a screen need no code of their own, only a combination of resistors that is still free. Call each resistor `strap-miso` or `strap-cs`, with one end on that line and the other on `GND` or, for MISO only, `3V3`. A new sensor needs a [driver](pointing.md#how-it-works). A module with a sensor can't have such resistors, nor a knob, keys or a screen as well, without new code.
+5. For a module: give the half a way to [know it](modules.md#how-a-half-knows-its-module). One with a [controller of its own](own-controller.md) needs no code here at all: it takes the `own-controller` plugin's place, with another lid. Any other needs a chip on I2C with an address that is still free, and a [driver](pointing.md#how-it-works) for it. Call each resistor `strap-miso` or `strap-cs`, with one end on that line and the other on `GND` or, for MISO only, `3V3`. The ball's and the pad's sensors are asked without resistors, so a module with one of them can't have a knob, keys or a screen as well.
 6. Try it in a build: `python3 -m tuple_kb check <keyboard> --build <name> --rhs <your-module>`. Name it in the keyboard to give it a build of its own.
 
 ## The fields
@@ -39,7 +44,9 @@ Controllers, switches, lighting, links, batteries and modules are all plugins: a
 | `items` | what else to buy for it: a cable, screws, a battery |
 | `encoder` | a module's knob: its two signals, and its pulses and detents per turn. One firmware serves every module, so all knobs are on GPIO1 and GPIO2 |
 | `pointer` | what moves the pointer on a module: its [sensor](pointing.md#how-it-works), how it is turned, its speeds, and the layers in which it scrolls or slows down |
-| `screen` | a module's display: its size. An SSD1306 at address 0x3C |
+| `screen` | a module's display: its size. An SSD1306 or an SH1106 at address 0x3C |
+| `sliders` | how many a module has, up to four, on an ADS1115 at 0x48. What they do is in the keyboard's keymap |
+| `chip_keys` | how many keys a module's [own controller](own-controller.md) tells of |
 | `keys`, `keymap` | a module's [keys](port.md#keys-on-a-module), each with its line and its place, and what they do in each layer unless the keyboard's keymap says it |
 | `needs.signals` | the signals it uses, from `tuple_kb/core/signals.py`. I2C and SPI lines, the rows and the LED data can be shared, any other belongs to one plugin per half. A push button on the [port's own position](port.md#keys-on-a-module) needs `*BUTTON`, from `tuple_kb/core/firmware.py` |
 | `needs.fast` | those of its signals that change faster than 10 kHz. Some pins of the nRF52840 can't |

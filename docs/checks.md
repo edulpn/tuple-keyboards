@@ -39,13 +39,13 @@ What it doesn't cover: how well the solder holds, and whether a part is on the m
 Also part of `check`, for each module the keyboard uses:
 
 - **Design rules** and whole prints, as for the half board, parts that stay apart and inside the edge, and nothing under a screw's head.
-- **The connector** is on the middle line with its mouth to the right, and carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
-- **Contacts:** every contact of the encoder, of the trackpad and of the trackball's sensor has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
+- **The connector** is on the middle line, with its mouth to the right, or to the left on a board that hangs in the half board's opening. It carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
+- **Contacts:** every contact of a module's encoder, sensor, switches, sliders or wires has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
 - **The port's rules:** the contacts are in [its order](port.md#the-contacts) for a module, and I2C has its pull-ups.
 - **It says what it is:** the resistors for that win against the strongest pull-up or pull-down a controller has, and nothing else on the board holds those two lines.
 - **Room to solder:** the pins that are soldered by hand are at least 0.55 mm from the connector's contacts, so that solder doesn't join them.
 - **Prints:** a pad's name is beside that pad, and each resistor's, capacitor's and regulator's value beside that part, and clearly nearer to it than to one with another value. Where two small parts stand so close that their pads look as if the parts lay the other way, a line runs between them.
-- **The cable** is long enough to turn back after its stiff ends, with 1 mm to spare. The trackball's goes the other way round, and a [test](../tests/test_trackball.py) shows that it reaches and folds away in the room it has. Another test follows all 22 lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
+- **The cable** is long enough to turn back after its stiff ends, with 1 mm to spare. The trackball's goes the other way round, and a [test](../tests/test_trackball.py) shows that it reaches and folds away in the room it has. For it, the dial and the toggle switches [another one](../tests/test_opening.py) lowers the lid with the cable plugged in, step by step. Another test follows all 22 lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
 
 ## The case
 
@@ -63,7 +63,8 @@ Also part of `check`. The CAD model of the [case](case.md) is compared with ever
 - **The wall round the keys** is at least 2.9 mm thick from the case's inside to its outline, also after that has been straightened. Only the groove for the frame's lip goes into it.
 - **No wall is too thin:** each part is cut into its layers, and wherever plastic stands alone it is at least 0.8 mm wide, measured to within 0.1 mm. That is one number, `THINNEST` in [`solids.py`](../tuple_kb/core/solids.py). Only a sloping edge may be thinner, for less than 1 mm of height. The [tests](../tests/test_walls.py) show that it finds a wall that is too thin.
 - **A module's own parts** have to print the same way. The [trackball's](../tests/test_trackball.py) are also tried against each other: the ball touches nothing but its bearings and comes out by hand, the carrying ring goes in at its notches, turns, and then holds the ball.
-- **The inserts hold:** every heat-set insert has at least 0.8 mm of plastic all round, over its whole length.
+- **They fit:** what stays in a module, such as a dial, its axle and a bezel, is checked against the lid, the frame, the keycaps, the module's board and its screws, like everything else in the case.
+- **The inserts hold:** every heat-set insert, also in a module's own parts, has at least 0.8 mm of plastic all round, over its whole length.
 
 What it doesn't cover: how strong and stiff printed plastic really is, and a printer that is off by more than 0.1 mm.
 
@@ -73,16 +74,16 @@ Part of `check`: the [firmware's](firmware.md) source files are read back as tex
 
 - **Keys:** every key of the layout is on the row and column that its switch and diode lead to, on both halves, and none is missing.
 - **The keymap:** every key and knob does what the keyboard's `keymap.py` says, in every layer.
-- **Every module, whichever the build has:** no two [say the same](modules.md#how-a-half-knows-its-module), and its resistors, its knob's clicks, its screen and each of its keys are in the firmware's list as they are on its board, and its lines are on the pins that the copper leads to. The files are the same whatever modules a build has.
+- **Every module, whichever the build has:** no two [say the same](modules.md#how-a-half-knows-its-module), and its resistors, its address, its knob's clicks, its sliders, its screen and each of its keys are in the firmware's list as they are on its board, and its lines are on the pins that the copper leads to. The files are the same whatever modules a build has.
 - **Pointers,** the trackpad and the trackball: the clock is no faster than the [simulated](#circuit-simulation) data line can take, and what they report reaches the computer. Their settings are what the module's plugin says: how the sensor is turned, its speeds, and the layers in which it scrolls or slows down.
 - **Settings:** what the parts need is switched on, such as the speed of I2C, against a [list](../tuple_kb/verify/firmware/settings.py) written apart from what writes the files.
 - **Wired:** TX and RX are on the link's pins at the simulated speed, and the pin that tells the halves apart is the jumper's, with its pull-up on. The link is switched on, both ways at once.
 - **LEDs:** in the order of the data line on the board, on its pin, and never brighter than the [supply](#circuit-simulation) is made for.
 - **Wireless:** the NFC pins are freed, an unused half goes to sleep and any key wakes it, and the rhs talks to the computer.
 
-A [test](../tests/test_firmware.py) plants a fault of each kind, over 120 in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
+A [test](../tests/test_firmware.py) plants a fault of each kind, over 120 in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, and the [example for a module's own controller](own-controller.md#the-program) with the Pico SDK, all at fixed versions.
 
-The [modules' code](code.md#the-modules-firmware) is also run: a [test](../tests/test_modules.py) compiles it for the computer and plugs in each module on each half, [simulated](../tests/modules/module.c) line by line. It has to know every one, start nothing with one it doesn't know, and count each click, key press and movement. The simulation stops when two parts drive one line against each other, or at anything a [real sensor](../tests/modules/ball.c) wouldn't put up with. What joins the code to QMK and to ZMK is run too, against stand-ins for both.
+The [modules' code](code.md#the-modules-firmware) is also run: a [test](../tests/test_modules.py) compiles it for the computer and plugs in each module on each half, [simulated](../tests/modules/module.c) line by line. It has to know every one, start nothing with one it doesn't know, and count each click, key press and movement. The simulation stops when two parts drive one line against each other, or at anything a [real sensor](../tests/modules/ball.c) or [chip](../tests/modules/chips.c) wouldn't put up with. For a module with a [controller of its own](own-controller.md) both sides run: the half's code and the code that such a module gets. What joins the code to QMK and to ZMK is run too, against stand-ins for both.
 
 What it doesn't cover: how it behaves on a real controller. The [firmware page](firmware.md#not-proven-yet) lists what to try first.
 

@@ -25,14 +25,20 @@
 #define CONFIG_ZMK_SPLIT_ROLE_CENTRAL CENTRAL
 #define IS_ENABLED(what) (what + 0)
 #define DT_INST(n, compatible) 0
-#define DT_PROP(node, name) PROPERTY_##name
-#define DT_INST_PROP(n, name) PROPERTY_##name
-#define PROPERTY_on_rhs ON_THE_RHS
-#define PROPERTY_first_key 59
+#define DT_PROP(node, name) PROPERTY_##name(node)
+#define DT_INST_PROP(n, name) PROPERTY_##name(n)
+#define PROPERTY_on_rhs(n) ON_THE_RHS
+#define PROPERTY_first_key(n) 59
+#define PROPERTY_modules_from(n) 59
+#define PROPERTY_which(n) n
 #define DT_DRV_INST(n) "show"
 #define DT_HAS_COMPAT_STATUS_OKAY(compatible) THEIRS_TOO
 #define DT_INST_FOREACH_PROP_ELEM_SEP(n, name, how, between) {0, 0}, {0, 1}, {0, 2}, {0, 3}, {0, 4}, {0, 5}
-#define DT_INST_FOREACH_STATUS_OKAY(define) define(0)
+#define EVERY_(compatible, define) EVERY_##compatible(define)
+#define EVERY(compatible, define) EVERY_(compatible, define)
+#define DT_INST_FOREACH_STATUS_OKAY(define) EVERY(DT_DRV_COMPAT, define)
+#define EVERY_tuple_behavior_layer_tap(define) define(0)
+#define EVERY_tuple_knob(define) define(0) define(1) define(2) define(3) define(4)
 #define DT_INST_PHANDLE(n, name) "hold-tap"
 #define DT_FOREACH_PROP_ELEM_SEP(node, name, how, between) DT_INST_FOREACH_PROP_ELEM_SEP(0, name, how, between)
 #define DT_PHANDLE(node, name) 0
@@ -42,7 +48,7 @@
 #define DEVICE_DT_GET(node) (&others)
 #define DEVICE_DT_INST_GET(n) (&tuple_module)
 #define DEVICE_DT_INST_DEFINE(n, start, power, data, settings, level, priority, does) \
-    const void *const JOINED(device, DT_DRV_COMPAT, n) = does
+    const struct device JOINED(device, DT_DRV_COMPAT, n) = {settings, does}
 
 struct device {
     const void *config, *api;
@@ -124,6 +130,14 @@ enum zmk_activity_state zmk_activity_get_state(void);
 struct zmk_activity_state_changed {
     enum zmk_activity_state state;
 };
+struct zmk_layer_state_changed {
+    uint8_t layer;
+    bool state;
+};
+struct zmk_split_peripheral_status_changed {
+    bool connected;
+};
+#define as_zmk_split_peripheral_status_changed(event) ((const struct zmk_split_peripheral_status_changed *)(event))
 struct zmk_keycode_state_changed {
     uint16_t usage_page;
     uint32_t keycode;
@@ -188,6 +202,7 @@ struct zmk_behavior_binding {
     uint32_t param1, param2;
 };
 struct zmk_behavior_binding_event {
+    uint32_t position;
     int64_t timestamp;
 };
 typedef int (*behavior_does_t)(struct zmk_behavior_binding *, struct zmk_behavior_binding_event);

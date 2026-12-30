@@ -37,7 +37,7 @@ Which pin of which controller each one is: [Controllers](controllers.md#pins).
 ## The rules
 
 - **A bus that a module doesn't use is free.** Its lines are then plain GPIOs. A module without a sensor has up to six: GPIO1, GPIO2, SCLK, MOSI, SDA and SCL. Keys can be on the first four.
-- **MISO and the chip select say which module it is.** A module without a chip that can answer holds one or both with 1 kΩ, [from a list](modules.md#how-a-half-knows-its-module). On any other they are free while the controller starts: nothing on its board pulls at MISO, and at the chip select at most towards 3.3 V.
+- **MISO and the chip select say which module it is.** Nearly every module holds one or both with 1 kΩ, [from a list](modules.md#how-a-half-knows-its-module). On any other they are free while the controller starts: nothing on its board pulls at MISO, and at the chip select at most towards 3.3 V.
 - **The rows are shared** with the half's own keys. A module may only put its push button on them, with a diode, like [any other key](half-board.md#matrix).
 - **I2C pull-ups are on the module.**
 - **Logic is 3.3 V, LED data isn't always.** Behind the keys' RGB it comes from the last of them, at 5 V. Otherwise the controller gives it, at 3.3 V.
@@ -62,8 +62,8 @@ There are three ways, from the simplest to the largest:
 | | on the port | up to | on the module | |
 |---|---|---|---|---|
 | **one push button** | COL1 and ROW4 | 1 key | a diode | that position is free on every half, whatever else the module does. The [knob](../plugins/modules/knob_ec11/README.md) uses it |
-| **a line for each key** | GPIO1, GPIO2, SCLK and MOSI, whichever are free | 4 keys | nothing: each switch closes its line to ground | the controller's own pull-ups hold the lines. A key wakes a sleeping half like any other. The [four keys](../plugins/modules/keys_choc4/README.md) are made this way |
-| **a chip on I2C** | SDA, SCL, and GPIO1 to call | what the chip has | the chip, its pull-ups | for a module whose keys and other parts need more lines than there are. No module does it yet, so it needs code |
+| **a line for each key** | GPIO1, GPIO2, SCLK and MOSI, whichever are free | 4 keys | nothing: each switch closes its line to ground | the controller's own pull-ups hold the lines. A key wakes a sleeping half like any other. The [four keys](../plugins/modules/keys_choc4/README.md) are made this way. For a switch that can stay closed the module brings weaker pull-ups, as the [toggles](../plugins/modules/switches_4/README.md) do |
+| **a controller of its own** | SDA, SCL, and GPIO1 to call | 8 keys | the controller, its pull-ups | for a module whose keys and other parts need more lines than there are, or a driver that Tuple doesn't have. [How to make one](own-controller.md) |
 
 **For a macro pad, take a line for each key.** It needs no diode, no chip and no code of its own, and a [bay](modules.md#bays) has room for four at the usual spacing.
 
@@ -96,7 +96,7 @@ On a battery the lights need a switch on the module: an SK6812 draws [1 mA even 
 - a module with its own chip and lights;
 - a motor for feedback, from RAW.
 
-These are lines and current only, not designs. A kind of module that the firmware [doesn't know yet](modules.md#how-a-half-knows-its-module) needs a new one as well, and so does one that has a sensor beside keys, a knob or a screen.
+These are lines and current only, not designs. A kind of module that the firmware [doesn't know yet](modules.md#how-a-half-knows-its-module) needs a new one as well, unless it has a [controller of its own](own-controller.md). So does one with the ball's or the pad's sensor beside keys, a knob or a screen.
 
 **What a wireless build has less of:** the nRF52840's GPIO1, GPIO2 and rows are [rated for 10 kHz](controllers.md#pins), so a fast signal goes on the lines of I2C or SPI there. One of its pins, D0, stays unused. It isn't on AUX, because on a wired build it is the link's.
 

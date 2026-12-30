@@ -43,8 +43,23 @@ void ball_loses_power(void);
 int ball_register(int at);
 
 // The screen of a module with one: oled.c
+void screen_in(bool is_1106);
 bool screen_written(const uint8_t *data, uint8_t count);
+bool screen_read(uint8_t *into, uint8_t count);
 void screen_loses_power(void);
+
+// The chips that are small: chips.c
+typedef enum { NO_CHIP, ADC, DIAL, CONTROLLER } chip_t;
+bool chip_has(chip_t chip, uint8_t address);
+bool chip_written(chip_t chip, const uint8_t *data, uint8_t count);
+bool chip_read(chip_t chip, const uint8_t *from, uint8_t *into, uint8_t count);
+int chip_register(int at);
+void chips_lose_power(void);
+void own_module_restarts(void);
+void own_module_moves_half(bool second);
+void slider_goes(int which, int per_mille);         // away from the user, on the lhs
+void dial_turns(int counts);                        // clockwise, 4096 for a whole turn
+bool module_does(const char *what);                 // one of the commands for these: see bench.c
 
 // The trackpad: pad.c
 void pad_in(void);

@@ -69,7 +69,8 @@ BODY = Body(
     board=knob.BOARD,
     fills=(*knob.fills(KNOB), Prism(rectangle((38.0, 12.0), at=SCREEN), -OVER - 4.0, -OVER)),
     prints={"knob": knob.printed(KNOB)},
-    seen=(*knob.seen(KNOB), Prism(rectangle((26.9, 7.4), 1.0, SEEN), -OVER, -OVER + 0.2)),
+    seen=knob.seen(KNOB),
+    glass=(Prism(rectangle((26.9, 7.4), 1.0, SEEN), -OVER, -OVER + 0.2),),
 )
 
 PLUGIN = Plugin(

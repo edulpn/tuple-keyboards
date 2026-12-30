@@ -33,7 +33,7 @@ bool tell_used(uint8_t half, pointer_t all) {
 // ---- a module on the other half
 
 #define THEIRS (DT_PROP(MODULE, on_rhs) ? LHS : RHS)
-#define LONGEST_TAP K_MSEC(500)             // or the link was lost, and with it the end of the tap
+#define LET_GO_AFTER K_MSEC(1000)           // it says every 200 ms that one is still down. Else the link was lost, and with it the end
 
 static pointer_t theirs;
 
@@ -52,7 +52,7 @@ static K_WORK_DELAYABLE_DEFINE(let_go_work, let_go);
 
 static void take_button(uint16_t code, bool down) {
     WRITE_BIT(theirs.buttons, code - INPUT_BTN_0, down);
-    if (down) k_work_reschedule(&let_go_work, LONGEST_TAP);
+    if (down) k_work_reschedule(&let_go_work, LET_GO_AFTER);
 }
 
 static void receive(struct input_event *event, void *unused) {

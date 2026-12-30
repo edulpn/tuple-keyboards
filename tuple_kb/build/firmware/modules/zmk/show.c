@@ -5,13 +5,12 @@
 #include <zephyr/device.h>
 #include <zephyr/kernel.h>
 #include <zmk/behavior.h>
-#include "../core/screen.h"
 #include "module.h"
 
 #define CAPS_AT 8
 
 static void show(uint32_t what) {
-    screen_show(what & BIT_MASK(CAPS_AT), what >> CAPS_AT);
+    bay_show(what & BIT_MASK(CAPS_AT), what >> CAPS_AT);
     module_look();
 }
 

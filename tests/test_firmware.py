@@ -2,6 +2,7 @@
 import re
 from dataclasses import replace
 from functools import cache
+from pathlib import Path
 
 import pytest
 
@@ -57,7 +58,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired", "config.h", "ROWS { GP29, GP26", "ROWS { GP26, GP29", KEYS),
     ("wired", "config.h", "HALF_ROWS (.*)\n#define HALF_COLUMNS", r"HALF_COLUMNS \1\n#define HALF_ROWS", KEYS),
     ("wired", "keyboard.json", '"driver": "custom"', '"driver": "quadrature"', BAY),
-    ("wired", "config.h", "NUM_ENCODERS_RIGHT 1", "NUM_ENCODERS_RIGHT 0", BAY),
+    ("wired", "config.h", "NUM_ENCODERS_RIGHT 5", "NUM_ENCODERS_RIGHT 4", BAY),
     ("wired", "modules.c", r"\.knob = 2", ".knob = 4", TOLD_APART),
     ("wired", "keyboard.json", r'"enabled": true,(\s*"transport")', r'"enabled": false,\1', LINK),
     ("wired", "keyboard.json", r'("usb_detect": \{\s*"enabled": )true', r"\1false", LINK),
@@ -104,14 +105,14 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired", "/wired.c", r"input_high\(GP16\)", "input(GP16)", HAND),
     ("wired", "/wired.c", "return gpio_read_pin", "return !gpio_read_pin", HAND),
     ("wired", "keymap.c", "KC_Q", "KC_W", KEYMAP),
-    ("wired", "keymap.c", r"\(KC_VOLD, KC_VOLU\) \}", "(_______, _______) }", KEYMAP),
+    ("wired", "keymap.c", r"\(KC_BRID, KC_BRIU\)", "(_______, _______)", KEYMAP),
     ("wired-rgb", "keyboard.json", '"max_brightness": 20', '"max_brightness": 255', LEDS),
     ("wired-rgb", "keyboard.json", r'"max_brightness": 20,', "", LEDS),
     ("wired-rgb", "keyboard.json", '"pin": "GP8"', '"pin": "GP7"', LEDS),
     ("wired-rgb", "keyboard.json", r'("split_count": \[\s*)29', r"\g<1>28", LEDS),
     ("wired-rgb", "keyboard.json", r'("rgb_matrix": \{.*?"layout": \[\s*\{\s*"matrix": \[\s*0,\s*)5', r"\g<1>0", LEDS),
     ("wireless", "_rhs.overlay", "&gpio1 11 ", "&gpio1 6 ", KEYS),
-    ("wireless", "_rhs.overlay", "col-offset = <7>", "col-offset = <6>", KEYS),
+    ("wireless", "_rhs.overlay", "col-offset = <10>", "col-offset = <9>", KEYS),
     ("wireless", "_rhs.overlay", "GPIO_PULL_DOWN", "GPIO_PULL_UP", KEYS),
     ("wireless", "tuple58.dtsi", r"RC\(0,0\)", "RC(0,1)", KEYS),
     ("wireless", "_lhs.overlay", "= <&gpio0 29", "= <&gpio0 2", BAY),
@@ -141,7 +142,7 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired-rgb", "keyboard.json", '"rgb_matrix": true', '"rgb_matrix": false', LEDS),
     ("wireless", ".keymap", "#define L_FN 1\n#define L_SYSTEM 2", "#define L_FN 2\n#define L_SYSTEM 1", KEYMAP),
     ("wireless", "_rhs.overlay", "gpio1 11 GPIO_ACTIVE_HIGH", "gpio1 11 GPIO_ACTIVE_LOW", KEYS),
-    ("wireless", "tuple58.dtsi", "<&knob_lhs &knob_rhs>", "<&knob_rhs &knob_lhs>", BAY),
+    ("wireless", "tuple58.dtsi", "<&knob_lhs &slider_1_lhs", "<&slider_1_lhs &knob_lhs", BAY),
     ("wireless", "tuple58.dtsi", "zmk,physical-layout = &layout;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "zmk,kscan = &kscan;", "", SETTINGS),
     ("wireless", "tuple58.dtsi", "transform = <&transform>;", "", SETTINGS),
@@ -157,9 +158,9 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired", "modules.c", "LINE_GPIO2, LINE_SCLK", "LINE_SCLK, LINE_GPIO2", TOLD_APART),
     ("wired", "modules.c", r"\.screen = 32", ".screen = 64", TOLD_APART),
     ("wireless", "modules.c", r"\n[^\n]*// knob-ec11", "", TOLD_APART),
-    ("wireless", "_rhs.overlay", "first-key = <64>", "first-key = <63>", KEYS),
+    ("wireless", "_rhs.overlay", "first-key = <76>", "first-key = <75>", KEYS),
     ("wireless", "tuple58.dtsi", r"RC\(0,13\)", "RC(0,12)", KEYS),
-    ("wired", "config.h", "EECONFIG_KB_DATA_SIZE 8", "EECONFIG_KB_DATA_SIZE 4", SETTINGS),
+    ("wired", "config.h", "EECONFIG_KB_DATA_SIZE 16", "EECONFIG_KB_DATA_SIZE 8", SETTINGS),
     ("wireless", ".keymap", "tuple,behavior-show", "tuple,behavior-shows", SETTINGS),
     ("wireless", "config/tuple58.conf", "CONFIG_ZMK_HID_INDICATORS=y\n", "", SETTINGS),
     ("wired", "modules.c", r"\.turn = 2", ".turn = 0", TUNED),
@@ -217,7 +218,8 @@ def test_the_names_are_the_right_keys(name):
 
 def test_turning_right_is_louder():
     wired, wireless = (firmware.SOURCES[design(b).firmware](design(b)) for b in ("wired", "wireless"))
-    assert "{ ENCODER_CCW_CW(KC_VOLD, KC_VOLU), " in wired["keyboards/tuple58/wired/keymaps/default/keymap.c"]     # left, then right
+    keymap = wired["keyboards/tuple58/wired/keymaps/default/keymap.c"]
+    assert "[L_BASE] = {\n        ENCODER_CCW_CW(KC_VOLD, KC_VOLU), " in keymap          # left, then right
     assert "<&inc_dec_kp C_VOL_UP C_VOL_DN>" in wireless["config/tuple58.keymap"]                                 # right, then left
 
 
@@ -249,9 +251,10 @@ def test_every_module_has_keys_of_its_own_on_each_half():
     d = design("wired")
     places, own = common.positions(d), 2 * len(d.keyboard.keys)
     assert len({(place.side, place.row, place.col) for place in places}) == len(places)
-    assert [place.side for place in places[own:]] == ["lhs"] * 5 + ["rhs"] * 5
+    own_keys = 1 + sum(len(module.keys) + module.chip_keys for module in d.modules)
+    assert [place.side for place in places[own:]] == ["lhs"] * own_keys + ["rhs"] * own_keys
     for side in ("lhs", "rhs"):
-        assert common.first_key(d, side) == own + (1 if side == "lhs" else 6)
+        assert common.first_key(d, side) == own + 1 + (0 if side == "lhs" else own_keys)
         above = max(place.y for place in places[own:] if place.side == side)
         assert all(place.y - place.h / 2 >= above + 0.4 for place in places[:own])
 
@@ -259,14 +262,18 @@ def test_every_module_has_keys_of_its_own_on_each_half():
 def test_two_modules_that_the_firmware_couldnt_tell_apart_are_refused():
     d = design("wired")
     ours = {module.id: module for module in d.modules}
-    knob, ball = ours["knob-ec11"], ours["trackball-34"]
+    knob, ball, dial = ours["knob-ec11"], ours["trackball-34"], ours["dial-as5600"]
     for other, why in ((replace(ours["keys-choc4"], carrier=knob.carrier), "say that they are the same"),
                        (replace(ball, id="faster", pointer=replace(ball.pointer, speed=99)), "don't behave alike"),
                        (replace(ours["keys-choc4"], carrier=None), "no resistor"),
                        (replace(ball, encoder=ours["knob-ec11"].encoder), "a sensor and encoder"),
                        (replace(ours["trackpad-tps43"], screen=ours["knob-oled"].screen), "a sensor and screen"),
                        (replace(ball, keys=ours["keys-choc4"].keys), "a sensor and keys"),
-                       (replace(ours["keys-choc4"], pointer=ball.pointer, keys=()), "a sensor and a resistor")):
+                       (replace(ours["keys-choc4"], pointer=ball.pointer, keys=()), "a sensor and a resistor"),
+                       (replace(dial, needs=replace(dial.needs, i2c=(0x37,))), "says 0x37, and the driver for what it has asks at 0x36"),
+                       (replace(ours["sliders-4"], needs=dial.needs), "says 0x36, .* asks at 0x48"),
+                       (replace(ours["screen-13"], needs=dial.needs), "says 0x36, .* asks at 0x3C"),
+                       (replace(dial, chip_keys=3), "only a controller of its own")):
         known = replace(d, modules=(knob, ball, other))
         with pytest.raises(ValueError, match=why):
             modules.strapped(known) and modules.pointers(known)
@@ -287,3 +294,10 @@ def test_no_pin_is_left_to_fill_in():
     for build in BUILDS:
         for name, text in firmware.SOURCES[design(build).firmware](design(build)).items():
             assert "$" not in text.replace("$(shields_list_contains", "").replace("${", ""), name
+
+
+def test_the_addresses_that_modules_are_asked_at_are_those_of_the_drivers():
+    core = Path(modules.__file__).parent / "core"
+    for file, address in {**modules.ADDRESSES, "sliders": modules.SLIDERS_AT, "screen": modules.SCREEN_AT}.items():
+        text = (core / f"{file}.{'h' if file == 'own' else 'c'}").read_text()
+        assert int(re.search(r"#define (?:OWN_)?ADDRESS (\w+)", text)[1], 16) == address, file

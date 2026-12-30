@@ -27,9 +27,12 @@ class Pad:
     def shape(self) -> Polygon:
         return _oblong(self.at, self.size) if self.round else _box(self.at, self.size)
 
-    def takes(self, at: Point, hole: float, spare: float = 0.05) -> bool:
-        """Whether a pin that is made for a hole so wide goes in here. Its hole is wider than the pin by more than twice `spare`."""
-        return bool(self.drill) and _oblong(self.at, self.drill).buffer(0.01).contains(at.buffer(hole / 2 - spare))
+    def takes(self, at: Point, hole: float | XY, spare: float = 0.05) -> bool:
+        """Whether a pin that is made for a hole so wide goes in here. Its hole is wider than the pin by more than twice `spare`. Or a flat
+        pin that is so wide and so thick, with its corners."""
+        pin = box(at.x - hole[0] / 2, at.y - hole[1] / 2, at.x + hole[0] / 2, at.y + hole[1] / 2) if isinstance(hole, tuple) \
+            else at.buffer(hole / 2 - spare)
+        return bool(self.drill) and _oblong(self.at, self.drill).buffer(0.01).contains(pin)
 
 
 @dataclass(frozen=True)

@@ -2,13 +2,13 @@
 
 `let keyboard: (lhs: Half, rhs: Half)`
 
-Split keyboards generated entirely from Python, wired or wireless from the same board, with modules (trackpads, trackballs, knobs, pointing sticks, screens) as plugins. By [edulpn](https://github.com/edulpn).
+Split keyboards generated entirely from Python, wired or wireless from the same board, with modules (trackballs, trackpads, knobs, sliders, switches, screens, keys) as plugins. By [edulpn](https://github.com/edulpn).
 
 **Status: the first keyboard is designed, and nobody has built one yet.** Its boards, [case](docs/case.md) and [firmware](docs/firmware.md) pass the [checks](docs/checks.md), and there is a [build guide](docs/building.md). What only a real one can show is in the [roadmap](docs/roadmap.md).
 
 ## Keyboards
 
-- **[Tuple58](keyboards/tuple58/README.md):** the Lily58 layout (58 keys), by kata0510, with a bay on each half for a trackball, a trackpad, a knob, a knob with a screen or four more keys.
+- **[Tuple58](keyboards/tuple58/README.md):** the Lily58 layout (58 keys), by kata0510, with a bay on each half for any of ten modules: a trackball, a trackpad, a knob, a knob with a screen, a larger screen, a scroll dial, sliders, toggle switches, four more keys, or a touchscreen with its own controller.
 
 ## Docs
 
@@ -19,6 +19,7 @@ Split keyboards generated entirely from Python, wired or wireless from the same 
   - **[Modules](docs/modules.md):** the bays, and the modules that go in them.
   - **[Pointing modules](docs/pointing.md):** what the ball and the pad do, and the keys that tune them.
   - **[Module port](docs/port.md):** the 22 contacts between a half and its module, and what they are good for.
+  - **[A module with its own controller](docs/own-controller.md):** how to make one of your own, without touching the keyboard's firmware.
   - **[Case](docs/case.md):** the four printed parts, the tent, the openings, printing, screws.
   - **[Firmware](docs/firmware.md):** QMK and ZMK, the keymap, putting it on.
   - **[Ordering](docs/ordering.md)** and the **[build guide](docs/building.md):** from an empty desk to a keyboard.

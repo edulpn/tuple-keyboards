@@ -2,7 +2,7 @@
 
 [Home](../README.md) › Docs › [Modules](modules.md) › Pointing modules
 
-A ball or a pad in the [bay](modules.md#bays), on either half or on both. They all behave the same, by cable and over Bluetooth, because both [firmwares](firmware.md) run the same code. No layer comes and goes with the pointer: the keys always do what they did.
+A ball, a pad or a scroll dial in the [bay](modules.md#bays), on either half or on both. They all behave the same, by cable and over Bluetooth, because both [firmwares](firmware.md) run the same code. No layer comes and goes with the pointer: the keys always do what they did.
 
 ## In use
 
@@ -14,6 +14,7 @@ A ball or a pad in the [bay](modules.md#bays), on either half or on both. They a
 | tap the two inner thumb keys | left click on the right half's, right click on the left half's |
 | hold `Enter` and press `N` or `H` | right click, `Y` a middle click: so the hand on the ball can do everything by itself |
 | hold `fn` and press `F`, `D` or `S` | left, right and middle click, for the left hand |
+| turn the [dial](../plugins/modules/dial_as5600/README.md) | it scrolls, whatever is held |
 | on the [trackpad](../plugins/modules/trackpad_tps43/README.md) | tap for a click, tap with two fingers for a right click, move two fingers to scroll |
 
 - **While you type it keeps still:** for 0.2 s after a key the pointer doesn't move, as the hand may only have brushed it. Modifiers and mouse buttons don't count as typing.
@@ -56,9 +57,10 @@ The code is among that of [all modules](code.md#the-modules-firmware), in [`buil
 What matters for how it feels:
 
 - **The sensor stays awake.** The trackball's would doze off an eighth of a second after the ball stops, and be late for the next movement. By cable it never rests. On battery it does so after 8 s, in three stages: it still looks every 20 ms for more than a minute, then every 40 ms, and after ten minutes every 100 ms. So the first movement never comes more than 0.1 s late.
-- **Nothing is lost between the halves.** The wired link only carries the latest report, so a half sends how far its module has gone in all, and the other one takes the difference.
+- **Little is lost between the halves.** The wired link only carries the latest report, so a half sends how far its module has gone in all, and the other one takes the difference: a report that goes missing costs nothing. Over Bluetooth it sends what has changed, and keeps that until the radio takes it. Only what is on its way when the connection breaks is lost.
 - **Slow movements are smooth.** The ball is read at 1600 counts per inch, twice as finely as the pointer moves, and what is left over from one report counts in the next.
 - **A held key works at once.** Both firmwares take up to 0.4 s to tell a held `Enter` from a tapped one. The pointer doesn't wait for that, or a quick scroll would first push it out of the window. Only when a mouse button goes down meanwhile does it wait, to see whether you drag. Nor does a click with another key: once `N` has been tapped while `Enter` is down, `Enter` counts as held.
+- **A button can be held** on either half for as long as one likes. The half without the computer says again every 200 ms that it is down, and if that stops for a second, the other one lets go of it.
 - **A button doesn't stick.** While the radio is busy, the wireless half that talks to the computer adds up movement and only passes it on once the last of it has gone, so that there is room for the end of a click. With a pointer on both halves, the other one keeps half a second of movement.
 - **A sensor that fails for a moment** is found and set up again: the trackball's within 2 s, or 5 s on battery. The trackpad watches itself, and says so when it has started anew. After half a minute without a key a wireless half only looks at either when something moves or a key is pressed.
 

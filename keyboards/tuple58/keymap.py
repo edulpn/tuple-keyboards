@@ -10,7 +10,8 @@ LAYERS = (
         LCtrl   A       S       D       F       G           H       J       K       L       ;       '
         LShift  Z       X       C       V       B           N       M       ,       .       /       RShift
                         LAlt    LGui    @fn     Space Mouse2/@aim  Mouse1  Enter/@scroll Bksp @system RGui
-    """, ("VolDown", "VolUp", "Mute")),
+    """, ("VolDown", "VolUp", "Mute"),
+        (("VolDown", "VolUp"), ("ScreenDown", "ScreenUp"), ("PtrSlower", "PtrFaster"), ("PtrScrollSlower", "PtrScrollFaster"))),
     # Mouse buttons under the left hand, as the right one is on the trackpad. Alt and Gui once more, as the thumb that has them holds fn
     Layer("fn", """
         `       F1      F2      F3      F4      F5          F6      F7      F8      F9      F10     Esc

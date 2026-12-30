@@ -78,6 +78,12 @@ RESET_BUTTON = Part("button-6mm", "6 mm push button, through-hole", "button-6mm"
 ENCODER = Part("ec11e", "rotary encoder with a push button (Alps EC11E)", "ec11-switch", 6.5, "EC11E15244G1", "C370970")
 OLED_091 = Part("oled-0.91", "0.91 inch OLED screen on its small board, 128 x 32, SSD1306, I2C, four holes at one end, 39 × 13 mm at most",
                 "screen-wires", 0.0, "HS91L02W2C01", "C5248081")
+SLIDER = Part("pta1543", "slider, 15 mm, 100 kΩ linear, 15 mm lever (Bourns PTA1543)", "pta1543", 6.5, "PTA1543-2015CPB104")
+ADS1115 = Part("ads1115", "16-bit ADC with four inputs, VSSOP-10 (TI ADS1115)", "msop-10-below", 1.1, "ADS1115IDGSR", "C37593")
+AS5600 = Part("as5600", "magnetic angle sensor, SO-8 (ams AS5600)", "soic-8-above", 1.75, "AS5600-ASOM", "C499458")
+TOGGLE = Part("mts-102", "toggle switch, on-on, M6 thread, straight pins 4.7 mm apart (Yuen Fung MT-0-102-A101-M200-RS, MTS-102 type)",
+              "toggle-mts-102", 9.5, "MT-0-102-A101-M200-RS", "C1788492")
+WIRES = Part("adapter-wires", "six holes for thin wires", "adapter-wires", 0.0, bought=False)
 TPS43 = Part("tps43", "trackpad, Azoteq TPS43", "tps43-pads", 2.0, "TPS43-201A-S", "C7073363")
 PMW3610 = Part("pmw3610", "laser motion sensor, PixArt PMW3610DM-SUDU", "pmw3610-below", 1.7, "PMW3610DM-SUDU", "C42442560")
 REGULATOR_1V8 = Part("xc6206-1v8", "1.8 V regulator, SOT-23 (Torex XC6206P182MR)", "sot-23-above", 1.3, "XC6206P182MR", "C21659", value=1.8)

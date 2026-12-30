@@ -1,4 +1,4 @@
-// A module's screen, an OLED of 128 dots across with an SSD1306 on I2C. It shows the layer, and whether caps lock is on.
+// A module's screen, an OLED of 128 dots across with an SSD1306 or an SH1106 on I2C. It shows the layer, and whether caps lock is on.
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>

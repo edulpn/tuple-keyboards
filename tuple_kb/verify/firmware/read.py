@@ -5,6 +5,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 SIDES = ("lhs", "rhs")
+TURNING = ("knob", "slider_1", "slider_2", "slider_3", "slider_4")          # on a half's module, in the order of core/bay.h
 Layer = tuple[tuple[str, ...], tuple[tuple[str, str], ...]]     # the keys, in the layout's order; each knob turned left and right
 
 
@@ -97,7 +98,7 @@ def _numbered(names: Iterable[str]) -> tuple[str, ...]:
 
 
 def _qmk_layers(keymap: str) -> tuple[Layer, ...]:
-    turns = dict(re.findall(r"\[(\w+)\] = \{ (ENCODER.*) \},", keymap))
+    turns = dict(re.findall(r"\[(\w+)\] = \{\n( *ENCODER.*?)\n    \},", keymap, re.DOTALL))
     return tuple((tuple(code.strip() for code in re.split(r",(?![^(]*\))", codes)),
                   tuple(re.findall(r"ENCODER_CCW_CW\((\w+), (\w+)\)", turns.get(name, ""))))
                  for name, codes in re.findall(r"\[(\w+)\] = LAYOUT\((.*?)\n    \)", keymap, re.DOTALL))
@@ -136,7 +137,7 @@ def _qmk_bays(files: Mapping[str, str], defines: Mapping[str, str], board: Mappi
     heard = (all_code and all(line in rules for line in ("POINTING_DEVICE_ENABLE = yes\n", "POINTING_DEVICE_DRIVER = custom\n"))
              and {"SPLIT_POINTING_ENABLE", "POINTING_DEVICE_COMBINED"} <= set(defines))
     turns = (all_code and board["features"].get("encoder") and board.get("encoder", {}).get("driver") == "custom"
-             and defines.get("NUM_ENCODERS_LEFT") == defines.get("NUM_ENCODERS_RIGHT") == "1")
+             and defines.get("NUM_ENCODERS_LEFT") == defines.get("NUM_ENCODERS_RIGHT") == str(len(TURNING)))
     lines = tuple(re.findall(r"\w+", defines.get("MODULE_LINES", "")))
     i2c = (defines.get("I2C1_SDA_PIN", ""), defines.get("I2C1_SCL_PIN", ""))
     return dict.fromkeys(SIDES, Bay(lines, i2c, heard, bool(turns), _clock(files)))
@@ -199,9 +200,10 @@ def _zmk_bays(files: Mapping[str, str], shared: str, halves: Mapping[str, str]) 
         pins = dict(re.findall(r"NRF_PSEL\(TWIM_(\w+), (\d, \d+)\)", bus))
         i2c = tuple("P{}.{:02d}".format(*map(int, pins.get(name, "9, 0").split(", "))) for name in ("SDA", "SCL"))
         heard = on and bool(listens) and (side in listens or passed_on) and ("on-rhs;" in node) == (side == "rhs")
-        turns = ('compatible = "tuple,knob";' in _node(shared, rf"knob_{side}: knob_{side}")
-                 and 'status = "okay"' in _node(text, f"&knob_{side}")
-                 and [f"knob_{one}" for one in SIDES] == re.findall(r"&(\w+)", _property(shared, "sensors"))
+        nodes = [_node(shared, f"{name}_{side}: {name}_{side}") for name in TURNING]
+        turns = (all('compatible = "tuple,knob";' in node and f"which = <{n}>;" in node for n, node in enumerate(nodes))
+                 and all('status = "okay"' in _node(text, f"&{name}_{side}") for name in TURNING)
+                 and [f"{name}_{one}" for one in SIDES for name in TURNING] == re.findall(r"&(\w+)", _property(shared, "sensors"))
                  and "triggers-per-rotation = <360>;" in shared)            # clicks, as modules/zmk/knob.c counts them
         out[side] = Bay(tuple(_pins(node, "line-gpios")), i2c, heard, turns, _clock(files))
     return out

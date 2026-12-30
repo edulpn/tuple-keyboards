@@ -3,6 +3,7 @@
 #include <string.h>
 #include "bay.h"
 #include "font.h"
+#include "wait.h"
 
 #define ADDRESS 0x3C
 #define COMMANDS 0x00                       // what the bytes after this one are
@@ -18,7 +19,8 @@ static bool turned, lit = true;
 static bool is_ours;                        // it has been told to go dark since it last failed to answer: it may have shown anything
 static bool is_switched;                    // on or off, as it should be
 static uint8_t tries;                       // that failed since it last answered
-static uint32_t failed_at;
+static wait_t next;
+static uint8_t starts_at;                   // the column of the first dot, of 132 on an SH1106
 static uint8_t layer;
 static bool caps, stale;                    // what it says is from before
 static uint8_t dots[MAX_PAGES][WIDTH];
@@ -34,17 +36,29 @@ static bool switch_to(bool on) {
     return command((const uint8_t[]){on ? 0xAF : 0xAE}, 1);
 }
 
+// Screens of 64 rows are sold with either controller, often without saying which. Their status differs in its lower half.
+static bool ask_which(bool *is_1106) {
+    uint8_t status;
+    if (!port_i2c_read(ADDRESS, (const uint8_t[]){COMMANDS}, 1, &status, 1)) return false;
+    *is_1106 = (status & 0x0F) == 0x08 || (status & 0x0F) == 0;
+    return true;
+}
+
 // Before each picture, as it may have lost them: a supply that fails for a moment leaves a screen that answers, and shows nothing.
 static bool set_up(void) {
     const uint8_t small = pages <= 4;
+    bool is_1106 = false;
+    if (!small && !ask_which(&is_1106)) return false;
+    starts_at = is_1106 ? 2 : 0;
     const uint8_t settings[] = {
         0xD5, 0x80, 0xA8, 8 * pages - 1, 0xD3, 0x00, 0x40, 0xDA, small ? 0x02 : 0x12,
-        0x8D, 0x14, 0xD9, 0xF1, 0xDB, 0x40, // its supply is made on the screen
-        0x20, 0x02,                         // a page at a time
+        0xD9, 0xF1, 0xDB, 0x40,
         turned ? 0xA0 : 0xA1, turned ? 0xC0 : 0xC8,
         0x81, 0x8F, 0xA4, 0xA6,
+        is_1106 ? 0xAD : 0x8D, is_1106 ? 0x8B : 0x14,           // its supply is made on the screen
+        0x20, 0x02,                         // a page at a time, which is all that an SH1106 can. So it doesn't know this
     };
-    return command(settings, sizeof(settings));
+    return command(settings, sizeof(settings) - (is_1106 ? 2 : 0));
 }
 
 static uint8_t doubled(uint8_t four_dots) {
@@ -100,7 +114,8 @@ void screen_light(bool on) {
 static bool send_some(void) {
     uint8_t page = sent / WIDTH, column = sent % WIDTH, message[1 + AT_ONCE] = {DOTS};
     memcpy(message + 1, &dots[page][column], AT_ONCE);
-    if (!command((const uint8_t[]){0xB0 | page, column & 0x0F, 0x10 | column >> 4}, 3)) return false;
+    uint8_t at = column + starts_at;
+    if (!command((const uint8_t[]){0xB0 | page, at & 0x0F, 0x10 | at >> 4}, 3)) return false;
     if (!port_i2c_write(ADDRESS, message, sizeof(message))) return false;
     sent += AT_ONCE;
     return true;
@@ -127,8 +142,7 @@ static bool has_work(void) {
 
 uint16_t screen_rest(void) {
     if (!has_work()) return FOREVER;
-    uint32_t waited = port_now() - failed_at;
-    return tries && waited < RETRY_MS ? RETRY_MS - waited : 0;
+    return tries ? wait_left(&next) : 0;
 }
 
 void screen_task(void) {
@@ -138,7 +152,7 @@ void screen_task(void) {
         return;
     }
     tries++;
-    failed_at = port_now();
+    wait_for(&next, RETRY_MS);
     stale = true;
     is_ours = false;
 }

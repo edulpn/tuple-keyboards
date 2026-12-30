@@ -4,7 +4,8 @@
 #include <stdint.h>
 #include "port.h"
 
-typedef enum { NO_SENSOR, PMW3610, IQS5XX, SENSORS } sensor_t;
+typedef enum { NO_SENSOR, PMW3610, IQS5XX, AS5600, OWN, SENSORS } sensor_t;
+#define LAST_ASKED IQS5XX                   // up to there each is asked in turn. A module with one of the others has resistors: bay.h
 
 typedef struct {
     uint8_t turn;                           // quarter turns clockwise, as it is mounted
@@ -23,7 +24,8 @@ typedef struct {
     int32_t x, y;                           // counts since the last look: to the right, and towards the user
     bool news;                              // false: nothing has happened, and the rest says nothing
     bool scrolls;                           // the movement is that of fingers that scroll
-    uint8_t tapped;                         // mouse buttons
+    uint8_t tapped, held;                   // mouse buttons: pressed and let go of again, and those that are down
+    int16_t h, v;                           // the wheel, for a module that says so itself: as in pointer.h
 } motion_t;
 
 #define START_DONE (-1)
@@ -34,8 +36,9 @@ typedef struct {
     bool (*look)(const pointing_t *settings, motion_t *motion);     // false: it doesn't answer, or has lost its settings
     bool (*works)(const pointing_t *settings);                      // asked now and then: false as above. NULL: it sees to that
     void (*sleep)(void);                    // NULL: it does so by itself
-    line_t event_line;                                         // that changes when there is something to look at
+    line_t event_line;                                          // that changes when there is something to look at, or NO_LINE
     bool event_level;                                           // of that line then
+    bool says_as_seen;                                          // it is the same whichever way round the module goes in
 } sensor_driver_t;
 
-extern const sensor_driver_t pmw3610_driver, iqs5xx_driver;
+extern const sensor_driver_t pmw3610_driver, iqs5xx_driver, as5600_driver, own_driver;

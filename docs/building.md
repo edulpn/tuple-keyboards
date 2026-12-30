@@ -6,7 +6,7 @@ From loose parts to a keyboard. [Ordering](ordering.md) has what to get first.
 
 **Nobody has built one yet.** The steps follow from the design and its [checks](checks.md), and will change with the first build.
 
-**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw (for the M3 ones, one whose shaft is at least 25 mm long and thinner than 6 mm: their heads lie deep in the case, where a common bit doesn't fit), a magnifier, tips for the iron that fit M2 and M3 inserts (the M2 one no wider than 3.8 mm over its last 4 mm: the lid's inserts sit down a narrow hole), a paper clip for the reset button. Tape to cover the encoder's pins, for a knob. For the trackball also polyimide (Kapton) tape, a caliper, fine sandpaper, a needle, a 2 mm drill, three wooden toothpicks and gel superglue.
+**Tools:** a soldering iron with a fine tip, thin solder, flux, tweezers, a multimeter, side cutters, a screwdriver for each screw (for the M3 ones, one whose shaft is at least 25 mm long and thinner than 6 mm: their heads lie deep in the case, where a common bit doesn't fit), a magnifier, tips for the iron that fit M2 and M3 inserts (the M2 one no wider than 3.8 mm over its last 4 mm: the lid's inserts sit down a narrow hole), a paper clip for the reset button. Tape to cover the encoder's pins, for a knob. For the dial thin and gel superglue, for the toggle switches a thin open spanner of 8 mm, for the touchscreen a hot glue gun. For the trackball also polyimide (Kapton) tape, a caliper, fine sandpaper, a needle, a 2 mm drill, three wooden toothpicks and gel superglue.
 
 **On this page:** [1 Sort the boards](#1-sort-the-boards) · [2 Small parts](#2-small-parts) · [3 Jumpers](#3-solder-jumpers) · [4 Large parts](#4-large-parts) · [5 Battery](#5-battery-wireless-only) · [6 Measure](#6-measure-before-the-controller) · [7 Controller](#7-controller) · [8 Try it](#8-try-it) · [9 Modules](#9-modules) · [10 Case](#10-case) · [Taking it apart](#taking-it-apart) · [Wireless later](#from-wired-to-wireless-later) · [If something doesn't work](#if-something-doesnt-work)
 
@@ -97,14 +97,14 @@ A key that is dead: look at its diode and its socket. A whole row or column: loo
 
 ## 9. Modules
 
-Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md), [knob and screen](../plugins/modules/knob_oled/README.md#the-screen), [four keys](../plugins/modules/keys_choc4/README.md), [trackball](../plugins/modules/trackball_34/README.md#putting-it-together). The trackball's page has its own steps up to the lid, so skip these for it and go on with the case.
+Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md), [knob and screen](../plugins/modules/knob_oled/README.md#the-screen), [four keys](../plugins/modules/keys_choc4/README.md), [sliders](../plugins/modules/sliders_4/README.md#putting-it-together), [toggle switches](../plugins/modules/switches_4/README.md#putting-it-together), [dial](../plugins/modules/dial_as5600/README.md#putting-it-together), [1.3 inch screen](../plugins/modules/screen_13/README.md#putting-it-together), [touchscreen](../plugins/modules/own_controller/README.md#putting-it-together), [trackball](../plugins/modules/trackball_34/README.md#putting-it-together). The trackball's page has its own steps up to the lid, so skip these for it and go on with the case. The pages of the sliders, the switches, the dial and the two screens have theirs too: take only steps 5 and 6 from here.
 
-1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top. Then measure between the connector's pins as [on the half board](#6-measure-before-the-controller). Two readings are right and no bridge: about 2 kΩ between 20 and 21 on the four keys, and about 9.4 kΩ between 6 and 7 on the trackpad's board and the knob with a screen.
+1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top. Then measure between the connector's pins as [on the half board](#6-measure-before-the-controller). Two readings are right and no bridge: about 2 kΩ between 20 and 21 on the four keys, and about 9.4 kΩ between 6 and 7 on every board with I2C: those of the trackpad, the screens, the sliders, the dial and the touchscreen. On the toggle switches' board nothing joins 20 and 21.
 2. **Trackpad:** each wire joins two pads of the same name. **On an older trackpad two of them cross,** so [read its names first](../plugins/modules/trackpad_tps43/README.md#the-wires). Don't stick it to the lid yet.
 3. **Knob:** the diode's stripe goes on the side with the printed one. Cut the encoder's pins short and tape them over.
 4. **Four keys:** the sockets and the two 1 kΩ resistors go underneath. The resistors go in either way round.
 5. **Measure** with the cable in and no power anywhere: VCC and GND at the controller must not be connected. A cable that sits one contact off joins them.
-6. **Try it.** The cable's contacts face the board at both ends: down on the half board, up on the knob, the trackpad and the four keys. At each end fold the connector's bar up with a fingernail, push the cable in straight until it stops, and fold the bar down. It breaks if the cable is pulled or pushed with the bar down.
+6. **Try it.** The cable's contacts face the board at both ends: down on the half board, up on the module's board. Where the connector is on top of that board, as on the toggle switches and the dial, they face down there too. At each end fold the connector's bar up with a fingernail, push the cable in straight until it stops, and fold the bar down. It breaks if the cable is pulled or pushed with the bar down.
 
 ## 10. Case
 
@@ -115,7 +115,8 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 | the frame's seven holes, from below | M3 |
 | the plate's four holes, from below | M2 |
 | the frame's five holes round the lid, from above | M2, pushed on down to where the hole narrows, its top 3.6 mm below the frame's |
-| the four posts under the knob's lid, with or without a screen, and under the trackball's | M2 |
+| the four posts under the lid of the knob, with or without a screen, the trackball, the sliders and the dial | M2 |
+| the four holes of the touchscreen's bezel, from below | M2 |
 
 **Foam,** 5 mm wide: on the tub's ledge, under the frame's edge opposite it, on the three pillars, and on the end of the post under the lid, which holds the board down beside the reset button. The ledge is narrower than the tape in a few places: trim it there.
 
@@ -130,9 +131,9 @@ Each has its own small board, and its page has the details: [knob](../plugins/mo
 3. **Wireless:** stick the battery into its place on the tub's floor with two strips of double-sided foam tape, 1 mm thick and in one layer: the trackball's board is close above it, and a cell swells as it ages. The end with the wires goes to the back. It must not rattle, and nothing sharp may touch it. With the switch off, lead its wires to the socket and plug it in; they have to reach while you hold the plate over the tub.
 4. Lower the plate with the board into the tub.
 5. Put the frame on, hold both together and turn them over. Put in the seven M3 screws, first loosely, then crosswise until they are snug.
-6. Screw the knob's board to its lid, or stick the trackpad into its pocket. The trackball's board is under its cup already. The four keys' switches click into the lid and hold their board. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
+6. Screw the knob's board to its lid, or stick the trackpad into its pocket. The trackball's board is under its cup already. The four keys' switches click into the lid and hold their board, the toggle switches hold theirs by their nuts. **On the right half the trackpad's notch points to the front,** towards you. It also fits the other way round, and then the pointer runs backwards.
 7. Stick the five feet into the rings under the tub, while there is no ball that could fall out.
-8. Plug the flat cable in, lay the lid in place without pinching it ([the trackball's](../plugins/modules/trackball_34/README.md#into-the-case) takes a small detour), and put in the five M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
+8. Plug the flat cable in, lay the lid in place without pinching it ([the trackball's](../plugins/modules/trackball_34/README.md#into-the-case) and the dial's take a small detour), and put in the five M2 × 6 screws. Snug is enough: the lid is only 2 mm thick.
 9. Put the keycaps and the knob on, and lay the ball in. [Daily use](daily-use.md) says how it is used.
 
 Press the plate hard at each corner: it gives about 0.2 mm, which is easier to feel than to see, and has to come back. If a corner doesn't move at all, something touches there.
@@ -157,8 +158,11 @@ Then put the wireless [firmware](firmware.md#putting-it-on) on.
 | what | look at |
 |---|---|
 | the LEDs are dark from one on | its joints and those of the one before it: ground at the printed corner, and no bridge |
+| a slider sets the wrong volume | [push it to an end once](../plugins/modules/sliders_4/README.md#what-they-do) |
+| the dial does nothing | its magnet: [the common kind doesn't work](../plugins/modules/dial_as5600/README.md#parts-to-look-out-for) |
+| keys do odd things | a [toggle switch](../plugins/modules/switches_4/README.md) that is on keeps its layer on |
 | the pointer moves in jumps, or hardly | [the ball's height](../plugins/modules/trackball_34/README.md#putting-it-together), and whether both tapes are off the sensor |
-| a module does nothing | its flat cable: contacts to the board at both ends, straight, the bars closed. It is only looked for when the half gets its power, so take that off for a moment. Then the fuse beside the battery switch. On the knob's and the keys' boards: the 1 kΩ resistors, which [say what it is](modules.md#how-a-half-knows-its-module). A trackpad: [the order of its wires](../plugins/modules/trackpad_tps43/README.md#the-wires) |
+| a module does nothing | its flat cable: contacts to the board at both ends, straight, the bars closed. It is only looked for when the half gets its power, so take that off for a moment. Then the fuse beside the battery switch. On every board but the trackball's and the trackpad's: the 1 kΩ resistors, which [say what it is](modules.md#how-a-half-knows-its-module). A trackpad: [the order of its wires](../plugins/modules/trackpad_tps43/README.md#the-wires) |
 | no drive after pressing reset twice | the cable, the reset button's joints, and whether the controller [has its firmware yet](firmware.md#putting-it-on) |
 | the right half types the left half's keys | the RHS jumper is open |
 | the other half is dead, wired | the 5 V jumpers, the fuse, and whether the link cable has data lines |

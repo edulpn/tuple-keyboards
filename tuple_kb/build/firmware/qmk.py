@@ -3,6 +3,7 @@ import json
 from collections.abc import Mapping
 
 from tuple_kb.build.firmware import common, keycodes, modules
+from tuple_kb.core.firmware import SLIDERS
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Signal
 
@@ -44,7 +45,7 @@ def _defines(design: Design) -> dict[str, str]:
     return {
         "SPLIT_POINTING_ENABLE": "", "POINTING_DEVICE_COMBINED": "", "MOUSE_EXTENDED_REPORT": "", "QUICK_TAP_TERM": "0",
         "SPLIT_ACTIVITY_ENABLE": "", "SPLIT_LAYER_STATE_ENABLE": "", "SPLIT_LED_STATE_ENABLE": "",       # for the screens
-        "NUM_ENCODERS_LEFT": "1", "NUM_ENCODERS_RIGHT": "1",
+        "NUM_ENCODERS_LEFT": str(1 + SLIDERS), "NUM_ENCODERS_RIGHT": str(1 + SLIDERS),
         "EECONFIG_KB_DATA_SIZE": str(2 * modules.TUNINGS),
         **_matrix_pins(design),
         "MODULE_LINES": f"{{ {', '.join(modules.port_pin(design, signal) for signal in modules.LINES)} }}",
@@ -127,8 +128,10 @@ def _keymap(design: Design) -> str:
     out += "};\n"
     out += "\n#if defined(ENCODER_MAP_ENABLE)\nconst uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {\n"
     for layer in layers:
-        turned = f"ENCODER_CCW_CW({', '.join(keycodes.qmk(name, known, lacks) for name in layer.knob[:2])})"
-        out += f"    [{keycodes.layer(layer.name, known)}] = {{ {', '.join([turned] * len(common.SIDES))} }},\n"
+        turned = [f"ENCODER_CCW_CW({', '.join(keycodes.qmk(name, known, lacks) for name in one)})"
+                  for one in common.turns(design, layer) or [("___", "___")] * (1 + SLIDERS)]
+        half = ", ".join(turned)
+        out += f"    [{keycodes.layer(layer.name, known)}] = {{\n" + f"        {half},\n" * len(common.SIDES) + "    },\n"
     out += "};\n#endif\n"
     return out
 

@@ -50,7 +50,8 @@ def checks(design: Design) -> Iterator[Check]:
         work += [(_print, name, body, tent, side) for name, body in whole.items() if side == "lhs" or name == "lid"]
         work += [(_print, name, cad.stood(cad.build(solid), up), None, side) for name, (solid, up) in own.items()]
         modules = tuple(module.id for module in design.halves[side].modules.values())
-        work += [(_together, whole, held_by, tent, side), (_fits, whole, some, side, modules),
+        with_own = whole | {name: cad.build(solid) for name, (solid, _) in own.items() if name in held_by}
+        work += [(_together, with_own, held_by, tent, side), (_fits, whole, some, side, (*modules, *own)),
                  (rests.foam, whole, tent, rests.places(design), side),
                  (_soft_foam, whole["tub"], [solid for solid in some if solid.name in ("cable", "battery", *modules)], tent,
                   rests.places(design), side), (rests.posts, whole["lid"], rests.rings(design, side), side)]
@@ -91,7 +92,8 @@ def _seam(lid: cad.Body, frame: cad.Body, side: str) -> Iterator[Check]:
 
 
 def _fits(bodies: Bodies, inside: list[Solid], side: str, modules: Collection[str]) -> Iterator[Check]:
-    return fits(bodies, {solid.name: cad.gather(solid) for solid in inside}, side, modules)
+    whole = {solid.name: cad.gather(solid) if len(solid.steps) == 1 else cad.build(solid) for solid in inside}
+    return fits(bodies, whole, side, modules)
 
 
 def printed(bodies: Bodies, tent: Tent | None, side: str) -> Iterator[Check]:

@@ -37,7 +37,7 @@ A wireless keyboard remembers five computers.
 ## Battery
 
 - **Charge each half by itself,** at its own USB port, [with its switch on](power-and-link.md#battery). From empty that takes five to six hours.
-- **After 2 hours without a key, the knob or the pointer a half sleeps,** unless it is on USB. Press a key on each half to wake both; the trackpad and the ball don't wake it. Nor do they wake a sleeping computer, on any keyboard: press a key for that.
+- **After 2 hours without a key, the knob or the pointer a half sleeps,** unless it is on USB. Press a key on each half to wake both; the trackpad, the ball, the dial and the sliders don't wake it. Nor do they wake a sleeping computer, on any keyboard: press a key for that.
 - **When it is empty,** any USB charger will do, also for the half that doesn't talk to the computer. Leave its switch on.
 - **To replace one that is old or has swollen:** switch off, open the case and pull its plug out. Then take dental floss or a strong thread, lead it under the cell through the two gaps in the frame round it (towards the keys it comes up in the notch of the raised floor; tweezers help), and saw through the foam tape. **Never pry with metal or bend it:** a cell that is pierced burns. It goes to a battery collection point.
 
@@ -45,12 +45,12 @@ A wireless keyboard remembers five computers.
 
 1. **Power off:** USB out, and the battery's switch off.
 2. **With a trackball, take the ball out first.** It falls out when the lid is tipped.
-3. Take the lid's five screws out, lift the lid, and take the module's flat cable out of the half board. The trackball's lid comes out [the way it went in](../plugins/modules/trackball_34/README.md#into-the-case), a little sideways: straight up, the cable's end catches under the half board.
+3. Take the lid's five screws out, lift the lid, and take the module's flat cable out of the half board. The trackball's and the dial's lids come out [the way it went in](../plugins/modules/trackball_34/README.md#into-the-case), a little sideways: straight up, the cable's end catches under the half board.
 4. Put the other module in with its own lid, and the power back on. That is all: the half finds out by itself [what it has now](modules.md#how-a-half-knows-its-module), and the firmware stays as it is.
 
 **Never with the power on.** The flat cable has the supply beside the signals, and a half only looks for its module when it starts.
 
-Any module goes on either half, also two of a kind. The ball and the pad each keep the speed and the angle that you [set for them](pointing.md#making-it-yours), on each half.
+Any module goes on either half, also two of a kind. Only the [touchscreen](../plugins/modules/own_controller/README.md) needs a wired keyboard. The ball and the pad each keep the speed and the angle that you [set for them](pointing.md#making-it-yours), on each half.
 
 ## If something is wrong
 

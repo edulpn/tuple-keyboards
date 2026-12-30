@@ -20,7 +20,8 @@ typedef struct {
 
 extern pointer_t pointer;
 
-void pointer_start(bool on_rhs);            // asks each sensor in turn until one answers. Without this nothing below does anything
+void pointer_start(sensor_t only, bool on_rhs);     // asks that one, or with NO_SENSOR each in turn, until one answers. Without this nothing
+                                            // below does anything
 void pointer_task(void);
 void pointer_sleep(void);                   // its lines are the caller's to let go of
 uint16_t pointer_rest(void);                // the ms until pointer_task has something to do, if its lines stay as they are

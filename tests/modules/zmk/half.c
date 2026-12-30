@@ -12,6 +12,8 @@
 //   press LINE, release LINE     a key of the module         turn N           its knob, by changes of the contacts
 //   caps 0|1           the computer's light for it. `layers` and this tell the screens         screen           see oled.c
 //   told N             what the other half says that the screen shows
+//   off N              another key for layer N is let go of        on      which layers are
+//   link 0|1           to the half with the computer
 // It says TYPE CODE VALUE SYNC of every event as it is sent, `key POSITION DOWN`, `clicks N` of the knob and `other N`, which is what the
 // other half's screen is to show.
 #include <stdio.h>
@@ -196,28 +198,38 @@ uint32_t k_uptime_get_32(void) { return now / 1000000; }
 
 // ---- the module's keys and knob, and the screens
 
-extern const void *const device_tuple_knob_0;
+extern const struct device device_tuple_knob_0, device_tuple_knob_1, device_tuple_knob_2, device_tuple_knob_3, device_tuple_knob_4;
+static const struct device *const knobs[] = {&device_tuple_knob_0, &device_tuple_knob_1, &device_tuple_knob_2, &device_tuple_knob_3,
+                                             &device_tuple_knob_4};
 extern const struct device behavior_tuple_behavior_show_0;
 static const struct sensor_trigger any = {SENSOR_CHAN_ROTATION};
-#define knob_does ((const struct sensor_driver_api *)device_tuple_knob_0)
+
+#if CENTRAL
+static void keymap_hears(struct zmk_position_state_changed event);
+#else
+static void keymap_hears(struct zmk_position_state_changed event) {}
+#endif
 
 int raise_zmk_position_state_changed(struct zmk_position_state_changed event) {
     if (event.source != ZMK_POSITION_STATE_CHANGE_SOURCE_LOCAL || event.timestamp != k_uptime_get()) stop("not a key of this half");
     printf("key %d %d\n", (int)event.position, event.state);
+    keymap_hears(event);
     return 0;
 }
 
 static void turned(const struct device *knob, const struct sensor_trigger *trigger) {
+    const struct sensor_driver_api *knob_does = knob->api;
     struct sensor_value degrees;
     if (trigger != &any || knob_does->sample_fetch(knob, trigger->chan)) stop("not the knob");
     knob_does->channel_get(knob, SENSOR_CHAN_ROTATION, &degrees);
-    printf("clicks %d\n", degrees.val1);
+    for (size_t i = 0; i < ARRAY_SIZE(knobs); i++)
+        if (knob == knobs[i]) printf(i ? "clicks %d of %d\n" : "clicks %d\n", degrees.val1, (int)i);
 }
 
 static void show(uint32_t what) {
     const struct behavior_driver_api *does = behavior_tuple_behavior_show_0.api;
     struct zmk_behavior_binding binding = {"show", what, 0};
-    does->binding_pressed(&binding, (struct zmk_behavior_binding_event){0});
+    does->binding_pressed(&binding, (struct zmk_behavior_binding_event){.timestamp = 0});
 }
 
 #if CENTRAL
@@ -251,6 +263,9 @@ uint8_t zmk_keymap_highest_layer_active(void) { return 31 - __builtin_clz(layers
 #define KEYS(one, two, three) {{one, 0, 0}, {two, 0, 0}, {three, 0, 0}}
 static const struct zmk_behavior_binding keymap[][3] = {KEYS("kp", "kp", "mkp"), KEYS("trans", "trans", "trans"), KEYS("mkp", "trans", "trans")};
 const struct zmk_behavior_binding *zmk_keymap_get_layer_binding_at_idx(uint8_t layer, uint16_t key) {
+    static const struct zmk_behavior_binding switches[] = {{"mo", 2, 0}, {"mo", 1, 0}, {"mo", 4, 0}, {"mo", 5, 0}}, none = {"trans", 0, 0};
+    if (key >= SWITCHES_FROM && key < SWITCHES_FROM + 4) return layer ? &none : &switches[key - SWITCHES_FROM];
+    if (key >= 59) return &none;
     return &keymap[layer == HELD_LAYER ? 2 : layer > 0][key];
 }
 struct zmk_hid_mouse_report *zmk_hid_get_mouse_report(void) { return &mouse; }
@@ -275,7 +290,23 @@ const struct device *zmk_behavior_get_binding(const char *name) {
 }
 
 // ZMK's own hold-tap: by the time between the two events. What it makes of them is the same as its `behavior_hold_tap.c` does.
+extern int (*tuple_stay_hears_zmk_position_state_changed)(const zmk_event_t *), (*tuple_stay_layers_hears_zmk_layer_state_changed)(const zmk_event_t *);
+
+static void layer_is(uint8_t layer, bool on) {
+    if ((layers >> layer & 1) == on) return;
+    WRITE_BIT(layers, layer, on);
+    tuple_stay_layers_hears_zmk_layer_state_changed((const zmk_event_t *)&(struct zmk_layer_state_changed){layer, on});
+}
+
+// ZMK's keymap, which may well come before our listener
+static void keymap_hears(struct zmk_position_state_changed event) {
+    const struct zmk_behavior_binding *does = zmk_keymap_get_layer_binding_at_idx(0, event.position);
+    if (!strcmp(does->behavior_dev, "mo")) layer_is(does->param1, event.state);
+    tuple_stay_hears_zmk_position_state_changed((const zmk_event_t *)&event);
+}
+
 int zmk_behavior_invoke_binding(const struct zmk_behavior_binding *binding, struct zmk_behavior_binding_event event, bool pressed) {
+    if (!strcmp(binding->behavior_dev, "mo") && pressed) return layer_is(binding->param1, true), 0;
     if (strcmp(binding->behavior_dev, "hold-tap") || binding->param1 != HELD_LAYER || binding->param2 != 40) stop("not the key it was");
     if (pressed) down_at = event.timestamp;
     else printf("%d\n", event.timestamp <= down_at + TAPPING_TERM);
@@ -285,13 +316,15 @@ int zmk_behavior_invoke_binding(const struct zmk_behavior_binding *binding, stru
 static void use_key(const struct device *of, uint32_t one, uint32_t two, bool down) {
     const struct behavior_driver_api *does = of->api;
     struct zmk_behavior_binding binding = {"layer-tap", one, two};
-    (down ? does->binding_pressed : does->binding_released)(&binding, (struct zmk_behavior_binding_event){k_uptime_get_32()});
+    (down ? does->binding_pressed : does->binding_released)(&binding, (struct zmk_behavior_binding_event){.timestamp = k_uptime_get_32()});
 }
 
 static bool acts(const char *what) {
     int a, b, c, d;
     if (!strcmp(what, "layers") && scanf("%d", &a)) layers = a, tuple_show_hears_zmk_layer_state_changed(NULL);
     else if (!strcmp(what, "caps") && scanf("%d", &a)) caps = a, tuple_show_hears_zmk_layer_state_changed(NULL);
+    else if (!strcmp(what, "off") && scanf("%d", &a)) layer_is(a, false);
+    else if (!strcmp(what, "on")) printf("%d\n", (int)layers);
     else if (!strcmp(what, "button") && scanf("%d", &a)) mouse.body.buttons = a;
     else if (!strcmp(what, "type") && scanf("%i %i", &a, &b) == 2)
         tuple_typing_hears_zmk_keycode_state_changed((const zmk_event_t *)&(struct zmk_keycode_state_changed){a, b, true});
@@ -315,7 +348,14 @@ static bool acts(const char *what) {
 
 #else
 
-static bool acts(const char *what) { return !what; }
+extern int (*tuple_link_hears_zmk_split_peripheral_status_changed)(const zmk_event_t *);
+
+static bool acts(const char *what) {
+    int a;
+    if (strcmp(what, "link") || !scanf("%d", &a)) return false;
+    tuple_link_hears_zmk_split_peripheral_status_changed((const zmk_event_t *)&(struct zmk_split_peripheral_status_changed){a});
+    return true;
+}
 
 #endif
 
@@ -335,7 +375,8 @@ int main(int count, char **arguments) {
     int a, b, c, x, y;
     if (count != 2) return 2;
     module_in(arguments[1]);
-    knob_does->trigger_set(&tuple_module, &any, turned);
+    for (size_t i = 0; i < ARRAY_SIZE(knobs); i++)
+        ((const struct sensor_driver_api *)knobs[i]->api)->trigger_set(knobs[i], &any, turned);
     zephyr_starts();
     while (scanf("%15s", what) == 1) {
         if (!strcmp(what, "run") && scanf("%d", &a)) run(a);
@@ -360,7 +401,7 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "told") && scanf("%d", &a)) show(a);
         else if (!strcmp(what, "screen")) module_says_screen();
         else if (!strcmp(what, "fed")) printf("%d\n", module_fed());
-        else if (!acts(what)) stop(what);
+        else if (!module_does(what) && !acts(what)) stop(what);
         hand_out();
     }
     return 0;

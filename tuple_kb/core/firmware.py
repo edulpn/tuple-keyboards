@@ -20,18 +20,22 @@ class Encoder:
 BUTTON = (Signal.COL1, Signal.ROW4)         # the matrix position that every half keeps for its module's push button
 
 
+SLIDERS = 4                                  # as many as a module can have, as its ADC has inputs
+
+
 @dataclass(frozen=True)
 class Contact:
     """A key on a module's own board that closes one of the port's lines to ground, and its place in mm from the bay's middle."""
     line: Signal
     x: float
     y: float
+    pulled: bool = False            # a resistor on the board holds the line high, so weak that the contact may stay closed on a battery
 
 
 @dataclass(frozen=True)
 class Pointer:
     """What moves the pointer on a module. The code that runs it is in `build/firmware/modules`, the same for both firmwares."""
-    sensor: str                     # a driver in its `core`: "pmw3610", "iqs5xx"
+    sensor: str                     # a driver in its `core`: "pmw3610", "iqs5xx", "as5600", or "own" for a controller on the module
     scroll_step: int                # counts of the sensor that scroll by one step
     turn: int = 0                   # degrees clockwise, in steps of 90: how the sensor sits on the module
     cpi: int = 0                    # counts per inch, for a sensor that can be told
@@ -44,7 +48,7 @@ class Pointer:
 
 @dataclass(frozen=True)
 class Screen:
-    """An OLED with an SSD1306 on I2C at 0x3C, the right way up as the module goes in on the lhs."""
+    """An OLED with an SSD1306 or an SH1106 on I2C at 0x3C, the right way up as the module goes in on the lhs."""
     width: int                      # dots
     height: int
 
@@ -75,4 +79,5 @@ class Layer:
     name: str
     keys: str
     knob: tuple[str, str, str] = ("___", "___", "___")          # turned left, turned right, pressed: on whichever half it is
+    sliders: tuple[tuple[str, str], ...] = (("___", "___"),) * SLIDERS     # each one towards the user, and away
     modules: Mapping[str, str] = field(default_factory=dict)    # plugin: what the keys on it do, in reading order, if not its own keymap

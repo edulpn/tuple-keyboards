@@ -2,18 +2,22 @@
 //   key ROW COLUMN     goes down on the half, or up again         press LINE, release LINE, turn N     as for bench.c
 //   layer N, caps 0|1  that are on           quiet MS         since the last key           room N           in QMK's queue of clicks
 //   run MS             lets time pass        suspend MS       so does this, while the computer sleeps
-// And what it asks: matrix (the bits of each row), clicks (that came out of the queue: which knob, and 1 for clockwise), screen.
+//   master 0|1         whether the computer is on this half. It is, until this says otherwise
+//   off BITS           QMK switches all layers but these off, and says which are on then: every key of a module is a layer here
+// And what it asks: matrix (the bits of each row), clicks (that came out of the queue, 1 for clockwise), which (the same, and
+// before each what was turned: 0 the knob, from 1 on the sliders), screen.
 #include <stdio.h>
 #include <string.h>
 #include "bench.h"
+#include "core/bay.h"
 #include "encoder.h"
 #include "quantum.h"
 
 static const pin_t rows[] = HALF_ROWS, columns[] = HALF_COLUMNS, lines[] = MODULE_LINES;
 static bool down[ARRAY_SIZE(rows)][ARRAY_SIZE(columns)], driven[32], high[32], pulled_up[32], on_lhs, caps;
 static matrix_row_t matrix[ARRAY_SIZE(rows)];
-static int room = 100, waiting;
-static bool clockwise[100];
+static int room = 100, waiting, master = 1;
+static struct { uint8_t which; bool clockwise; } clicks[100];
 static uint32_t quiet;
 
 layer_state_t layer_state, default_layer_state = 1;
@@ -63,12 +67,24 @@ uint32_t timer_read32(void) { return now / 1000000; }
 // ---- the rest of QMK
 
 bool is_keyboard_left(void) { return on_lhs; }
+bool is_keyboard_master(void) { return master; }
+bool encoder_queue_empty(void) { return !waiting; }
+matrix_row_t matrix_get_row(uint8_t row) {
+    int here = row - (on_lhs ? 0 : ARRAY_SIZE(rows));
+    return here >= 0 && here < (int)ARRAY_SIZE(rows) ? matrix[here] : 0;
+}
+uint16_t keymap_key_to_keycode(uint8_t layer, keypos_t key) {
+    if (layer || key.col < ARRAY_SIZE(columns)) stop("not a module's key in the first layer");
+    return QK_MOMENTARY + 1 + key.row % ARRAY_SIZE(rows);
+}
+layer_state_t layer_state_set_user(layer_state_t state) { return state; }
 led_t host_keyboard_led_state(void) { return (led_t){caps}; }
 uint32_t last_input_activity_elapsed(void) { return quiet; }
 bool encoder_queue_event(uint8_t index, bool way) {
-    if (index != !on_lhs) stop("not this half's knob");
+    if (index / TURNS != !on_lhs) stop("not this half's knob");
     if (waiting >= room) return false;
-    clockwise[waiting++] = way;
+    clicks[waiting].which = index % TURNS;
+    clicks[waiting++].clockwise = way;
     return true;
 }
 
@@ -84,7 +100,11 @@ static void run(int ms) {
 
 // QMK's `protocol_pre_task` stays in a loop then, and only looks whether a key is pressed
 static void suspend(int ms) {
-    for (; ms > 0; ms -= 17, now += 17000000) matrix_scan_custom(matrix);
+    for (; ms > 0; ms -= 17, now += 17000000) {
+        matrix_power_up();
+        matrix_scan_custom(matrix);
+        matrix_power_down();
+    }
 }
 
 int main(int count, char **arguments) {
@@ -101,16 +121,21 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "layer") && scanf("%d", &a)) layer_state = 1 << a;
         else if (!strcmp(what, "caps") && scanf("%d", &a)) caps = a;
         else if (!strcmp(what, "quiet") && scanf("%u", &quiet)) continue;
+        else if (!strcmp(what, "master") && scanf("%d", &master)) continue;
+        else if (!strcmp(what, "off") && scanf("%d", &a)) printf("%d\n", (int)layer_state_set_kb(a));
         else if (!strcmp(what, "room") && scanf("%d", &room)) continue;
         else if (!strcmp(what, "run") && scanf("%d", &a)) run(a);
         else if (!strcmp(what, "suspend") && scanf("%d", &a)) suspend(a);
         else if (!strcmp(what, "screen")) module_says_screen();
         else if (!strcmp(what, "matrix")) for (size_t i = 0; i < ARRAY_SIZE(rows); i++) printf("%d%c", matrix[i], i + 1 < ARRAY_SIZE(rows) ? ' ' : '\n');
-        else if (!strcmp(what, "clicks")) {
+        else if (!strcmp(what, "clicks") || !strcmp(what, "which")) {
             printf("%d", waiting);
-            for (int i = 0; i < waiting; i++) printf(" %d", clockwise[i]);
+            for (int i = 0; i < waiting; i++) {
+                if (what[0] == 'w') printf(" %d", clicks[i].which);
+                printf(" %d", clicks[i].clockwise);
+            }
             puts("");
             waiting = 0;
-        } else stop(what);
+        } else if (!module_does(what)) stop(what);
     }
 }
