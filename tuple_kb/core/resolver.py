@@ -13,7 +13,6 @@ from tuple_kb.core.firmware import BUTTON
 from tuple_kb.core.schematic import MODULE_KEY, MODULE_PORT, RAW, V5
 from tuple_kb.core.signals import JUMPERED, SHARED, SOCKET, Jumper, Signal, bus_instances, can_carry, hole_for
 
-ID_ADDRESS = 0x50        # I2C, kept free on the module port
 KEY_LINES = (Signal.GPIO1, Signal.GPIO2, Signal.SCLK, Signal.MOSI)      # MISO and CS say which module it is: core/straps.py
 OVERLAP_MM2 = 0.01      # less than this is rounding, not an overlap
 
@@ -273,8 +272,6 @@ def _port_problems(modules: Mapping[str, Plugin]) -> Iterator[Problem]:
             yield Problem(Rule.PORT, f"{module.id} needs {net}, which the module port doesn't carry")
         if Signal.LED_DATA in module.needs.signals and RAW not in module.needs.current_ma:
             yield Problem(Rule.PORT, f"{module.id} has lights that don't run from RAW, and behind the keys' LEDs their data is at 5 V")
-        if ID_ADDRESS in module.needs.i2c:
-            yield Problem(Rule.PORT, f"{module.id} is at I2C address {ID_ADDRESS:#04x}, kept for a chip that says what a module is")
 
 
 def _key_problems(modules: Mapping[str, Plugin]) -> Iterator[Problem]:

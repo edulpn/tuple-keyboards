@@ -4,7 +4,7 @@ from dataclasses import replace
 import pytest
 
 from tuple_kb.build import half_board, module_board
-from tuple_kb.core.firmware import ModuleKey
+from tuple_kb.core.firmware import BUTTON, Contact
 from tuple_kb.core.footprints import PORT_ORDER
 from tuple_kb.core.plugin import Kind, Needs, Plugin
 from tuple_kb.core.resolver import ResolveError, resolve
@@ -112,7 +112,7 @@ TO_COME = {
 }
 
 
-def with_module(needs: Needs, build: str, *keys: ModuleKey):
+def with_module(needs: Needs, build: str, *keys: Contact):
     extra = Plugin("extra", Kind.MODULE, "a module made for a test", frozenset({"qmk", "zmk"}), needs, keys=keys,
                    outline=((-5, -5), (5, -5), (5, 5), (-5, 5)))
     builds = {name: replace(b, modules={"rhs": {"inner": "extra"}}) for name, b in TUPLE58.builds.items()}
@@ -122,9 +122,9 @@ def with_module(needs: Needs, build: str, *keys: ModuleKey):
 @pytest.mark.parametrize("build", BUILDS)
 @pytest.mark.parametrize("name", TO_COME)
 def test_it_has_what_a_module_to_come_needs(name, build):
-    """And a key on the free place, beside all of that."""
+    """And the push button that every half has a place for, beside all of that."""
     needs = TO_COME[name]
-    pins = with_module(needs, build, ModuleKey(S.ROW4, S.COL1)).pins
+    pins = with_module(replace(needs, signals=(*needs.signals, *BUTTON)), build).pins
     assert {signal: pins[signal].users[-1] for signal in needs.signals} == dict.fromkeys(needs.signals, "extra")
 
 
@@ -139,30 +139,30 @@ def test_the_lights_of_a_module_get_their_data_on_every_build(build, closed):
     (Needs(signals=(S.COL2,)), "extra needs col2, which the module port doesn't carry"),
     (Needs(key_current_ma={"5V": 2.0}), "extra needs 5V, which the module port doesn't carry"),
     (Needs(signals=(S.LED_DATA,), current_ma={"3V3": 40.0}), "don't run from RAW"),
-    (Needs(signals=I2C, i2c=(0x50,)), "0x50"),
 ])
 def test_what_it_has_not_is_refused(needs, words):
     with pytest.raises(ResolveError, match=words):
         with_module(needs, "wired")
 
 
-KEY = ModuleKey(S.ROW0, S.MOSI)
+KEY = Contact(S.MOSI, 0.0, 0.0)
 
 
 @pytest.mark.parametrize(("signals", "keys", "words"), [
-    ((S.ROW0, S.MOSI), (KEY, KEY), "2 keys on row0 and mosi"),
-    ((S.ROW0,), (KEY,), "a key on mosi, which isn't among the signals"),
-    ((S.ROW0,), (ModuleKey(S.ROW0, S.COL1),), "only row4 with col1 is left free"),
-    ((S.ROW0, S.MOSI), (ModuleKey(S.MOSI, S.ROW0),), "isn't a column and a row"),
-    ((), (ModuleKey(S.ROW4, S.COL2),), "col2, which the module port doesn't carry"),
+    ((S.MOSI,), (KEY, KEY), "2 keys on mosi"),
+    ((S.SCLK,), (KEY,), "a key on mosi, which isn't among the signals"),
+    ((S.ROW0,), (Contact(S.ROW0, 0.0, 0.0),), "a key on row0; it can be on gpio1, gpio2, sclk"),
+    ((S.MISO,), (Contact(S.MISO, 0.0, 0.0),), "a key on miso"),         # that line says which module it is
 ])
 def test_keys_where_a_module_can_have_none_are_refused(signals, keys, words):
     with pytest.raises(ResolveError, match=words):
         with_module(Needs(signals=signals), "wired", *keys)
 
 
-def test_a_key_on_the_free_place_and_keys_on_lines_of_the_module_are_fine():
-    with_module(Needs(signals=(S.ROW0, S.MOSI)), "wireless", KEY, ModuleKey(S.ROW4, S.COL1))
+@pytest.mark.parametrize("build", BUILDS)
+def test_four_keys_and_a_push_button_are_fine(build):
+    lines = (S.GPIO1, S.GPIO2, S.SCLK, S.MOSI)
+    with_module(Needs(signals=(*lines, *BUTTON)), build, *(Contact(line, 0.0, 0.0) for line in lines))
 
 
 def test_the_unregulated_supply_is_the_battery_on_a_wireless_build_and_5_v_on_a_wired_one():

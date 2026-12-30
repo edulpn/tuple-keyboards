@@ -38,7 +38,7 @@ Which pin of which controller each one is: [Controllers](controllers.md#pins).
 
 - **A bus that a module doesn't use is free.** Its lines are then plain GPIOs, so a module without SPI and I2C has eight.
 - **The rows are shared** with the half's own keys. A module may only put keys on them, each with a diode, like [any other key](half-board.md#matrix).
-- **I2C pull-ups are on the module.** Address 0x50 is kept for a small memory chip that says what a module is. No module has one yet.
+- **I2C pull-ups are on the module.**
 - **Logic is 3.3 V, LED data isn't always.** Behind the keys' RGB it comes from the last of them, at 5 V. Otherwise the controller gives it, at 3.3 V.
 - **So a module's lights run from RAW,** through a buffer that is fed from RAW and reads both, such as the half board's own SN74LV1T34. Never put LED data on a pin that takes 3.3 V at most.
 - **RAW comes through a resettable fuse for 0.4 A** on the half board, so a short in the cable or on a module trips it.
