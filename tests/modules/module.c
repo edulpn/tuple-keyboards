@@ -55,6 +55,14 @@ void module_input_low(line_t line) {
     change(line, false);
 }
 
+// The ball's sensor has one line for its data, so a resistor joins two of the port's. It is much weaker than an output and much stronger
+// than a pull-up.
+static bool tied(line_t line) {
+    if (output[LINE_MOSI]) stop("the other end of that line is driven");
+    if ((pulled_up[LINE_MISO] || pulled_up[LINE_MOSI]) && (pulled_down[LINE_MISO] || pulled_down[LINE_MOSI])) stop("two pulls on one line");
+    return !pulled_down[line];
+}
+
 // What the module joins to a line by itself: 0 or 1, or -1 for nothing
 static int held(line_t line) {
     if ((line == LINE_MISO && kind->low_miso) || (line == LINE_CS && kind->low_cs) || pressed[line]) return 0;
@@ -79,6 +87,8 @@ bool module_reads(line_t line) {
     if (loose) return line != LINE_GPIO1;           // it says that there is news, and what it says is all ones
     if (!there) return !pulled_down[line];
     if (held(line) >= 0) return held(line);
+    if (kind->ball && line == LINE_CS && !output[line]) return true;                    // it may well hold its own select high
+    if (kind->ball && line == LINE_MISO && !output[LINE_CS]) return tied(line);
     if (pulled_down[line] && (line == LINE_MISO || line == LINE_CS)) return false;      // a chip that isn't meant leaves them alone
     return kind->ball ? ball_reads(line) : kind->pad ? pad_reads(line) : !pulled_down[line];
 }
@@ -102,6 +112,7 @@ void module_waits(uint32_t us) {
 
 void module_in(const char *name) {
     memset(level, true, sizeof(level));
+    memset(pulled_up, true, sizeof(pulled_up));                 // as QMK leaves the pins that it has no use for
     for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); i++)
         if (!strcmp(kinds[i].name, name)) kind = &kinds[i];
     if (strcmp(kind->name, name)) stop("no module is called that");

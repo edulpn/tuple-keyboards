@@ -1,6 +1,6 @@
 // What is in this half's module bay. The firmware knows every module there is, and finds out when the controller starts which one it has:
-// a module without a chip that could say so has a resistor on MISO, on CS or on both, which holds that line low or high. Without any, one
-// of the sensors answers, or the bay is empty. `modules.c` has the modules: the firmware's generator writes it.
+// a module without a chip that could say so has a resistor that holds MISO low or high, or one that holds CS low, or both. Without any,
+// one of the sensors answers, or the bay is empty. `modules.c` has the modules: the firmware's generator writes it.
 #pragma once
 #include <stdbool.h>
 #include <stdint.h>

@@ -65,6 +65,7 @@ def of(module: Plugin, board: Board) -> Iterator[Check]:
         high = {str(net) for part in board.parts if "pull-up" in part.ref and "3V3" in part.nets.values() for net in part.nets.values()}
         loose = {str(module.encoder.a), str(module.encoder.b)} - high
         yield Check("the knob's lines rest high by themselves", not loose, ", ".join(sorted(loose)) or "a pull-up on each")
+    yield Check("it says what it is, whatever the controller's pull-ups", *_told(module, board))
     yield Check("its parts' contacts meet their nets", *_met(module, board))
     yield solderable(board, connector)
     astray = [text.text for text in board.texts if not _beside_its_pad(text, board)]
@@ -88,6 +89,25 @@ def solderable(board: Board, connector: Placed) -> Check:
     metal = connector.move(unary_union([box(*PORT_LEGS), *(pad.shape() for pad in connector.footprint.pads)]))
     gap, nearest = min(((part.move(pad.shape()).distance(metal), part.ref) for part, pad in pins), default=(math.inf, "no pins"))
     return Check("pins to solder clear of the connector's contacts", gap >= BY_HAND, f"{gap:.2f} mm, {nearest}" if pins else nearest)
+
+
+def _told(module: Plugin, board: Board) -> tuple[bool, str]:
+    """The firmware pulls MISO and CS up and down, and sees which way they go. What holds one has to win against that by far, and a module
+    whose sensor is asked instead may only hold CS high. Lines that a resistor joins to these are left alone meanwhile."""
+    lowest, highest = min(v.PIN_READS_LOW / v.LOGIC_VOLTS[1], v.NRF_READS[0]), max(v.PIN_READS_HIGH / v.LOGIC_VOLTS[0], v.NRF_READS[1])
+    wrong, said = [], []
+    for ref, place in module.carrier.parts.items():
+        ends = {str(net) for net in place.nets.values()}
+        (line, *_), rail = [*sorted(ends & {S.MISO, S.MODULE_CS}), ""], next(iter(ends & {schematic.GND, "3V3"}), "")
+        if not line or not rail or len(ends) != 2:
+            continue
+        share = place.part.value / (place.part.value + v.PULL_OHMS[0])
+        said.append(f"{line} at {share:.0%} of the supply from {rail}")
+        if ref.startswith("strap-") and share > min(lowest, 1 - highest):
+            wrong.append(f"{ref} is too weak: {said[-1]}")
+        if not ref.startswith("strap-") and not (line == S.MODULE_CS and rail == "3V3"):
+            wrong.append(f"{ref} holds {line}, which says what a module is")
+    return not wrong, "; ".join(wrong or said) or "by its sensor"
 
 
 def _met(module: Plugin, board: Board) -> tuple[bool, str]:

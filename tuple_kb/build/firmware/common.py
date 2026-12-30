@@ -16,6 +16,7 @@ from tuple_kb.registry import load_plugins
 SIDES = ("lhs", "rhs")
 TAP_MS = 400                                    # how long Enter, which scrolls while it is held, is still a tap
 ABOVE = 1.0                                     # key pitches, from the keys to the row of those on modules, in the same pictures
+BESIDE = 0.5                                    # and more room beside the push button, for the knob round it
 GAP = 2.0                                       # key pitches between the halves, in pictures of the layout
 
 
@@ -61,7 +62,7 @@ def positions(design: Design) -> list[Position]:
     cells = [(row, column), *((n % design.matrix[0], design.matrix[1] + n // design.matrix[0]) for n in range(count))]
     for side in SIDES:
         first = min(p.x for p in found if p.side == side)
-        found += [Position(side, *cell, first + i, above) for i, cell in enumerate(cells)]
+        found += [Position(side, *cell, first + BESIDE * (1 if i == 0 else 2) + i, above) for i, cell in enumerate(cells)]
     left, top = min(p.x - p.w / 2 for p in found), min(p.y - p.h / 2 for p in found)
     return [Position(p.side, p.row, p.col, p.x - left, p.y - top, p.w, p.h, p.turn) for p in found]
 

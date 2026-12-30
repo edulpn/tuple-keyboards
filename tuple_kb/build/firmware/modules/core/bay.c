@@ -17,10 +17,14 @@ static bool reads_high(line_t line, void (*pull)(line_t line)) {
     return port_read(line);
 }
 
-static strap_t read_strap(line_t line) {
-    strap_t strap = !reads_high(line, port_input_high) ? STRAP_LOW : reads_high(line, port_input_low) ? STRAP_HIGH : STRAP_OPEN;
-    port_input(line);
-    return strap;
+// Nothing here may hold a line that a module joins to another one, not even the pull-ups that a controller can start with. CS is only ever
+// held low: high is where a sensor may well keep its own. It is high while the other line is read, or a sensor could think that it is meant.
+static void read_straps(strap_t *miso, strap_t *cs) {
+    for (line_t line = 0; line < LINES; line++) port_input(line);
+    *cs = reads_high(LINE_CS, port_input_high) ? STRAP_OPEN : STRAP_LOW;
+    *miso = !reads_high(LINE_MISO, port_input_high) ? STRAP_LOW : reads_high(LINE_MISO, port_input_low) ? STRAP_HIGH : STRAP_OPEN;
+    port_input(LINE_MISO);
+    port_input(LINE_CS);
 }
 
 static const module_t *find(strap_t miso, strap_t cs) {
@@ -31,8 +35,8 @@ static const module_t *find(strap_t miso, strap_t cs) {
 
 // Resistors that no module here has are a newer module's, and nobody knows what its lines may be used for. Then nothing here starts.
 void bay_start(bool on_rhs) {
-    port_input_high(LINE_CS);               // or a sensor could think that it is meant, and drive the other line
-    strap_t miso = read_strap(LINE_MISO), cs = read_strap(LINE_CS);
+    strap_t miso, cs;
+    read_straps(&miso, &cs);
     module = find(miso, cs);
     if (miso == STRAP_OPEN && cs == STRAP_OPEN) pointer_start(on_rhs);
     turned = on_rhs;

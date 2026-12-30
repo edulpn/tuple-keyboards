@@ -261,6 +261,19 @@ def test_a_module_that_the_firmware_doesnt_know_starts_nothing(tmp_path, module)
     assert bench(tmp_path, says, module)(*commands) == [[0], [0xFFFF], [0], [0], "dark"]
 
 
+@pytest.mark.parametrize("there, instead, found", [
+    ("for (line_t line = 0; line < LINES; line++) port_input(line);\n    *cs", "*cs", "two pulls on one line"),
+    ("    port_input(LINE_MISO);\n    port_input(LINE_CS);\n", "", ""),
+])
+def test_looking_for_resistors_disturbs_no_sensor(tmp_path, there, instead, found):
+    """A controller can start with pull-ups on its pins, and the ball's board joins two of them."""
+    def change(name, text):
+        assert name != "bay.c" or there in text
+        return text.replace(there, instead) if name == "bay.c" else text
+    said = bench(tmp_path, settings("wired"), BALL, change)(READY, "move 3 4", "run 20", "pointer")
+    assert found in said[-1] if found else said[-1][:2] == [3, 4]
+
+
 @pytest.mark.parametrize("side", ["lhs", "rhs"])
 def test_the_four_keys_come_in_reading_order_on_both_halves(any_module, side):
     order = IN_READING_ORDER if side == "lhs" else IN_READING_ORDER[::-1]

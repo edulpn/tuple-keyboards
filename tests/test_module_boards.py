@@ -5,7 +5,7 @@ from itertools import combinations
 import pytest
 
 from tuple_kb.build.module_board import lay_out
-from tuple_kb.core import parts
+from tuple_kb.core import parts, straps
 from tuple_kb.core.board import Placed
 from tuple_kb.core.footprints import FOOTPRINTS, PORT, PORT_MODULE, PORT_MODULE_ABOVE, TPS43_PADS
 from tuple_kb.core.resolver import ResolveError, resolve
@@ -73,7 +73,7 @@ def test_small_parts_that_look_as_if_they_lay_across_are_found():
     def without_lines(board):
         return replace(board, parts=tuple(replace(p, footprint=replace(p.footprint, marks=())) for p in board.parts))
     apart = "small parts side by side show which way they lie"
-    assert {name for name in MODULES if apart in faults(name, without_lines)} == {"trackball-34", "trackpad-tps43"}
+    assert {name for name in MODULES if apart in faults(name, without_lines)} == {"knob-oled", "trackball-34", "trackpad-tps43"}
 
 
 def with_parts(name, **others):
@@ -92,6 +92,24 @@ def test_a_wrong_part_is_found():
     assert numbers in with_parts("trackpad-tps43", pull_up_scl=replace(parts.PULL_UP, lcsc=parts.PORT_CONNECTOR.lcsc))
     for wrong in (parts.KNOB_PULL_UP, parts.LED_RESISTOR):
         assert "I2C's pull-ups are right for its speed" in with_parts("trackpad-tps43", pull_up_sda=wrong)
+
+
+def test_a_module_that_doesnt_say_clearly_what_it_is_is_found():
+    told = "it says what it is, whatever the controller's pull-ups"
+    weak = replace(MODULES["knob-ec11"].carrier.parts["strap-miso"], part=parts.KNOB_PULL_UP)
+    ball = MODULES["trackball-34"].carrier.parts["resistor-mosi"]
+
+    def wrong(name, **others):
+        carrier = replace(MODULES[name].carrier, parts={**MODULES[name].carrier.parts, **others})
+        module = replace(MODULES[name], carrier=carrier)
+        return told in {found.what for found in modules.of(module, lay_out(MODULES[name])) if not found.ok}
+    assert wrong("knob-ec11", **{"strap-miso": weak})
+    assert wrong("trackball-34", **{"resistor-mosi": replace(ball, nets={"1": "miso", "2": "3V3"})})
+    assert not wrong("trackball-34", **{"resistor-mosi": replace(ball, nets={"1": "module-cs", "2": "3V3"})})       # not selected: fine
+    knob = MODULES["knob-oled"]
+    high = replace(knob.carrier.parts["strap-cs"], nets={"1": "module-cs", "2": "3V3"})
+    with pytest.raises(ValueError, match="holds CS high"):
+        straps.of(replace(knob, carrier=replace(knob.carrier, parts={"strap-cs": high})))
 
 
 @pytest.mark.parametrize("name", contacts.MODULE_HOLES)

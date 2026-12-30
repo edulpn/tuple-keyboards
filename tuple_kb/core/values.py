@@ -46,6 +46,7 @@ PIN_FARADS = 5e-12
 LOGIC_VOLTS = (3.2, 3.4)                    # what the controllers' 3.3 V regulators give
 
 NRF_READS = 0.3, 0.7                        # the nRF52840's, of its supply (product specification 6.9.2)
+PULL_OHMS = 11e3, 80e3                      # either controller's own pull-ups and pull-downs: the nRF52840's 11 to 16, the RP2040's 50 to 80
 
 # ---------------------------------------------------------------- PMW3610, the trackball's sensor (PixArt, r2.4), of its supply
 SENSOR_VOLTS = (1.7, 3.3)                   # for its inputs and outputs, ripple included

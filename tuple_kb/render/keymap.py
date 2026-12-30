@@ -8,6 +8,7 @@ from tuple_kb.core.firmware import Layer
 from tuple_kb.core.resolver import Design
 
 KEY, EDGE, TITLE = 54.0, 20.0, 34.0             # a key pitch, the space round a layer and the height of its title, in the picture's units
+KNOB = 0.85                                     # its circle, in key pitches
 PAPER, CAP, HELD, QUIET, INK = "#ffffff", "#f1f1ee", "#ffe2b8", "#fafaf9", "#22262c"
 SIGNS = {"Left": "←", "Down": "↓", "Up": "↑", "Right": "→", "VolUp": "Vol +", "VolDown": "Vol −", "Mouse1": "left click",
          "Mouse2": "right click", "Mouse3": "middle click", "WheelUp": "scroll up", "WheelDown": "scroll down", "PgUp": "Page up",
@@ -57,7 +58,7 @@ def _key(name: str, wide: float, high: float) -> str:
 
 def _knob(layer: Layer) -> str:
     says = [(f"{sign} {' '.join(_words(name))}", INK) for sign, name in zip("↺↻⊙", layer.knob, strict=True) if name != keycodes.BELOW]
-    return f'<circle r="{KEY * 0.85:.1f}" fill="{CAP if says else QUIET}" stroke="#d5d5d0"/>' + _text(says, 1.8)
+    return f'<circle r="{KEY * KNOB:.1f}" fill="{CAP if says else QUIET}" stroke="#d5d5d0"/>' + _text(says, 1.8)
 
 
 def _words(name: str) -> list[str]:
