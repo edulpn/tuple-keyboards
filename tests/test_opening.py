@@ -23,12 +23,20 @@ BALL, DIAL, TOGGLES = "trackball-34", "dial-as5600", "switches-4"
 
 
 @cache
-def built(module):
+def resolved(module):
     keyboard, name = load_keyboards()["tuple58"].with_modules("wired", {"lhs": "knob-ec11", "rhs": module})
-    design = resolve(keyboard, name, PLUGINS)
+    return resolve(keyboard, name, PLUGINS)
+
+
+def in_lid(module):
+    return cad.gather(next(solid for solid in contents.modules(resolved(module), "rhs") if solid.name == module))
+
+
+@cache
+def built(module):
+    design = resolved(module)
     solids = case.parts(design, "rhs")
-    inside = cad.gather(next(solid for solid in contents.modules(design, "rhs") if solid.name == module))
-    return design, inside, *cad.build_all([solids["lid"], solids["frame"], contents.half_board(design, "rhs")])
+    return design, in_lid(module), *cad.build_all([solids["lid"], solids["frame"], contents.half_board(design, "rhs")])
 
 
 def end(module, up):
@@ -67,19 +75,19 @@ def test_the_toggles_go_straight_down_with_their_cables_end_bent_down():
 @pytest.mark.parametrize("module", MODULES)
 def test_the_half_board_can_move_up_beside_every_module(module):
     """As far as the plate does between its pads. A toggle's square body once met the opening's round corner."""
-    _, inside, _, _, half = built(module)
-    assert cad.overlap(cad.moved(half, z=MOVED), inside) < 0.01
+    half = cad.gather(contents.half_board(resolved(module), "rhs"))
+    assert cad.overlap(cad.moved(half, z=MOVED), in_lid(module)) < 0.01
 
 
 @pytest.mark.parametrize("module", MODULES)
 def test_the_pictures_have_what_stands_on_every_modules_lid(module):
-    body, seen = PLUGINS[module].body, _seen(built(module)[0], "rhs")
+    body, seen = PLUGINS[module].body, _seen(resolved(module), "rhs")
     assert set(seen) >= {name for name in ("metal", "glass") if getattr(body, name)} | ({"module"} if body.seen else set())
 
 
 @pytest.mark.parametrize("module, part", [(name, part) for name in MODULES for part in PLUGINS[name].body.prints])
 def test_every_modules_own_parts_print_without_supports(module, part):
-    solid, up = case.prints(built(module)[0], "rhs")[f"{module}-{part}"]
+    solid, up = case.prints(resolved(module), "rhs")[f"{module}-{part}"]
     body = cad.stood(cad.build(solid), up)
     assert [check.what for check in printed({part: body}, None, "rhs") if not check.ok] == []
 

@@ -31,7 +31,8 @@ jobs:
           - {name: case openings, files: tests/test_case.py -k opening, at-once: 2}
           - {name: case holes and foam, files: tests/test_case.py -k 'hole or has_to', at-once: 2}
           - {name: case, files: tests/test_case.py -k 'not (opening or hole or has_to)', at-once: 2}
-          - {name: boards, files: tests --ignore=tests/test_circuits.py --ignore=tests/test_cli.py --ignore=tests/test_case.py}
+          - {name: modules in the case, files: tests/test_opening.py, at-once: 2}
+          - {name: boards, files: tests --ignore=tests/test_circuits.py --ignore=tests/test_cli.py --ignore=tests/test_case.py --ignore=tests/test_opening.py}
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
