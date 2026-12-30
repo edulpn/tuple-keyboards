@@ -15,6 +15,14 @@ What to know once the keyboard is built. Which key does what is on the keyboard'
 
 On 3 mm rubber feet the keys are 30 mm above the desk at the little finger and 38 mm at the index finger, and the ball's top is 57 mm up. **A palm rest helps,** 20 to 25 mm high, and so does a chair that is a little higher than usual.
 
+## Ports and switch
+
+The case has no writing on it, so this is worth remembering:
+
+- **At the back: USB,** for the computer or a charger.
+- **On the inner side: the link,** for the cable to the other half only. On a wireless keyboard that opening is empty.
+- **The battery switch,** at the back of a wireless one, is on towards the keys.
+
 ## Wired
 
 - **One USB cable, in either half,** and the link cable between them. [Never USB in both](power-and-link.md#link-between-the-halves) while they are linked.

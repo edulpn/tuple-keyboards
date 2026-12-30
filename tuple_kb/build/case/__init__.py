@@ -9,7 +9,6 @@ from math import ceil
 
 from tuple_kb.build.case import sizes as s
 from tuple_kb.build.case.frame import frame
-from tuple_kb.build.case.labels import labels
 from tuple_kb.build.case.lid import in_bay, lid
 from tuple_kb.build.case.outlines import plate_edge, tent, without_plate
 from tuple_kb.build.case.plate import plate
@@ -26,8 +25,7 @@ __all__ = ["hardware", "inserts", "parts", "prints", "screws", "tent"]
 
 def parts(design: Design, side: str) -> dict[str, Solid]:
     at, ports = screws(design), list(tunnels(design).values())
-    return {solid.name: solid for solid in (tub(design, at, ports), plate(design, at), frame(design, at, ports),
-                                              lid(design, side).cut(*labels(design, side)))}
+    return {solid.name: solid for solid in (tub(design, at, ports), plate(design, at), frame(design, at, ports), lid(design, side))}
 
 
 def prints(design: Design, side: str) -> dict[str, tuple[Solid, XYZ]]:
