@@ -19,7 +19,13 @@ def test_it_is_up_to_date():
 
 def test_it_has_every_layer_with_keys_of_its_own():
     titles = re.findall(r'font-weight="bold"[^>]*>(\w+)<', keymap.drawn(DESIGN))
-    assert titles == [layer.name for layer in KEYBOARD.layers if layer.name != "aim"]
+    assert titles == [*(layer.name for layer in KEYBOARD.layers if layer.name != "aim"), "modules"]
+
+
+def test_it_has_every_module_with_something_to_press_or_turn():
+    words = re.findall(r">([^<]+)</text>", keymap.drawn(DESIGN).partition(">modules<")[2])
+    assert {"Knob", "Four sliders", "Four low-profile keys", "Four toggle switches", "Module with its own controller"} <= set(words)
+    assert {"↺ Vol −", "⊙ Mute", "↑ pointer faster", "F20", "aim"} <= set(words)
 
 
 def test_it_is_the_same_for_every_module():
@@ -29,6 +35,5 @@ def test_it_is_the_same_for_every_module():
 
 def test_nothing_lies_on_something_else():
     places = common.positions(DESIGN)
-    knobs = {common.first_key(DESIGN, side) - 1 for side in common.SIDES}
-    reach = [(place.x, place.y, keymap.KNOB if i in knobs else 0.5) for i, place in enumerate(places) if not place.turn and place.h == 1]
-    assert min(max(abs(x - u) - r - s, abs(y - w) - r - s) for (x, y, r), (u, w, s) in combinations(reach, 2)) > -1e-6
+    upright = [(place.x, place.y) for place in places if not place.turn and place.h == 1]
+    assert min(max(abs(x - u), abs(y - w)) for (x, y), (u, w) in combinations(upright, 2)) > 1 - 1e-6

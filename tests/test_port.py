@@ -17,6 +17,7 @@ from tuple_kb.verify.board import modules, port
 PLUGINS = load_plugins()
 TUPLE58 = load_keyboards()["tuple58"]
 MODULES = {name: plugin for name, plugin in PLUGINS.items() if plugin.carrier}
+IN_THE_OPENING = ("trackball-34", "dial-as5600", "switches-4")          # so their connectors are on top
 BUILDS = ("wired", "wired-rgb", "wireless")
 PULLED, REVERSED = "port: pull-ups for I2C, if it uses that", "port: a reversed cable joins no supply to anything else"
 FUSED = "port: RAW goes through a fuse before the cable"
@@ -34,21 +35,21 @@ def connector(board):
 
 def faults(board, **changes):
     plug = replace(connector(board), **changes)
-    asked = port.half(board, plug) if board.name == "tuple58" else port.module(board, plug, i2c=board.name == "trackpad-tps43")
+    asked = port.half(board, plug) if board.name == "tuple58" else port.module(board, plug, i2c="SDA" in plug.nets)
     return {found.what for found in asked if not found.ok}
 
 
 @pytest.mark.parametrize("name", MODULES)
 def test_a_modules_board_keeps_to_it(name):
     board = module_board.lay_out(MODULES[name])
-    order = f"port: the connector's contacts on face {'F' if name == 'trackball-34' else 'B'}"
+    order = f"port: the connector's contacts on face {'F' if name in IN_THE_OPENING else 'B'}"
     plug = connector(board)
     turned = replace(plug.footprint, pads=tuple(replace(pad, at=(-pad.at[0], pad.at[1])) for pad in plug.footprint.pads))
     other_way = replace(plug.footprint, pads=tuple(replace(pad, at=(pad.at[0], -pad.at[1])) for pad in plug.footprint.pads))
     assert faults(board) == set()
     assert faults(board, footprint=turned) == {order}
     assert faults(board, footprint=other_way) == {order}
-    one, other = [name for name in plug.nets if name in set(S.__members__) - {"SDA", "SCL"}][:2]
+    one, other = [*(name for name in plug.nets if name in {*S.__members__} - {"SDA", "SCL"}), "GND"][:2]
     assert faults(board, nets={**plug.nets, one: plug.nets[other]}) == {order}
 
 

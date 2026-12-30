@@ -61,9 +61,14 @@ FITTED: Mapping[str, Fitted] = {
     "button-6mm": Fitted((("a", (-3.25, 2.25)), ("a", (3.25, 2.25)), ("b", (-3.25, -2.25)), ("b", (3.25, -2.25))), "up", True, 1.1),
 }
 
-# mm: how wide holes have to be, for the battery's socket and for the parts on a module's board that go through it
+# mm: how wide holes have to be, for the battery's socket and for the parts on a module's board that go through it: how wide, and for flat
+# pins how large these are
 BATTERY_HOLE = 0.75                     # JST's PH socket
-MODULE_HOLES: Mapping[str, float] = {"knob-ec11": 1.0, "knob-oled": 1.0, "trackball-34": 0.7, "trackpad-tps43": 0.9}
+MODULE_HOLES: Mapping[str, float | tuple[float, float]] = {
+    "knob-ec11": 1.0, "knob-oled": 1.0, "trackball-34": 0.7, "trackpad-tps43": 0.9, "sliders-4": 1.2,
+    "screen-13": 1.0, "own-controller": 1.0, "switches-4": (2.0, 0.8)}
+
+_ADAPTER = (*_row(("RAW", "GND", "gpio1", "3V3", "scl", "sda"), 5.35, 2.54, 14.4), ("miso", (7.9, 11.1)), ("3V3", (7.9, 9.1)))
 
 # What has to be where on a module's own board, seen from above, from the middle of the bay
 MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
@@ -86,6 +91,25 @@ MODULES: Mapping[str, tuple[tuple[str, XY], ...]] = {
     # PixArt's datasheet r2.4, figures 1 and 5, turned over: pins 1 to 8 without 4 on the left, 16 to 9 on the right, from the front
     "trackball-34": (*(pin for pin in _down("+VCSEL miso sclk - module-cs 3V0 gpio2 gpio1".split(), -2.45, -3.18) if pin[0] != "-"),
                      *_down("-VCSEL -VCSEL 1V8 CN CP GND +VCSEL VCP".split(), 8.25, -2.29)),
+    # the adapter's holes for wires, by the names printed beside them, and its resistor that makes the firmware ask by address
+    "screen-13": _ADAPTER, "own-controller": _ADAPTER,
+    # ams' AS5600, data sheet v1-06, figures 3 and 38, from above and turned round, so pin 1 is in front on the right: both supplies, ground
+    # on 4 and on DIR, which is 8, SDA on 6, SCL on 7
+    "dial-as5600": (("3V3", (5.375, -1.905)), ("3V3", (5.375, -0.635)), ("GND", (5.375, 1.905)), ("sda", (0.425, 0.635)),
+                    ("scl", (0.425, -0.635)), ("GND", (0.425, -1.905)), ("miso", (-1.7, 5.4)), ("3V3", (0.3, 5.4))),
+    # Yuen Fung's drawing of its MT-0-102: three lugs 4.7 mm apart, the line on the middle one and ground on the one in front. Then the two
+    # resistors that say what it is
+    "switches-4": (*(contact for net, x, y in (("gpio2", 1.4, 6.65), ("sclk", 11.2, 6.65), ("mosi", 1.4, -6.65), ("gpio1", 11.2, -6.65))
+                     for contact in ((net, (x, y)), ("GND", (x, y - 4.7)))),
+                   ("miso", (-2.4, 7.0)), ("3V3", (-2.4, 9.0)), ("module-cs", (-5.7, 7.0)), ("GND", (-5.7, 9.0))),
+    # Bourns' PTA1543 from above, its lever's way going up: 1, the near end, 2 beside it on the right, the wiper, and 3 at the far end. TI's
+    # ADS1115 in VSSOP-10, SBAS444E figure 4-2, under the board: ADDR, GND, AIN0 and AIN1 on the right from the back, SCL, SDA, VDD, AIN3
+    # and AIN2 on the left
+    "sliders-4": (*(contact for i, x in enumerate((-15.9, -5.3, 5.3, 15.9)) for contact in (
+                      ("GND", (x - 1.75, -14.25)), (f"AIN{i}", (x + 1.75, -14.25)), ("3V3", (x - 1.75, 14.25)))),
+                  ("GND", (-6.9, 1.0)), ("GND", (-6.9, 0.0)), ("AIN0", (-6.9, -0.5)), ("AIN1", (-6.9, -1.0)),
+                  ("scl", (-11.1, 1.0)), ("sda", (-11.1, 0.5)), ("3V3", (-11.1, 0.0)), ("AIN3", (-11.1, -0.5)), ("AIN2", (-11.1, -1.0)),
+                  ("miso", (-2.0, 6.0)), ("3V3", (-4.0, 6.0))),
     # Azoteq's datasheet v1.06, table 2.1 and figure 2.1, turned over: RDY, NRST, GND, VDDHI, SCL, SDA
     "trackpad-tps43": _row(("gpio1", "gpio2", "GND", "3V3", "scl", "sda"), 6.7, 2.0, -14.4),
 }

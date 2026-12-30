@@ -20,7 +20,7 @@ BAY = Box(105.8, -53.2, 152.8, -9.2)
 CONTROLLER = Box(120.15, -7.2, 138.45, 26.3)
 # through the board under the bay, for a module that is deeper than the room above it, like the trackball. The plate, with the board, can
 # move by 0.6 mm to any side
-OPENING = Hole((132.2, -31.2), (28.4, 28.8), corner=6.5)
+OPENING = Hole((132.2, -31.2), (28.4, 28.8), corner=5.0)
 
 # mm. The strip on the controller's left has the battery's parts at the back and the LED buffer near D8. The one on its
 # right has the link, with the jack's mouth at the edge that faces the other half.

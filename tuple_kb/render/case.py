@@ -17,9 +17,11 @@ from tuple_kb.core.solids import Prism, Solid, Step, rectangle
 
 COLOURS = {"tub": (0.33, 0.37, 0.44), "plate": (0.85, 0.79, 0.69), "frame": (0.22, 0.25, 0.30), "lid": (0.27, 0.31, 0.37),
            "keycaps": (0.93, 0.93, 0.91), "module": (0.85, 0.45, 0.25), "half board": (0.12, 0.38, 0.25), "battery": (0.75, 0.75, 0.78),
+           "metal": (0.72, 0.74, 0.78), "glass": (0.07, 0.08, 0.10), "on lid": (0.27, 0.31, 0.37),
            "cable": (0.88, 0.88, 0.86), "soft foam": (0.95, 0.64, 0.25)}
 APART = {"tub": 0.0, "battery": 14.0, "soft foam": 14.0, "half board": 38.0, "plate": 54.0, "frame": 78.0, "lid": 102.0,
-         "module": 102.0}                       # mm up
+         "module": 102.0, "metal": 102.0, "glass": 102.0, "on lid": 102.0}        # mm up
+PER_SIDE = ("lid", "module", "metal", "glass", "on lid")        # the rest is the same in both halves
 BETWEEN = 50.0                                  # mm between the halves
 ABOVE, FRONT, BACK, ASIDE = (0, -1.0, 0.85), (0, -1.0, 0.08), (0, 1.0, 0.18), (-0.5, -1.0, 0.55)    # where it is looked at from
 
@@ -74,7 +76,7 @@ def _halves(design: Design) -> tuple[dict[str, dict], list[Thing]]:
     """Each half's bodies in its own frame, and both halves on the desk."""
     solids = {side: case.parts(design, side) | _seen(design, side) for side in design.halves}
     flat = {(side, name): solid for side, some in solids.items() for name, solid in some.items()
-            if side == "lhs" or name in ("lid", "module")}
+            if side == "lhs" or name in PER_SIDE}
     built = dict(zip(flat, cad.build_all(flat.values()), strict=True))
     tent = case.tent(design)
     bodies = {side: {name: built.get((side, name)) or built["lhs", name] for name in some} for side, some in solids.items()}
@@ -95,6 +97,12 @@ def _seen(design: Design, side: str) -> dict[str, Solid]:
         low, high = (affinity.translate(affinity.rotate(rectangle(size, 1.0), key.rot, origin=(0, 0)), *key_centre(key, design.pitch))
                      for size in ((wide, deep), (wide - 5.5, deep - 5.0)))
         caps.append(Prism(low, PLATE + 3.5, PLATE + 12.0, top=high))
-    shapes = [in_bay(design, side, shape) for module in design.halves[side].modules.values() if module.body for shape in module.body.seen]
-    seen = {"keycaps": caps, "module": shapes}
-    return {name: Solid(name, (Step("add", tuple(some)),), case.tent(design)) for name, some in seen.items() if some}
+    steps = {"keycaps": [Step("add", tuple(caps))]}
+    for body in (module.body for module in design.halves[side].modules.values() if module.body):
+        shows = {"module": [Step("add", body.seen)], "metal": [Step("add", body.metal)], "glass": [Step("add", body.glass)]}
+        for part in body.prints.values():
+            if part.looks_like:
+                shows.setdefault({"lid": "on lid"}.get(part.looks_like, part.looks_like), []).extend(part.steps)
+        steps |= {name: [Step(one.do, tuple(in_bay(design, side, shape) for shape in one.shapes)) for one in some if one.shapes]
+                  for name, some in shows.items()}
+    return {name: Solid(name, tuple(some), case.tent(design)) for name, some in steps.items() if some}

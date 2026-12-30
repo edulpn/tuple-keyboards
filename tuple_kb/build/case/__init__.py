@@ -34,7 +34,7 @@ def prints(design: Design, side: str) -> dict[str, tuple[Solid, XYZ]]:
     """What a half's modules need printed besides its lid, each in its place, and its side that is up in the printer."""
     flip = -1 if side == "rhs" else 1
     return {f"{module.id}-{name}": (Solid(name, tuple(Step(step.do, tuple(in_bay(design, side, shape) for shape in step.shapes))
-                                                      for step in part.steps), tent(design)), (part.up[0], flip * part.up[1], part.up[2]))
+                                                      for step in part.whole()), tent(design)), (part.up[0], flip * part.up[1], part.up[2]))
             for module in design.halves[side].modules.values() if module.body for name, part in module.body.prints.items()}
 
 
@@ -48,6 +48,8 @@ def inserts(design: Design, side: str) -> dict[str, list[Cylinder]]:
                  + [Cylinder(screw.at, s.SMALL_INSERT, s.LID_INSERT_TOP - s.SMALL_INSERT_LONG, s.LID_INSERT_TOP)
                     for screw in keyboard.case.lid_screws],
         "lid": [in_bay(design, side, insert) for body in modules for insert in body.inserts],
+        **{f"{module.id}-{name}": [in_bay(design, side, insert) for insert in part.inserts]
+           for module in design.halves[side].modules.values() if module.body for name, part in module.body.prints.items() if part.inserts},
     }
 
 

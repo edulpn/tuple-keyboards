@@ -38,9 +38,9 @@ def printed(at: XY) -> Print:
     """It covers the whole shaft, so nothing has to be cut. The bore opens downwards, so it is printed on its top."""
     return Print((Step("add", seen(at)),
                   Step("cut", (Cylinder(at, 3.9, LOW - 1, BUSHING + 0.5), Cylinder(at, SHAFT_WIDE + ROOM, LOW, FLAT_FROM),
-                               Prism(_shaft(at, ROOM), LOW, SHAFT + 0.2))),
-                  Step("add", tuple(Cylinder(_round(at, SHAFT_WIDE - GRIP + RIB, pi / 3 + 2 * pi * i / RIBS), RIB, BUSHING + 0.5, FLAT_FROM)
-                                    for i in range(RIBS)))), (0.0, 0.0, -1.0))
+                               Prism(_shaft(at, ROOM), LOW, SHAFT + 0.2)))), (0.0, 0.0, -1.0),
+                 grips=tuple(Cylinder(_round(at, SHAFT_WIDE - GRIP + RIB, pi / 3 + 2 * pi * i / RIBS), RIB, BUSHING + 0.5, FLAT_FROM)
+                             for i in range(RIBS)))
 
 
 def seen(at: XY) -> tuple[Shape, ...]:

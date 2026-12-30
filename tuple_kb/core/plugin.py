@@ -54,6 +54,13 @@ class Print:
     steps: tuple[Step, ...]
     up: XYZ = (0.0, 0.0, 1.0)
     count: int = 1
+    inserts: tuple[Cylinder, ...] = ()                                  # the holes for heat-set inserts in it
+    grips: tuple[Shape, ...] = ()                                       # thin ribs, added last: they press into what they hold on to
+    fitted: bool = True                                                 # it stays in the module. Not a tool, nor one of two to choose from
+    looks_like: str = ""                                                # the pictures show it, in the colour of the "lid" or "module"
+
+    def whole(self) -> tuple[Step, ...]:
+        return (*self.steps, Step("add", self.grips)) if self.grips else self.steps
 
 
 @dataclass(frozen=True)
@@ -66,7 +73,9 @@ class Body:
     fills: tuple[Shape, ...] = ()                                       # what else it takes up
     prints: Mapping[str, Print] = field(default_factory=dict)           # by name
     cable: tuple[Shape, ...] = ()                                       # where its cable runs, if not on top of the half board
-    seen: tuple[Shape, ...] = ()                                        # what stands on top of the lid, for the pictures
+    seen: tuple[Shape, ...] = ()                                        # what else stands on top of the lid, for the pictures
+    metal: tuple[Shape, ...] = ()                                       # the same, in the colours of these
+    glass: tuple[Shape, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -86,4 +95,6 @@ class Plugin:
     pointer: Pointer | None = None                                      # what moves the pointer on it
     screen: Screen | None = None                                        # the display on it
     keys: tuple[Contact, ...] = ()                                    # and its keys
-    keymap: Mapping[str, str] = field(default_factory=dict)             # layer: what they do, unless the keyboard's keymap says it
+    chip_keys: int = 0                                                  # or as many that its own controller reports
+    sliders: int = 0                                                    # how many, on its ADC's inputs from 0 on, from the left
+    keymap: Mapping[str, str] = field(default_factory=dict)             # layer: what the keys do, unless the keyboard's keymap says it

@@ -106,6 +106,9 @@ def modules(design: Design, side: str) -> list[Solid]:
             shapes += [Prism(body, top - s.BOARD - tall, top - s.BOARD) for body in part.bodies("down")]
             shapes += [Prism(body, top, top + tall) for body in part.bodies("up")]
         out.append(_solid(design, module.id, [in_bay(design, side, shape) for shape in shapes]))
+        out += [Solid(f"{module.id}-{name}", tuple(replace(step, shapes=tuple(in_bay(design, side, shape) for shape in step.shapes))
+                                                   for step in part.steps), tent(design))
+                for name, part in module.body.prints.items() if part.fitted]
     return out
 
 

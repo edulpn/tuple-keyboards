@@ -6,12 +6,14 @@ end of that the sensor's lens lies against it, held there by the sensor's board.
 Shapes that are turned are drawn as half of a cut through the middle of the ball: x is the distance from the upright through it, y
 the height above it.
 """
+from dataclasses import replace
 from math import cos, radians, sin
 
 from shapely import affinity
 from shapely.geometry import Point, Polygon, box
 
 from plugins.modules.trackball_34.board import BALL_X, CARRIER
+from tuple_kb.core import opening
 from tuple_kb.core.plugin import Body, Print
 from tuple_kb.core.solids import THINNEST, XYZ, Bar, Cylinder, Prism, Step, Turned, rectangle
 
@@ -103,7 +105,7 @@ _x0, _y0, _x1, _y1 = CARRIER.outline
 _GAUGE = Print((Step("add", (Prism(box(_x0, _y0, _x1, _y1), _BOARD - 2.0, _BOARD),
                              Cylinder((BALL_X, 0.0), 6.0, _BOARD - 1.0, MIDDLE + SEAT),
                              Cylinder((BALL_X, 0.0), _PEG, _BOARD - 1.0, MIDDLE - BALL))),
-                Step("cut", tuple(Cylinder(at, 1.2, _BOARD - 3.0, _BOARD + 1.0) for at in CARRIER.screws))))
+                Step("cut", tuple(Cylinder(at, 1.2, _BOARD - 3.0, _BOARD + 1.0) for at in CARRIER.screws))), fitted=False)
 
 
 def _bearing(top: float, hole: float, deep: float) -> Print:
@@ -132,19 +134,17 @@ BODY = Body(
     lid_cut=_CUP_CUT,
     inserts=tuple(Cylinder(at, _INSERT, _POST_END, _POST_END + 3.0) for at in CARRIER.screws),
     board=_BOARD,
-    fills=(Turned(_SPHERE, AT), *(_bar(BEARING, BALL, FOOT, turn) for turn in THIRDS),
+    fills=(Turned(_SPHERE, AT), *(_bar(BEARING, BALL, FOOT, turn) for turn in THIRDS[1:]),              # the first is among the prints
            Prism(rectangle((8.6, 13.65), at=(BALL_X, 1.175)), _BOARD, MIDDLE + SEAT)),                 # the lens
-    # out of the half board's connector to the right, down through the opening, and under the board to the left and back again
-    cable=(Prism(box(-12.9, -5.75, -10.8, 5.75), -11.0, -10.0), Prism(box(-11.2, -5.75, -10.0, 5.75), -15.2, -11.0),
-           Prism(box(-31.0, -5.75, -10.3, 5.75), -19.0, -15.2)),
+    cable=opening.CABLE,
     prints={
         "bearing": _bearing(_DISH_TOP, DISH, 0.4),
-        "bearing-for-2mm-ball": _bearing(BALL + 0.6, BEAD + 0.05, 2 * BEAD - 0.6),
+        "bearing-for-2mm-ball": replace(_bearing(BALL + 0.6, BEAD + 0.05, 2 * BEAD - 0.6), fitted=False),
         "bearing-gauge": _GAUGE,
         "carrying-ring": Print((Step("add", (*_round(_RING), *_round(_TABS, *(turn + TURN for turn in NOTCHES), wide=TAB))),), UPSIDE_DOWN),
         # the cup by itself, to try the ball before anything else is made
         "cup-to-try": Print((Step("add", (Cylinder((BALL_X, 0.0), GROOVE + 3, -2.0, 0.0), *_CUP_ADDED)), Step("cut", _CUP_CUT)),
-                            UPSIDE_DOWN),
+                            UPSIDE_DOWN, fitted=False),
     },
     seen=(Turned(_half(_circle(BALL), LID_TOP, BALL), AT),),
 )

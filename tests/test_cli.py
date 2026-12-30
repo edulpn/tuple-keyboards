@@ -59,7 +59,10 @@ def test_render_draws_every_board_from_both_sides_and_the_case(tmp_path):
     boards = {f"{board}-{end}.png" for board, ends in (("half-board", ("lhs", "rhs")), ("knob-ec11", ("above", "below")),
                                                        ("keys-choc4", ("above", "below")), ("knob-oled", ("above", "below")),
                                                        ("trackpad-tps43", ("above", "below")),
-                                                       ("trackball-34", ("above", "below"))) for end in ends}
+                                                       ("trackball-34", ("above", "below")), ("screen-13", ("above", "below")),
+                                                       ("sliders-4", ("above", "below")), ("switches-4", ("above", "below")),
+                                                       ("dial-as5600", ("above", "below")),
+                                                       ("own-controller", ("above", "below"))) for end in ends}
     assert {file.name for file in drawn} == boards | {"case.png", "case-front.png", "case-back.png", "case-apart.png", "keymap.svg"} | {
         "case-trackball-34.png", "case-front-trackball-34.png", "case-cut-trackball-34.png"}
     assert all(file.stat().st_size > 10_000 for file in drawn)

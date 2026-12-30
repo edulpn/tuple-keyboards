@@ -1,10 +1,12 @@
 """How a module without a chip of its own says what it is: resistors on its board hold MISO low or high, CS low, or both, and the firmware
-looks at them when the controller starts. A module with neither is one whose sensor can be asked, and may hold CS high itself."""
+looks at them when the controller starts. A module with neither is one whose sensor can be asked, and may hold CS high itself.
+One combination is shared by all that have a chip on I2C."""
 from tuple_kb.core.plugin import Plugin
 from tuple_kb.core.signals import Signal
 
 LINES = (Signal.MISO, Signal.MODULE_CS)
 OPEN, LOW, HIGH = "open", "low", "high"
+ASKED = (HIGH, OPEN)                    # by its address on I2C: for as many modules as there are addresses
 _ENDS = {"GND": LOW, "3V3": HIGH}
 
 

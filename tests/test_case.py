@@ -15,7 +15,7 @@ from tuple_kb.build.case.sheet import PAGE, POINT, sheet, template
 from tuple_kb.build.half_board import lay_out
 from tuple_kb.core.parts import M2_INSERT
 from tuple_kb.core.resolver import resolve
-from tuple_kb.core.solids import Cylinder, Prism, Solid, Step
+from tuple_kb.core.solids import Cylinder, Prism, Solid, Step, Turned
 from tuple_kb.verify import case as verify
 from tuple_kb.verify.case import rests, stands
 
@@ -255,6 +255,54 @@ def test_an_insert_without_plastic_round_it_is_found(design):
         body = cad.build(Solid("plate", (Step("add", (Prism(box(0, 0, 20, 20), 0, deep),)),), case.tent(design))
                          .cut(Cylinder((10, 10), 1.6, -1, 5)))
         assert verify.held({"plate": body}, {"plate": [Cylinder((10, 10), 1.6, 0, 3)]}, case.tent(design), "lhs").ok == good
+
+
+@pytest.mark.parametrize("module, part, change", [
+    ("dial-as5600", "dial", lambda plugin: moved(plugin, "dial", -1.5)),                        # into the lid
+    ("dial-as5600", "dial-axle", lambda plugin: moved(plugin, "dial-axle", 1.0)),               # into the dial
+    ("own-controller", "bezel", lambda plugin: moved(plugin, "bezel", -0.5)),                   # into the lid, and onto the glass
+    ("own-controller", "bezel", lambda plugin: replace(plugin, body=replace(plugin.body, fills=(*plugin.body.fills, *(
+        Cylinder(hole.at, 1.0, -2.0, 3.3) for hole in plugin.body.prints["bezel"].inserts))))),  # screws of 5 mm in holes for 4
+])
+def test_a_modules_own_part_that_doesnt_fit_is_found(module, part, change):
+    plugins = registry.load_plugins()
+    keyboard, build = registry.load_keyboards()["tuple58"].with_modules("wired", {"lhs": module, "rhs": "knob-ec11"})
+    for planted in (False, True):
+        design = resolve(keyboard, build, plugins | ({module: change(plugins[module])} if planted else {}))
+        found = verify._fits(built(design, only=["lid", "frame", "tub"]), contents.modules(design, "lhs"), "lhs",
+                             (module, f"{module}-{part}"))
+        (apart,) = (one for one in found if one.what.endswith("nothing overlaps"))
+        assert apart.ok != planted and (f"{module}-{part}" in apart.found) == planted, apart.found
+
+
+def moved(plugin, name, up):
+    part = plugin.body.prints[name]
+    steps = tuple(replace(step, shapes=tuple(replace(shape, at=(*shape.at[:2], shape.at[2] + up)) if isinstance(shape, Turned)
+                                             else replace(shape, z0=shape.z0 + up, z1=shape.z1 + up) for shape in step.shapes))
+                  for step in part.steps)
+    return replace(plugin, body=replace(plugin.body, prints={**plugin.body.prints, name: replace(part, steps=steps)}))
+
+
+@pytest.mark.parametrize("module", ["knob-ec11", "knob-oled"])
+def test_a_knob_only_touches_its_shaft_with_its_ribs(module):
+    """They press 0.1 mm into it, as they shall, and are left out where everything else has to be apart."""
+    keyboard, build = registry.load_keyboards()["tuple58"].with_modules("wired", {"lhs": module, "rhs": "dial-as5600"})
+    design = resolve(keyboard, build, registry.load_plugins())
+    inside = {solid.name: solid for solid in contents.modules(design, "lhs")}
+    encoder, bare = cad.gather(inside[module]), cad.build(inside[f"{module}-knob"])
+    whole = cad.build(case.prints(design, "lhs")[f"{module}-knob"][0])
+    assert cad.overlap(encoder, bare) < 0.01 < 0.3 < cad.overlap(encoder, whole) < 1.5
+
+
+def test_the_inserts_of_a_modules_own_part_are_checked_too():
+    keyboard, build = registry.load_keyboards()["tuple58"].with_modules("wired", {"lhs": "own-controller", "rhs": "knob-ec11"})
+    design = resolve(keyboard, build, registry.load_plugins())
+    holes = {"own-controller-bezel": case.inserts(design, "lhs")["own-controller-bezel"]}
+    bezel = cad.build(case.prints(design, "lhs")["own-controller-bezel"][0])
+    assert len(holes["own-controller-bezel"]) == 4 and verify.held({"own-controller-bezel": bezel}, holes, case.tent(design), "lhs").ok
+    lower = Prism(box(-300, -300, 300, 300), s.TOP - 1, s.TOP + 1.0)
+    thinner = bezel.cut(cad.build(Solid("off", (Step("add", (lower,)),), case.tent(design))))
+    assert not verify.held({"own-controller-bezel": thinner}, holes, case.tent(design), "lhs").ok
 
 
 def test_feet_that_let_it_tip_are_found(design):

@@ -194,6 +194,36 @@ SCREEN_WIRES = Footprint(                           # four thin wires to the boa
     "screen-wires", tuple(Pad(name, ((i - 1.5) * 2.54, 0.0), (1.7, 1.7), drill=(1.0, 1.0), round=True)
                           for i, name in enumerate(("GND", "VCC", "SCL", "SDA"))),
 )
+PTA1543 = Footprint(                                # Potentiometer_Bourns_PTA1543_Single_Slide, about its middle, pin 1 at the left end
+    "pta1543",
+    (*(Pad(name, at, (1.75, 1.75), drill=(1.2, 1.2), round=True) for name, at in (
+        ("1", (-14.25, 1.75)), ("2", (-14.25, -1.75)), ("3", (14.25, 1.75)))),
+     *(Pad("TAB", at, (2.7, 2.7), drill=(1.7, 1.7), round=True) for at in ((-10.1, -4.2), (-8.9, 4.2), (8.9, 4.2), (10.1, -4.2)))),
+    bodies=(((-15.0, -4.5, 15.0, 4.5), "up"),),
+)
+MSOP_10_BELOW = Footprint(                          # MSOP-10_3x3mm_P0.5mm under the board, seen from above: pin 1 at the back on the right
+    "msop-10-below",
+    tuple(Pad(str(pin), (side * 2.1, y), (1.5, 0.35), "B")
+          for side, pins in ((1, range(1, 6)), (-1, range(10, 5, -1))) for pin, y in zip(pins, (1.0, 0.5, 0.0, -0.5, -1.0), strict=True)),
+    bodies=(((-1.5, -1.5, 1.5, 1.5), "down"),), clearance=0.15,
+    marks=(("B", ((1.7, 1.75), (2.8, 1.75))),),                   # beside pin 1
+)
+SOIC_8_ABOVE = Footprint(                           # SOIC-8_3.9x4.9mm_P1.27mm
+    "soic-8-above",
+    tuple(Pad(str(pin), (side * 2.475, y), (1.95, 0.6), "F")
+          for side, pins in ((-1, range(1, 5)), (1, range(8, 4, -1))) for pin, y in zip(pins, (1.905, 0.635, -0.635, -1.905), strict=True)),
+    bodies=(((-2.0, -2.5, 2.0, 2.5), "up"),),
+    marks=(("F", ((-3.3, 2.65), (-2.2, 2.65))),),                  # beside pin 1
+)
+TOGGLE = Footprint(                                 # Yuen Fung's drawing of its MT-0-102: lugs of 2.0 x 0.8 mm, about its lever
+    "toggle-mts-102",
+    tuple(Pad(name, (0.0, y), (3.3, 2.1), drill=(2.5, 1.2), round=True) for name, y in (("1", -4.7), ("2", 0.0), ("3", 4.7))),
+    bodies=(((-4.0, -6.5, 4.0, 6.5), "up"),),
+)
+ADAPTER_WIRES = Footprint(                          # core/adapter.py
+    "adapter-wires", tuple(Pad(name, ((i - 2.5) * 2.54, 0.0), (1.7, 1.7), drill=(1.0, 1.0), round=True)
+                           for i, name in enumerate(("RAW", "GND", "INT", "3V3", "SCL", "SDA"))),
+)
 SOT_23_ABOVE = Footprint(                           # SOT-23_HandSoldering, pins 1 to 3
     "sot-23-above",
     tuple(Pad(name, at, (1.6, 0.8), "F") for name, at in (("1", (-1.2, 0.95)), ("2", (-1.2, -0.95)), ("3", (1.2, 0.0)))),
@@ -216,4 +246,4 @@ FOOTPRINTS: Mapping[str, Footprint] = {f.id: f for f in (
     MX_HOTSWAP, SK6812_MINI_E, DIODE, DIODE_BELOW, PRO_MICRO, USB4085, CHIP_0805, CHIP_1206, SURGE, FUSE_1812, JST_PH, SLIDE_SWITCH,
     BUTTON_6MM,
     PORT, PORT_MODULE, PORT_MODULE_ABOVE, CHIP_0805_BELOW, CHIP_0805_ABOVE, CHIP_0805_ABOVE_LINED, CHOC_HOTSWAP_BELOW,
-    SCREEN_WIRES, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}
+    SCREEN_WIRES, SOIC_8_ABOVE, TOGGLE, PTA1543, MSOP_10_BELOW, ADAPTER_WIRES, TPS43_PADS, PMW3610, EC11, SOT_23_ABOVE, SOT_23_5, JUMPER)}
