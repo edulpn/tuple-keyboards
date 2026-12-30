@@ -16,23 +16,17 @@ class Key:
     x: float                                    # its middle, in key pitches
     y: float
     w: float
+    number: int | None = None                   # of a key on a module: which of those of all modules, by core/bay.h
 
 
 @dataclass(frozen=True)
-class Knob:
-    a: str
-    b: str
-    steps: float                                # of A and B, until the firmware counts one click
-
-
-@dataclass(frozen=True)
-class Pointer:
-    """Of the code in build/firmware/pointing."""
-    values: Mapping[str, str]                   # what settings.c says of the module
+class Bay:
+    """Where the code in build/firmware/modules looks for a half's module."""
     lines: tuple[str, ...]                      # GPIO1, GPIO2, SCLK, MOSI, MISO, CS
     i2c: tuple[str, str]                        # SDA and SCL
-    heard: bool                                 # what it reports gets to the computer
-    hz: float                                   # the fastest that its sensor's clock can get, if it is one on SPI
+    heard: bool                                 # what a pointer reports gets to the computer
+    turns: bool                                 # and what a knob does
+    hz: float                                   # the fastest that a sensor's clock can get, if it is one on SPI
 
 
 @dataclass(frozen=True)
@@ -48,8 +42,9 @@ class Said:
     keys: tuple[Key, ...]
     layers: tuple[Layer, ...]
     numbered: tuple[str, ...]                   # the layers' names by their numbers, which the keys that switch layers use
-    knobs: Mapping[str, Knob]
-    pointers: Mapping[str, Pointer]
+    bays: Mapping[str, Bay]
+    modules: tuple[Mapping[str, str], ...]      # what modules.c says of each module with resistors
+    pointing: Mapping[str, Mapping[str, str]]   # and of each sensor
     rows: Mapping[str, list[str]]
     columns: Mapping[str, list[str]]
     joined: tuple[str, ...]                     # QMK: what of the link is switched on. ZMK: the halves that talk to the computer
@@ -69,21 +64,16 @@ def qmk(files: Mapping[str, str]) -> Said:
     code = next(text for name, text in files.items() if name.endswith(".c") and "keymap" not in name)
     defines = dict(re.findall(r"^#define (\w+) ?(.*)$", _one(files, "config.h"), re.MULTILINE))
     rules = dict(re.findall(r"^(\w+) = (.*)$", _one(files, "rules.mk", without="keymaps"), re.MULTILINE))
-    lhs, split = board["matrix_pins"], board.get("split", {})
-    pins = {"lhs": lhs, "rhs": split.get("matrix_pins", {}).get("right", lhs)}         # QMK's own rule
-    row, column = ("rows", "cols") if board["diode_direction"] == "COL2ROW" else ("cols", "rows")
-    rows, columns = ({side: pins[side][kind] for side in SIDES} for kind in (row, column))
+    split, own = board.get("split", {}), {name: re.findall(r"\w+", defines.get(name, "")) for name in ("HALF_ROWS", "HALF_COLUMNS")}
+    rows, columns = ({side: own[name] for side in SIDES} for name in own)
     keys = {}
     for key in board["layouts"]["LAYOUT"]["layout"]:
-        half, row = divmod(key["matrix"][0], len(lhs["rows"]))
-        side = SIDES[half]
+        half, row = divmod(key["matrix"][0], len(own["HALF_ROWS"]))
+        side, column = SIDES[half], key["matrix"][1]
         w, h = key.get("w", 1), key.get("h", 1)
-        pins = _at(rows[side], row), _at(columns[side], key["matrix"][1])
-        keys[tuple(key["matrix"])] = Key(side, *pins, key["x"] + w / 2, key["y"] + h / 2, w)
-    lhs = board.get("encoder", {}).get("rotary", [])
-    rhs = split.get("encoder", {}).get("right", {}).get("rotary", lhs)      # QMK's own rule
-    knobs = {side: Knob(knob["pin_a"], knob["pin_b"], knob.get("resolution", 4)) for side, some in zip(SIDES, (lhs, rhs), strict=True)
-             for knob in some if knob["pin_a"] != "NO_PIN"}
+        beyond = column - len(columns[side])                                # as modules/qmk/half.c counts them
+        keys[tuple(key["matrix"])] = Key(side, _at(rows[side], row), _at(columns[side], column), key["x"] + w / 2, key["y"] + h / 2, w,
+                                         beyond * len(rows[side]) + row if beyond >= 0 else None)
     side = re.search(r"bool is_keyboard_left_impl\(void\) \{(.*?)\n\}", code, re.DOTALL)
     reads = re.search(r"return gpio_read_pin\((\w+)\);", side[1]) if side else None
     pin = reads[1] if reads else ""
@@ -96,8 +86,8 @@ def qmk(files: Mapping[str, str]) -> Said:
                            max(lights.get("max_brightness", 255), lights["default"].get("val", 255)))
     keymap = _one(files, "keymap.c")
     numbered = _numbered(re.findall(r"L_\w+", re.search(r"enum layers \{(.*?)\}", keymap)[1]))
-    return Said(tuple(keys.values()), _qmk_layers(keymap), numbered, knobs, _qmk_pointers(files, defines),
-                rows, columns, tuple(name for name, on in joined.items() if on),
+    return Said(tuple(keys.values()), _qmk_layers(keymap), numbered, _qmk_bays(files, defines, board),
+                _modules(files), _pointing(files), rows, columns, tuple(name for name, on in joined.items() if on),
                 link=link, baud=int(defines.get("SERIAL_USART_SPEED", 0)), leds=leds,
                 hand=pin, hand_pulled_up=bool(side) and f"gpio_set_pin_input_high({pin});" in side[1])
 
@@ -113,13 +103,22 @@ def _qmk_layers(keymap: str) -> tuple[Layer, ...]:
                  for name, codes in re.findall(r"\[(\w+)\] = LAYOUT\((.*?)\n    \)", keymap, re.DOTALL))
 
 
-def _settings(files: Mapping[str, str]) -> dict[str, dict[str, str]]:
-    """What pointing/settings.c says, by half."""
-    text = next((text for name, text in files.items() if name.endswith("pointing/settings.c")), "")
-    known = {name: dict(re.findall(r"\.(\w+) = ([^,]+),", values)) for name, values in re.findall(
-        r"static const pointing_t (\w+) = \{\n(.*?)\n\};", text, re.DOTALL)}
-    used = re.search(r"pointing\[2\] = \{(\S+), (\S+)\};", text)
-    return {side: known[name[1:]] for side, name in zip(SIDES, used.groups(), strict=True) if name != "NULL"} if used else {}
+def _table(files: Mapping[str, str], name: str) -> str:
+    text = next((text for file, text in files.items() if file.endswith("modules/modules.c")), "")
+    found = re.search(rf"\b{name}\[\w*\] = \{{\n(.*?)\n\}};", text, re.DOTALL)
+    return found[1] if found else ""
+
+
+def _values(text: str) -> dict[str, str]:
+    return dict(re.findall(r"\.(\w+) = (\{[^}]*\}|[^,}]+)", text))
+
+
+def _modules(files: Mapping[str, str]) -> tuple[dict[str, str], ...]:
+    return tuple(_values(line) for line in _table(files, "modules").splitlines())
+
+
+def _pointing(files: Mapping[str, str]) -> dict[str, dict[str, str]]:
+    return {name.lower(): _values(values) for name, values in re.findall(r"\[(\w+)\] = \{\n(.*?)\n    \}", _table(files, "pointing"), re.DOTALL)}
 
 
 def _clock(files: Mapping[str, str]) -> float:
@@ -128,14 +127,18 @@ def _clock(files: Mapping[str, str]) -> float:
     return 1e6 / (2 * (int(wait[1]) - 1)) if wait and int(wait[1]) > 1 else float("inf")
 
 
-def _qmk_pointers(files: Mapping[str, str], defines: Mapping[str, str]) -> dict[str, Pointer]:
+def _qmk_bays(files: Mapping[str, str], defines: Mapping[str, str], board: Mapping) -> dict[str, Bay]:
+    """One firmware for both halves."""
     rules = _one(files, "rules.mk", without="keymaps")
-    compiled = {f"SRC += {name[name.index('pointing/'):]}\n" for name in files if "/pointing/" in name and name.endswith(".c")}
-    heard = (all(line in rules for line in {"POINTING_DEVICE_ENABLE = yes\n", "POINTING_DEVICE_DRIVER = custom\n", *compiled})
+    compiled = {f"SRC += {name[name.index('modules/'):]}\n" for name in files if "/modules/" in name and name.endswith(".c")}
+    all_code = all(line in rules for line in compiled)
+    heard = (all_code and all(line in rules for line in ("POINTING_DEVICE_ENABLE = yes\n", "POINTING_DEVICE_DRIVER = custom\n"))
              and {"SPLIT_POINTING_ENABLE", "POINTING_DEVICE_COMBINED"} <= set(defines))
-    lines = tuple(re.findall(r"\w+", defines.get("POINTING_LINES", "")))
+    turns = (all_code and board["features"].get("encoder") and board.get("encoder", {}).get("driver") == "custom"
+             and defines.get("NUM_ENCODERS_LEFT") == defines.get("NUM_ENCODERS_RIGHT") == "1")
+    lines = tuple(re.findall(r"\w+", defines.get("MODULE_LINES", "")))
     i2c = (defines.get("I2C1_SDA_PIN", ""), defines.get("I2C1_SCL_PIN", ""))
-    return {side: Pointer(values, lines, i2c, heard, _clock(files)) for side, values in _settings(files).items()}
+    return dict.fromkeys(SIDES, Bay(lines, i2c, heard, bool(turns), _clock(files)))
 
 
 def zmk(files: Mapping[str, str]) -> Said:
@@ -151,16 +154,17 @@ def zmk(files: Mapping[str, str]) -> Said:
     offsets = {side: int((re.search(r"col-offset = <(\d+)>", text) or [0, 0])[1]) for side, text in halves.items()}
     where = [tuple(map(int, at)) for at in re.findall(r"RC\((\d+),(\d+)\)", shared)]
     shapes = [[int(value.strip("()")) / 100 for value in one.split()] for one in re.findall(r"<&key_physical_attrs ([^>]+)>", layouts)]
-    keys = []
-    for (row, column), (w, h, x, y, *_) in zip(where, shapes, strict=True):
+    first, keys = {side: int((re.search(r"first-key = <(\d+)>", text) or [0, 0])[1]) for side, text in halves.items()}, []
+    for i, ((row, column), (w, h, x, y, *_)) in enumerate(zip(where, shapes, strict=True)):
         side = max((side for side in SIDES if offsets[side] <= column), key=offsets.get)
-        keys.append(Key(side, _at(rows[side], row), _at(columns[side], column - offsets[side]), x + w / 2, y + h / 2, w))
+        pin = _at(columns[side], column - offsets[side])
+        keys.append(Key(side, _at(rows[side], row), pin, x + w / 2, y + h / 2, w, None if pin else i - first[side]))
     joined = re.findall(r"if SHIELD_\w+_(LHS|RHS)\n(?:(?!endif).)*?ZMK_SPLIT_ROLE_CENTRAL\n    default y",
                         _one(files, "Kconfig.defconfig"), re.DOTALL)
     keymap = _one(files, ".keymap")
     defined = sorted(re.findall(r"#define (L_\w+) (\d+)", keymap), key=lambda one: int(one[1]))
-    return Said(tuple(keys), _zmk_layers(keymap), _numbered(name for name, _ in defined), _zmk_knobs(shared, halves),
-                _zmk_pointers(files, shared, halves), rows, columns, tuple(side.lower() for side in joined), idle_low=idle_low,
+    return Said(tuple(keys), _zmk_layers(keymap), _numbered(name for name, _ in defined), _zmk_bays(files, shared, halves),
+                _modules(files), _pointing(files), rows, columns, tuple(side.lower() for side in joined), idle_low=idle_low,
                 nfc_freed=bool(re.search(r"&uicr \{\s*nfct-pins-as-gpios;", shared)),
                 wakes=bool(re.search(r"zmk,kscan-gpio-matrix[^}]*wakeup-source;", shared)), sleeps="CONFIG_ZMK_SLEEP=y" in settings)
 
@@ -182,30 +186,23 @@ def _zmk_turn(keymap: str, does: str, right: str, left: str) -> tuple[str, str]:
     return tuple(reversed(out)) if len(out) == 2 and "zmk,behavior-sensor-rotate" in node else ("nothing", "nothing")
 
 
-def _zmk_knobs(shared: str, halves: Mapping[str, str]) -> dict[str, Knob]:
-    out = {}
-    for side, text in halves.items():
-        if (on := _node(text, r"&encoder_\w+")) and 'status = "okay"' in on and "GPIO_PULL_UP" not in on:
-            steps, clicks = (int(re.search(rf"{name} = <(\d+)>", some)[1]) for name, some in (
-                ("steps", _node(shared, rf"encoder_{side}: \w+")), ("triggers-per-rotation", shared)))
-            out[side] = Knob(_at(_pins(on, "a-gpios"), 0), _at(_pins(on, "b-gpios"), 0), steps / clicks)
-    return out
-
-
-def _zmk_pointers(files: Mapping[str, str], shared: str, halves: Mapping[str, str]) -> dict[str, Pointer]:
+def _zmk_bays(files: Mapping[str, str], shared: str, halves: Mapping[str, str]) -> dict[str, Bay]:
     """The half that talks to the computer has a listener for its own module, and the other one a way to it."""
-    listens = {side for side, text in halves.items() if "device = <&pointing>;" in _node(text, "listener: listener")
+    listens = {side for side, text in halves.items() if "device = <&bay>;" in _node(text, "listener: listener")
                and 'compatible = "zmk,input-listener";' in text}
     on = "CONFIG_ZMK_POINTING=y" in next(text for name, text in files.items() if name.startswith("config/") and name.endswith(".conf"))
     out = {}
-    for side, values in _settings(files).items():
-        text = halves[side]
-        node, bus = _node(text, "pointing: pointing"), _property(text, "psels").replace("\n", " ")
-        passed_on = "device = <&pointing>;" in _node(text, f"&pointing_{side}") and f"pointing_{side}: pointing_{side}@" in shared
+    for side, text in halves.items():
+        node, bus = _node(text, "bay: bay"), _property(text, "psels").replace("\n", " ")
+        passed_on = "device = <&bay>;" in _node(text, f"&pointing_{side}") and f"pointing_{side}: pointing_{side}@" in shared
         pins = dict(re.findall(r"NRF_PSEL\(TWIM_(\w+), (\d, \d+)\)", bus))
         i2c = tuple("P{}.{:02d}".format(*map(int, pins.get(name, "9, 0").split(", "))) for name in ("SDA", "SCL"))
         heard = on and bool(listens) and (side in listens or passed_on) and ("on-rhs;" in node) == (side == "rhs")
-        out[side] = Pointer(values, tuple(_pins(node, "line-gpios")), i2c, heard, _clock(files))
+        turns = ('compatible = "tuple,knob";' in _node(shared, rf"knob_{side}: knob_{side}")
+                 and 'status = "okay"' in _node(text, f"&knob_{side}")
+                 and [f"knob_{one}" for one in SIDES] == re.findall(r"&(\w+)", _property(shared, "sensors"))
+                 and "triggers-per-rotation = <360>;" in shared)            # clicks, as modules/zmk/knob.c counts them
+        out[side] = Bay(tuple(_pins(node, "line-gpios")), i2c, heard, turns, _clock(files))
     return out
 
 

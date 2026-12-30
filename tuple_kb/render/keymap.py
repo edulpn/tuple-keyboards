@@ -28,8 +28,7 @@ def drawn(design: Design) -> str:
     places = common.positions(design)
     wide, high = (max(at + size / 2 for at, size in some) * KEY + 2 * EDGE
                   for some in ([(p.x, p.w) for p in places], [(p.y, p.h) for p in places]))
-    unused = {layer.name for layer in design.keyboard.layers if layer.for_pointer and keycodes.POINTER in common.lacks(design)}
-    layers = [layer for layer in design.keyboard.layers if layer.name not in unused and set(layer.keys.split()) != {keycodes.BELOW}]
+    layers = [layer for layer in design.keyboard.layers if set(layer.keys.split()) != {keycodes.BELOW}]
     each = high + TITLE
     shown = "".join(f'<g transform="translate(0 {i * each:.0f})">\n{_layer(design, layer)}</g>\n' for i, layer in enumerate(layers))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide:.0f} {len(layers) * each:.0f}" '
@@ -39,7 +38,7 @@ def drawn(design: Design) -> str:
 
 def _layer(design: Design, layer: Layer) -> str:
     out = f'<text x="{EDGE:.0f}" y="30" font-size="19" font-weight="bold" text-anchor="start" fill="{INK}">{layer.name}</text>\n'
-    knobs = {2 * len(design.keyboard.keys) + i for i, (_, _, key, _) in enumerate(common.keys_on_modules(design)) if key.knob}
+    knobs = {common.first_key(design, side) - 1 for side in common.SIDES}
     for i, (at, name) in enumerate(zip(common.positions(design), common.names(design, layer), strict=True)):
         x, y = EDGE + at.x * KEY, EDGE + TITLE + at.y * KEY
         out += f'<g transform="translate({x:.1f} {y:.1f}){f" rotate({at.turn:g})" if at.turn else ""}">'
