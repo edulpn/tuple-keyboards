@@ -86,6 +86,8 @@ class Plugin:
     pointer: Pointer | None          # its sensor
     keys: tuple[Contact, ...]        # its keys
     screen: Screen | None
+    sliders: int                     # how many it has
+    chip_keys: int                   # keys that its own controller tells of
     checks: tuple[Check, ...]        # its own, run with the platform's
 ```
 
@@ -101,7 +103,7 @@ A field is added in the phase that first uses it. So far a plugin has no `checks
 
 One set of C files in [`build/firmware/modules`](../tuple_kb/build/firmware/modules) runs every [module](modules.md), under both firmwares:
 
-- **`core`** knows neither QMK nor ZMK, only the lines of the [port](port.md), through the few functions in `port.h`. `bay.c` finds out [which module there is](modules.md#how-a-half-knows-its-module) and starts what it has: `pointer.c` with a driver per sensor, `knob.c`, `contacts.c` for keys, `screen.c`.
+- **`core`** knows neither QMK nor ZMK, only the lines of the [port](port.md), through the few functions in `port.h`. `bay.c` finds out [which module there is](modules.md#how-a-half-knows-its-module) and starts what it has: `pointer.c` with a driver per sensor, `knob.c`, `contacts.c` for keys and switches, `sliders.c`, `screen.c`, `own.c` for a module with a [controller of its own](own-controller.md).
 - **`qmk`** and **`zmk`** give it those lines, and pass on what comes out: a press at a place of the keymap, clicks of the knob, movement.
 - **`modules.c`** is the list of all modules. The generator writes it from their [plugins](plugins.md).
 

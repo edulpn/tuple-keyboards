@@ -54,7 +54,9 @@ jobs:
         build: [wired, wired-rgb, wireless, wired-trackball, wired-rgb-trackball, wireless-trackball,
                 wired --lhs keys-choc4 --rhs trackball-34, wireless --lhs trackball-34 --rhs keys-choc4,
                 wired --lhs knob-oled --rhs trackpad-tps43, wireless --lhs knob-oled --rhs trackball-34,
-                wireless --lhs trackball-34 --rhs trackpad-tps43]
+                wireless --lhs trackball-34 --rhs trackpad-tps43,
+                wired --lhs sliders-4 --rhs dial-as5600, wired --lhs dial-as5600 --rhs own-controller,
+                wired --lhs own-controller --rhs switches-4, wireless --lhs switches-4 --rhs screen-13, wireless --lhs screen-13 --rhs sliders-4]
     steps:
       - uses: actions/checkout@v7
       # KiCad, ngspice and the Python packages, from the cache unless the Dockerfile or the requirements changed
@@ -123,6 +125,27 @@ jobs:
         with:
           name: firmware-wired
           path: files/
+
+  # the example of a program for a module's own controller, with the SDK that its makers would take
+  own-controller:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: raspberrypi/pico-sdk
+          ref: 2.1.1
+          path: pico-sdk
+      - run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi \
+            libstdc++-arm-none-eabi-newlib
+          PICO_SDK_PATH=$PWD/pico-sdk cmake -S plugins/modules/own_controller/controller/touchpad -B build
+          cmake --build build -j 4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware-touchpad
+          path: build/tuple_touchpad.uf2
 
   zmk:
     needs: files

@@ -18,7 +18,7 @@
 | `wired-rgb` | the same | USB-C cable | one LED per key | the same |
 | `wireless` | nice!nano v2 or SuperMini nRF52840, ZMK | Bluetooth | no | COL5 |
 
-These have the knob and the trackpad. `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball` are the same with the trackball. **Any [module](../../docs/modules.md#first-modules) can go on either half:** with `--lhs` and `--rhs` every step [makes that build](../../docs/code.md#commands). To change over later takes the other module and its lid. [The firmware stays](../../docs/modules.md#how-a-half-knows-its-module).
+These have the knob and the trackpad. `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball` are the same with the trackball. **Any [module](../../docs/modules.md#the-modules) can go on either half:** with `--lhs` and `--rhs` every step [makes that build](../../docs/code.md#commands). To change over later takes the other module and its lid. [The firmware stays](../../docs/modules.md#how-a-half-knows-its-module).
 
 All of them use the same [half board](../../docs/half-board.md). It uses all 30 positions of the [matrix](../../docs/half-board.md#matrix): 29 for keys and one for the knob's push button.
 
@@ -75,7 +75,7 @@ The [case](../../docs/case.md) tilts each half by 6°.
 
 ![each layer, with what every key does](images/keymap.svg)
 
-The circle and the four keys above each half belong to [modules](../../docs/modules.md): the knob, and the four low-profile keys. They only count on a half that has that module. An empty key does what the layer below says, or nothing. `aim` has no keys of its own.
+The table at the end is what the [modules](../../docs/modules.md) do, on either half: `↺` and `↻` are a knob's two ways, `⊙` is a push on it, and `↓` and `↑` a slider towards you and away from you. A toggle switch keeps its layer for as long as it is on. An empty key does what the layer below says, or nothing. `aim` has no keys of its own.
 
 | layer | left hand | right hand | knob |
 |---|---|---|---|

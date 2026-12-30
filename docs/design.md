@@ -9,7 +9,8 @@ What Tuple has to do, and where each part of the design is described. **Status: 
 | [Controllers](controllers.md) | which boards fit, and what every pin does |
 | [Half board](half-board.md) | one reversible board, the key matrix, RGB, the solder jumpers |
 | [Power and link](power-and-link.md) | 5 V, the cable or Bluetooth between the halves, the battery |
-| [Modules](modules.md) | the bays, a module's own board, the knob, the trackpad and the trackball |
+| [Modules](modules.md) | the bays, a module's own board, and all the modules there are |
+| [A module with its own controller](own-controller.md) | how to make one that needs no new firmware |
 | [Module port](port.md) | the 22 contacts between a half and its module, and what they are good for |
 | [Case](case.md) | the four printed parts, the tent, the openings, printing, screws |
 | [Firmware](firmware.md) | QMK and ZMK, the keymap, putting it on |
