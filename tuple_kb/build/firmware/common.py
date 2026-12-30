@@ -11,7 +11,6 @@ from tuple_kb.core.keyboard import Build
 from tuple_kb.core.plugin import Kind, Plugin
 from tuple_kb.core.resolver import Design, Half
 from tuple_kb.core.schematic import MODULE_KEY
-from tuple_kb.registry import load_plugins
 
 SIDES = ("lhs", "rhs")
 TAP_MS = 400                                    # how long Enter, which scrolls while it is held, is still a tap
@@ -33,19 +32,14 @@ class Position:
     turn: float = 0.0                           # degrees, clockwise
 
 
-def modules() -> tuple[Plugin, ...]:
-    """Every module there is, as the firmware knows them all, whichever are in a build's bays."""
-    return tuple(sorted((plugin for plugin in load_plugins().values() if plugin.kind is Kind.MODULE), key=lambda module: module.id))
-
-
 def keys_of(module: Plugin) -> list[Contact]:
     """In reading order. On the rhs, where it goes in turned by half a turn, the last one is the first: core/bay.c sees to that."""
     return sorted(module.keys, key=lambda key: (-round(key.y, 1), key.x))
 
 
-def keys_on_modules() -> list[tuple[Plugin, Contact]]:
+def keys_on_modules(design: Design) -> list[tuple[Plugin, Contact]]:
     """Of all modules one after the other. Each has a place of its own in the keymap, on both halves."""
-    return [(module, key) for module in modules() for key in keys_of(module)]
+    return [(module, key) for module in design.modules for key in keys_of(module)]
 
 
 def positions(design: Design) -> list[Position]:
@@ -58,7 +52,7 @@ def positions(design: Design) -> list[Position]:
     found = [Position(side, k.row, k.col, place(k.x), -k.y, k.w, k.h, -k.rot if side == "lhs" else k.rot)
              for row in rows for side, place in halves.items() for k in (row if side == "lhs" else reversed(row))]
     above = min(p.y - p.h / 2 for p in found) - ABOVE
-    (row, column), count = MODULE_KEY, len(keys_on_modules())
+    (row, column), count = MODULE_KEY, len(keys_on_modules(design))
     cells = [(row, column), *((n % design.matrix[0], design.matrix[1] + n // design.matrix[0]) for n in range(count))]
     for side in SIDES:
         first = min(p.x for p in found if p.side == side)
@@ -69,12 +63,12 @@ def positions(design: Design) -> list[Position]:
 
 def first_key(design: Design, side: str) -> int:
     """Where the keys of that half's modules begin in `positions`."""
-    return 2 * len(design.keyboard.keys) + SIDES.index(side) * (1 + len(keys_on_modules())) + 1
+    return 2 * len(design.keyboard.keys) + SIDES.index(side) * (1 + len(keys_on_modules(design))) + 1
 
 
 def columns(design: Design) -> int:
     """Of one half, as the firmware counts them: the matrix's own, and those for the keys of modules."""
-    return design.matrix[1] + ceil(len(keys_on_modules()) / design.matrix[0])
+    return design.matrix[1] + ceil(len(keys_on_modules(design)) / design.matrix[0])
 
 
 def title(design: Design) -> str:
@@ -90,7 +84,8 @@ def names(design: Design, layer: Layer) -> list[str]:
     keys = layer.keys.split()
     if len(keys) != 2 * len(design.keyboard.keys):
         raise ValueError(f"layer '{layer.name}' has {len(keys)} keys, the keyboard {2 * len(design.keyboard.keys)}")
-    return keys + [name for _ in SIDES for name in (layer.knob[2], *(key for module in modules() for key in _on_module(module, layer)))]
+    on_modules = [layer.knob[2], *(key for module in design.modules for key in _on_module(module, layer))]
+    return keys + on_modules * len(SIDES)
 
 
 def _on_module(module: Plugin, layer: Layer) -> list[str]:
@@ -137,7 +132,7 @@ def lacks(design: Design) -> tuple[str, ...]:
 def fragments(design: Design) -> dict[str, Qmk | Zmk]:
     """What each part adds to the firmware, by plugin. Of modules that is every one there is, like all else in here."""
     plugins = [plugin for half in design.halves.values() for plugin in half.plugins if plugin.kind is not Kind.MODULE]
-    return {plugin.id: plugin.firmware[design.firmware] for plugin in (*plugins, *modules())}
+    return {plugin.id: plugin.firmware[design.firmware] for plugin in (*plugins, *design.modules)}
 
 
 def features(design: Design, side: str) -> frozenset[str]:

@@ -237,7 +237,6 @@ def test_a_key_for_a_part_that_isnt_there_does_nothing():
 
 def test_every_key_of_the_keymap_exists_and_is_there_once():
     d = design("wireless")
-    known = [layer.name for layer in d.keyboard.layers]
     for layer in d.keyboard.layers:
         for name in common.names(d, layer):
             assert name.startswith("@") or name.split(keycodes.HELD)[0] in keycodes.NAMES
@@ -257,15 +256,16 @@ def test_every_module_has_keys_of_its_own_on_each_half():
         assert all(place.y - place.h / 2 >= above + 0.4 for place in places[:own])
 
 
-def test_two_modules_that_the_firmware_couldnt_tell_apart_are_refused(monkeypatch):
-    ours = {module.id: module for module in common.modules()}
+def test_two_modules_that_the_firmware_couldnt_tell_apart_are_refused():
+    d = design("wired")
+    ours = {module.id: module for module in d.modules}
     knob, ball = ours["knob-ec11"], ours["trackball-34"]
     for other, why in ((replace(ours["keys-choc4"], carrier=knob.carrier), "say that they are the same"),
                        (replace(ball, id="faster", pointer=replace(ball.pointer, speed=99)), "don't behave alike"),
                        (replace(ours["keys-choc4"], carrier=None), "no resistor")):
-        monkeypatch.setattr(common, "modules", lambda other=other: (knob, ball, other))
+        known = replace(d, modules=(knob, ball, other))
         with pytest.raises(ValueError, match=why):
-            modules.strapped() and modules.pointers()
+            modules.strapped(known) and modules.pointers(known)
 
 
 def test_a_name_that_is_wrong_is_refused():

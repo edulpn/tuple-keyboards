@@ -19,7 +19,8 @@ CARRIER = Carrier(
         "encoder": OnBoard("ec11-switch", 0.0, 0.0,
                            {"A": S.GPIO1, "B": S.GPIO2, "C": "GND", "S1": S.COL1, "S2": "BUTTON"}, parts.ENCODER),
         "connector": OnBoard("port-module-below", 11.6, 0.0, {"GND": "GND", "3V3": "3V3", "GPIO1": S.GPIO1, "GPIO2": S.GPIO2,
-                                                              "COL1": S.COL1, "ROW4": S.ROW4, "MISO": S.MISO}, parts.PORT_CONNECTOR, turn=90),
+                                                              "COL1": S.COL1, "ROW4": S.ROW4, "MISO": S.MISO},
+                             parts.PORT_CONNECTOR, turn=90),
         "pull-up-a": OnBoard("0805-below", -11.0, 2.5, {"1": "3V3", "2": S.GPIO1}, parts.KNOB_PULL_UP),
         "pull-up-b": OnBoard("0805-below", -11.0, -2.5, {"1": "3V3", "2": S.GPIO2}, parts.KNOB_PULL_UP),
         "strap-miso": OnBoard("0805-below", 7.9, 9.6, {"1": S.MISO, "2": "GND"}, parts.STRAP, turn=90),
@@ -61,7 +62,7 @@ PLUGIN = Plugin(
     title="rotary knob with a push button (EC11)",
     firmware={"qmk": Qmk(), "zmk": Zmk()},
     encoder=Encoder(S.GPIO1, S.GPIO2, pulses=15, detents=30),       # Alps EC11E15244G1
-    needs=Needs(signals=(S.GPIO1, S.GPIO2, S.MISO, *BUTTON), current_ma={"3V3": 0.1}),       # A and B, held high by the module's own pull-ups
+    needs=Needs(signals=(S.GPIO1, S.GPIO2, S.MISO, *BUTTON), current_ma={"3V3": 0.1}),       # A and B, held high by its own pull-ups
     parts=parts.FOR_A_MODULE,
     carrier=CARRIER,
     body=BODY,

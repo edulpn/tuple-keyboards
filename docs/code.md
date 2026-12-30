@@ -83,6 +83,9 @@ class Plugin:
     body: Body | None                # what a module adds to its lid and cuts out of it, and the room it takes
     firmware: Mapping[str, Fragment] # "qmk" and/or "zmk": what it adds there
     encoder: Encoder | None          # a module's knob
+    pointer: Pointer | None          # its sensor
+    keys: tuple[Contact, ...]        # its keys
+    screen: Screen | None
     checks: tuple[Check, ...]        # its own, run with the platform's
 ```
 
@@ -93,6 +96,16 @@ A field is added in the phase that first uses it. So far a plugin has no `checks
 - **A part** (`core/parts`) holds a component's body, footprint, pins, electrical limits, ratings and ordering names. Boards, case, [checks](checks.md), simulations and parts lists read the same object.
 - **Built-in features use the same interface** as modules. The controller, switch and lighting plugins are what prove it is enough.
 - **A template plugin and a test kit** come with the core: a new plugin gets a standard set of checks by being in the folder. [Plugins](plugins.md) lists them all and says how to write one.
+
+## The modules' firmware
+
+One set of C files in [`build/firmware/modules`](../tuple_kb/build/firmware/modules) runs every [module](modules.md), under both firmwares:
+
+- **`core`** knows neither QMK nor ZMK, only the lines of the [port](port.md), through the few functions in `port.h`. `bay.c` finds out [which module there is](modules.md#how-a-half-knows-its-module) and starts what it has: `pointer.c` with a driver per sensor, `knob.c`, `contacts.c` for keys, `screen.c`.
+- **`qmk`** and **`zmk`** give it those lines, and pass on what comes out: a press at a place of the keymap, clicks of the knob, movement.
+- **`modules.c`** is the list of all modules. The generator writes it from their [plugins](plugins.md).
+
+As `core` needs no controller, a [test](checks.md#the-firmware) runs it on a computer.
 
 ## The resolver
 
@@ -133,7 +146,7 @@ It stops the build, naming the plugins involved, when:
 
 Outputs go to `out/<keyboard>/<build>/`; what the builds share, the boards and the case, goes to `out/<keyboard>/shared/`.
 
-**Any module on any half:** `--lhs` and `--rhs` put another [module](modules.md) in a build, for every step. This checks four keys beside a trackball, and `order`, `print`, `firmware` and `parts` write what it takes:
+**Any module on any half:** `--lhs` and `--rhs` put another [module](modules.md) in a build, for every step. This checks four keys beside a trackball, and `order`, `print` and `parts` write what it takes. The [firmware](firmware.md) is the same whichever modules a build has:
 
 ```sh
 python3 -m tuple_kb check tuple58 --build wired --lhs keys-choc4 --rhs trackball-34

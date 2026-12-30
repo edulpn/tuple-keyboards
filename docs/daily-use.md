@@ -46,9 +46,11 @@ A wireless keyboard remembers five computers.
 1. **Power off:** USB out, and the battery's switch off.
 2. **With a trackball, take the ball out first.** It falls out when the lid is tipped.
 3. Take the lid's five screws out, lift the lid, and take the module's flat cable out of the half board. The trackball's lid comes out [the way it went in](../plugins/modules/trackball_34/README.md#into-the-case), a little sideways: straight up, the cable's end catches under the half board.
-4. Put the other module in with its own lid, and that build's [firmware](firmware.md#putting-it-on) on both halves.
-5. **Wireless, if the pointing module moves to the other half:** put `settings_reset.uf2` on both halves before the firmware, and pair every computer again. [The half with the pointer](pointing.md#which-half-talks-to-the-computer) talks to the computer, and without this the halves wouldn't find each other in their new roles.
-6. **Another pointing module on the same half** starts with the speed and the angle that you had set for the old one. `system` and `-` puts them [back](pointing.md#making-it-yours).
+4. Put the other module in with its own lid, and the power back on. That is all: the half finds out by itself [what it has now](modules.md#how-a-half-knows-its-module), and the firmware stays as it is.
+
+**Never with the power on.** The flat cable has the supply beside the signals, and a half only looks for its module when it starts.
+
+Any module goes on either half, also two of a kind. The ball and the pad each keep the speed and the angle that you [set for them](pointing.md#making-it-yours), on each half.
 
 ## If something is wrong
 

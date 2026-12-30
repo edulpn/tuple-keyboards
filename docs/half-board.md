@@ -66,7 +66,7 @@ M2 screws hold the board to the plate, each with 2.3 mm round its centre free of
 - **5 rows × 6 columns per half**, 30 positions, wired straight to the [controller's pins](controllers.md#pins). Both firmwares scan it with their standard matrix code.
 - One diode per key (1N4148W, SOD-123), current from column to row (`COL2ROW`). That makes the rows the inputs, so the nRF52840's two [NFC pins](controllers.md#pins) rest at the same level. Any key can wake a [sleeping](https://zmk.dev/docs/features/low-power-states) wireless half: ZMK holds every column active while it waits. Waking from deep sleep also needs the matrix marked as a `wakeup-source`, which the generated firmware does.
 - The electrical matrix is separate from the key layout: a keyboard maps each key to a position, and the mapping follows what routes well.
-- **One position is a module's:** row 4, column 1 is on the [module port](port.md#keys-on-a-module), for a push button. The rows are there too, for modules with more keys.
+- **One position is a module's:** row 4, column 1 is on the [module port](port.md#keys-on-a-module), for a push button.
 - A keyboard with more positions per half would need a matrix plugin of another kind, such as one with a shift register.
 
 ## Solder jumpers

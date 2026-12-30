@@ -18,7 +18,8 @@ STRICT = ("gcc", "-std=gnu11", "-g", "-Wall", "-Wextra", "-Werror", "-Wno-unused
           "-fno-sanitize-recover=all")
 STEP, SPEED, FN, SYSTEM = 128, 0.5, 2, 4        # of the trackball: counts per step of scrolling, dots per count. And the layers' bits
 MODULE = ("module.c", "ball.c", "pad.c", "oled.c")
-OURS = ("qmk/half", "qmk/p", "zmk/central", "zmk/hold", "zmk/knob", "zmk/module", "zmk/p", "zmk/show", "zmk/tell", "zmk/wheel")     # not the tests' own
+OURS = ("qmk/half", "qmk/p", "zmk/central", "zmk/hold", "zmk/knob", "zmk/module", "zmk/p", "zmk/show", "zmk/tell",
+        "zmk/wheel")                       # not the tests' own
 BALL, PAD, KNOB, SCREEN, FOUR, NONE = "trackball-34", "trackpad-tps43", "knob-ec11", "knob-oled", "keys-choc4", "none"
 KEYS = {name: int(code.removeprefix("QK_KB_")) + 0x7E00 for name, (code, _) in keycodes._OTHER.items() if name.startswith("Ptr")}
 
@@ -355,7 +356,8 @@ def under_qmk(folder, says, lhs, rhs, change=lambda name, text: text):
     program = compiled(folder, "halves", says, ("qmk/pointing.c", "qmk/port.c", "qmk/halves.c", "qmk/i2c.c", *MODULE), change)
 
     def run(*commands, usb="lhs"):
-        done = subprocess.run([program, usb, *((lhs, rhs) if usb == "lhs" else (rhs, lhs))], input="\n".join(commands), capture_output=True, text=True, timeout=60)
+        done = subprocess.run([program, usb, *((lhs, rhs) if usb == "lhs" else (rhs, lhs))], input="\n".join(commands),
+                              capture_output=True, text=True, timeout=60)
         assert done.returncode == 0 and not done.stderr, done.stdout[-200:] + done.stderr
         return [numbers(line) for line in done.stdout.splitlines()]
     return run
@@ -621,7 +623,8 @@ def test_the_wheel_doesnt_turn_round_at_its_end(with_pad):
 
 # ---- under ZMK
 
-HEADERS = ("drivers/behavior.h", "zephyr/device.h", "zephyr/drivers/gpio.h", "zephyr/drivers/i2c.h", "zephyr/drivers/sensor.h", "zephyr/init.h",
+HEADERS = ("drivers/behavior.h", "zephyr/device.h", "zephyr/drivers/gpio.h", "zephyr/drivers/i2c.h", "zephyr/drivers/sensor.h",
+           "zephyr/init.h",
            "zephyr/input/input.h", "zephyr/kernel.h", "zephyr/settings/settings.h", "zmk/behavior.h", "zmk/event_manager.h",
            "zmk/events/activity_state_changed.h", "zmk/events/keycode_state_changed.h", "zmk/events/position_state_changed.h",
            "zmk/events/hid_indicators_changed.h", "zmk/events/layer_state_changed.h", "zmk/hid.h", "zmk/hid_indicators.h", "zmk/keymap.h",
@@ -637,10 +640,12 @@ def under_zmk(folder, says, module, on_rhs=True, central=True, theirs_too=False,
     for header in HEADERS:
         (folder / "headers" / header).parent.mkdir(parents=True, exist_ok=True)
         (folder / "headers" / header).write_text('#include "zmk.h"\n')
-    code = ("zmk/module.c", "zmk/knob.c", "zmk/show.c", "zmk/port.c", "zmk/tell.c", *(("zmk/central.c", "zmk/hold.c", "zmk/wheel.c") if central else ()))
+    code = ("zmk/module.c", "zmk/knob.c", "zmk/show.c", "zmk/port.c", "zmk/tell.c",
+            *(("zmk/central.c", "zmk/hold.c", "zmk/wheel.c") if central else ()))
     program = compiled(folder, "half", says, (*code, "zmk/half.c", *MODULE), change,
                        (folder / "headers", BENCH / "zmk"),
-                       [f"-D{name}={int(value)}" for name, value in (("ON_THE_RHS", on_rhs), ("CENTRAL", central), ("THEIRS_TOO", theirs_too))])
+                       [f"-D{name}={int(value)}" for name, value in (
+                           ("ON_THE_RHS", on_rhs), ("CENTRAL", central), ("THEIRS_TOO", theirs_too))])
 
     def run(*commands, module=module):
         done = subprocess.run([program, module], input="\n".join(commands) + "\n", capture_output=True, text=True, timeout=60)
@@ -699,7 +704,8 @@ def test_what_didnt_fit_in_zephyrs_queue_is_told_soon(ball_half, pad_half):
     """The end of a tap most of all: nothing else would tell it, as nothing moves then."""
     tap = ("pad 1 0 0 0 0", "run 30", "full 1", "run 60", "full 0", "run 20")
     assert moved(pad_half(AWAKE, *tap)) == [0, 0, 0, 0, [(0, 1), (0, 0)]]
-    assert moved(ball_half(AWAKE, THEIRS, "theirs 1 256 1 1", "run 20", "full 1", "theirs 1 256 0 1", "run 60", "full 0", "run 20"))[-1] == [
+    assert moved(ball_half(AWAKE, THEIRS, "theirs 1 256 1 1", "run 20", "full 1", "theirs 1 256 0 1", "run 60", "full 0",
+                           "run 20"))[-1] == [
         (0, 1), (0, 0)]
     assert moved(ball_half(AWAKE, "full 1", "move 40 0", "run 60", "full 0", "run 20")) == [20, 0, 0, 0]
 
@@ -905,7 +911,8 @@ def test_the_inner_thumb_keys_are_the_buttons():
 def zmk_halves(tmp_path_factory):
     """Both, for any module."""
     folder = tmp_path_factory.mktemp("zmk-halves")
-    return {side: under_zmk(folder / side, settings("wireless"), NONE, on_rhs=side == "rhs", central=side == "rhs") for side in ("lhs", "rhs")}
+    return {side: under_zmk(folder / side, settings("wireless"), NONE, on_rhs=side == "rhs", central=side == "rhs")
+            for side in ("lhs", "rhs")}
 
 
 @pytest.mark.parametrize("side", ["lhs", "rhs"])
@@ -914,7 +921,8 @@ def test_a_modules_keys_and_knob_reach_zmk(zmk_halves, side):
     line, last = IN_READING_ORDER[0 if side == "lhs" else -1], 59 + 3
     assert zmk_halves[side](AWAKE, press(line), "run 10", press(line, "release"), "run 10", press("GPIO1" if side == "lhs" else "GPIO2"),
                                   "run 10", module=FOUR) == ["key 59 1", "key 59 0", f"key {last} 1"]
-    assert zmk_halves[side](AWAKE, f"turn {CLICK}", "run 10", f"turn {-2 * CLICK}", "run 10", module=KNOB) == ["clicks 1", *["clicks -1"] * 2]
+    turned = zmk_halves[side](AWAKE, f"turn {CLICK}", "run 10", f"turn {-2 * CLICK}", "run 10", module=KNOB)
+    assert turned == ["clicks 1", "clicks -1", "clicks -1"]
     for module in (FOUR, KNOB, NONE):
         *_, (runs,) = zmk_halves[side]("run 20000", "runs", "run 60000", "runs", module=module)
         assert runs == (0 if module != NONE else runs) and runs < 100

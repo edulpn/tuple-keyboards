@@ -13,5 +13,6 @@ An EC11 rotary encoder with a push button, the kind with five pins and two mount
 - **The cable connector** goes underneath. The cable passes under the encoder's pins, so cut those short and put a piece of tape over them. GPIO 1 and 2 are the encoder's A and B.
 - **Two 220 kΩ resistors** hold A and B high. A knob can rest with both contacts closed, and then each lets 15 µA through for as long as it stays there: through the controller's own pull-ups of about 13 kΩ it would be 250 µA each, more than the rest of a sleeping half.
 - **That is less current than Alps asks for** (1 mA) to keep the contacts clean over the years, and there is no capacitor to smooth them. If a knob starts to skip steps, 10 kΩ resistors instead are the cure, and cost a wireless half some battery.
+- **A 1 kΩ resistor** from MISO to ground tells the half [which module this is](../../../docs/modules.md#how-a-half-knows-its-module).
 - **Turned,** it does what the keyboard's [keymap](../../../docs/firmware.md) says: keys, or the scroll wheel with `WheelUp` and `WheelDown`, one step for each click.
 - **The push button** is a key of the [matrix](../../../docs/half-board.md#matrix) on the [port's own position](../../../docs/port.md#keys-on-a-module), with its diode underneath.

@@ -48,7 +48,7 @@ def _defines(design: Design) -> dict[str, str]:
         "EECONFIG_KB_DATA_SIZE": str(2 * modules.TUNINGS),
         **_matrix_pins(design),
         "MODULE_LINES": f"{{ {', '.join(modules.port_pin(design, signal) for signal in modules.LINES)} }}",
-        "MODULE_KEYS": str(len(common.keys_on_modules())),
+        "MODULE_KEYS": str(len(common.keys_on_modules(design))),
         "I2C1_SDA_PIN": modules.port_pin(design, Signal.SDA), "I2C1_SCL_PIN": modules.port_pin(design, Signal.SCL),
         "I2C1_CLOCK_SPEED": "400000",
     }

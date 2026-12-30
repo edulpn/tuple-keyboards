@@ -89,8 +89,7 @@ The clone's three middle pins are 2 mm away from the nice!nano's. The board has 
 Before the case, touch the two pads of each hotswap socket with tweezers. Each has to type its key.
 
 - **Wired:** connect the link cable first and USB second, and **only one half to USB**.
-- **Wireless:** connect the half with the pointing module by USB, the **right one** in our builds. Only that one talks to the computer. The other one has no power of its own yet, so plug its battery in and slide the switch on. When everything works, switch it off and unplug the battery again.
-- **Wireless, with a knob:** the volume may jump about by itself until the knob's module is there, as nothing else holds its lines. That does no harm.
+- **Wireless:** connect the **right half** by USB. Only that one [talks to the computer](pointing.md#which-half-talks-to-the-computer). The other one has no power of its own yet, so plug its battery in and slide the switch on. When everything works, switch it off and unplug the battery again.
 
 A key that is dead: look at its diode and its socket. A whole row or column: look at the controller's pin.
 
@@ -159,13 +158,13 @@ Then put the wireless [firmware](firmware.md#putting-it-on) on.
 |---|---|
 | the LEDs are dark from one on | its joints and those of the one before it: ground at the printed corner, and no bridge |
 | the pointer moves in jumps, or hardly | [the ball's height](../plugins/modules/trackball_34/README.md#putting-it-together), and whether both tapes are off the sensor |
-| a module does nothing | its flat cable: contacts to the board at both ends, straight, the bars closed. Then the fuse beside the battery switch. A trackpad: [the order of its wires](../plugins/modules/trackpad_tps43/README.md#the-wires) |
+| a module does nothing | its flat cable: contacts to the board at both ends, straight, the bars closed. It is only looked for when the half gets its power, so take that off for a moment. Then the fuse beside the battery switch. On the knob's and the keys' boards: the 1 kΩ resistors, which [say what it is](modules.md#how-a-half-knows-its-module). A trackpad: [the order of its wires](../plugins/modules/trackpad_tps43/README.md#the-wires) |
 | no drive after pressing reset twice | the cable, the reset button's joints, and whether the controller [has its firmware yet](firmware.md#putting-it-on) |
 | the right half types the left half's keys | the RHS jumper is open |
 | the other half is dead, wired | the 5 V jumpers, the fuse, and whether the link cable has data lines |
 | the last column is dead, wireless | the COL5 jumper is open |
 | the halves don't find each other, wireless | put `settings_reset` on both, then the firmware again ([ZMK's page](https://zmk.dev/docs/troubleshooting/connection-issues)) |
-| nothing types, wireless | USB, or the computer's Bluetooth, has to go to the half with the pointing module, the right one in our builds |
+| nothing types, wireless | USB, or the computer's Bluetooth, has to go to the right half |
 | the other half is dead, wireless | its battery and its switch: USB on the first one doesn't feed it |
 | the battery doesn't charge | the switch has to be on |
 | the pointer or the knob goes the wrong way | [not proven yet](firmware.md#not-proven-yet): please open an issue |

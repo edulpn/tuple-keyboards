@@ -11,19 +11,15 @@ The [knob](../knob_ec11/README.md) and a 128 × 32 screen in one [bay](../../../
 | ![the board from above](images/above.png) | ![the board from below](images/below.png) |
 
 - **For the left half.** There the screen is in front of the knob. On the right half a module goes in turned by half a turn: the picture is turned back, but the knob stands between you and the screen.
-- **The knob** works as on [its own module](../knob_ec11/README.md): the same encoder, push button, resistors and keymap. It is printed too: `…-knob-oled-knob`.
+- **The knob** works as on [its own module](../knob_ec11/README.md): the same encoder, push button and keymap. Its 1 kΩ resistor is on the chip select instead of MISO, so that the half can [tell the two apart](../../../docs/modules.md#how-a-half-knows-its-module). It is printed too: `…-knob-oled-knob`.
 - **Its [parts](../../../keyboards/tuple58/parts.md#knob-oled)** and its lid are listed and printed like those of the other modules.
 
 ## What the screen shows
 
-| | wired | wireless |
-|---|---|---|
-| on the half that talks to the computer | the layer, and whether caps lock is on | ZMK's standard screen: the layer, USB or Bluetooth, the battery |
-| on the other half | the same | its own battery, and whether it is connected |
+The keyboard's name, the layer that is on, in large letters, and whether caps lock is on. It is the same on either half, by cable and over Bluetooth.
 
-- **Wireless, a [pointing module](../../../docs/pointing.md) decides which half that is:** the one that has it. With the trackball on the right, the screen on the left shows the battery and the connection only.
-- **On a battery it costs a lot.** These screens draw about 10 to 25 mA while they are lit, more than the rest of the half together. ZMK turns it off after 30 seconds without a key.
-- **Wired,** it goes off after a minute.
+- **Wired,** it goes off after a minute without a key.
+- **Wireless,** after half a minute. On a battery it costs a lot: these screens draw about 10 to 25 mA while they are lit, more than the rest of the half together.
 
 ## The screen
 
@@ -35,4 +31,4 @@ Any 0.91 inch SSD1306 board with four holes at one end, up to 39 × 13 mm. **Mea
 4. Plug it in and try it before you close the lid.
 5. Put four M2 inserts into the posts under the lid. Lay the screen into the pocket, its holes at the end where the window is further from the pocket's edge (8 mm, and 4 mm at the other end), the board over it, and put in the four M2 × 5 screws.
 
-**Not tried yet:** which way up the picture is, and where the glass sits on the board you buy. If it is upside down, swap the two rotations in [`screen.c`](../../../tuple_kb/build/firmware/screen.c) (wired) or `segment-remap` and `com-invdir` in the half's `.overlay` (wireless).
+**Not tried yet:** which way up the picture is, and where the glass sits on the board you buy. If it is upside down, swap `0xA0` with `0xA1` and `0xC0` with `0xC8` in [`screen.c`](../../../tuple_kb/build/firmware/modules/core/screen.c).

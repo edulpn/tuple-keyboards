@@ -6,10 +6,10 @@ from enum import StrEnum
 from types import MappingProxyType
 
 from tuple_kb.core import geometry
+from tuple_kb.core.firmware import BUTTON
 from tuple_kb.core.keyboard import SIDES, Build, Keyboard
 from tuple_kb.core.parts import Part
 from tuple_kb.core.plugin import Kind, Plugin
-from tuple_kb.core.firmware import BUTTON
 from tuple_kb.core.schematic import MODULE_KEY, MODULE_PORT, RAW, V5
 from tuple_kb.core.signals import JUMPERED, SHARED, SOCKET, Jumper, Signal, bus_instances, can_carry, hole_for
 
@@ -83,6 +83,7 @@ class Design:
     halves: Mapping[str, Half]
     usb: RailUse                        # what one USB port sees
     board: Mapping[str, str]            # place: footprint, the same for every build of the keyboard
+    modules: tuple[Plugin, ...]         # every one there is, by id, whichever are in this build's bays: its firmware knows them all
 
 
 def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> Design:
@@ -125,7 +126,7 @@ def resolve(keyboard: Keyboard, build: str, plugins: Mapping[str, Plugin]) -> De
     if problems:
         raise ResolveError(what, tuple(problems))
     return Design(keyboard, build, controller, _firmware(controller), pitch, matrix, MappingProxyType(halves), usb,
-                  MappingProxyType(board))
+                  MappingProxyType(board), tuple(sorted((p for p in plugins.values() if p.kind is Kind.MODULE), key=lambda p: p.id)))
 
 
 # ---------------------------------------------------------------- which plugins

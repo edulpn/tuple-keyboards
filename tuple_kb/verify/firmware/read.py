@@ -118,7 +118,8 @@ def _modules(files: Mapping[str, str]) -> tuple[dict[str, str], ...]:
 
 
 def _pointing(files: Mapping[str, str]) -> dict[str, dict[str, str]]:
-    return {name.lower(): _values(values) for name, values in re.findall(r"\[(\w+)\] = \{\n(.*?)\n    \}", _table(files, "pointing"), re.DOTALL)}
+    sensors = re.findall(r"\[(\w+)\] = \{\n(.*?)\n    \}", _table(files, "pointing"), re.DOTALL)
+    return {name.lower(): _values(values) for name, values in sensors}
 
 
 def _clock(files: Mapping[str, str]) -> float:

@@ -42,6 +42,7 @@ Also part of `check`, for each module the keyboard uses:
 - **The connector** is on the middle line with its mouth to the right, and carries exactly the signals and supplies the module's plugin asks for, each on its own contact.
 - **Contacts:** every contact of the encoder, of the trackpad and of the trackball's sensor has to meet its net. Where they are is written down apart from the boards, in [`contacts.py`](../tuple_kb/verify/board/contacts.py); a new module adds its own.
 - **The port's rules:** the contacts are in [its order](port.md#the-contacts) for a module, and I2C has its pull-ups.
+- **It says what it is:** the resistors for that win against the strongest pull-up or pull-down a controller has, and nothing else on the board holds those two lines.
 - **Room to solder:** the pins that are soldered by hand are at least 0.55 mm from the connector's contacts, so that solder doesn't join them.
 - **Prints:** a pad's name is beside that pad, and each resistor's, capacitor's and regulator's value beside that part, and clearly nearer to it than to one with another value. Where two small parts stand so close that their pads look as if the parts lay the other way, a line runs between them.
 - **The cable** is long enough to turn back after its stiff ends, with 1 mm to spare. The trackball's goes the other way round, and a [test](../tests/test_trackball.py) shows that it reaches and folds away in the room it has. Another test follows all 22 lines from the half to the module, on both halves, and which way the cable's contacts face after its turns.
@@ -72,17 +73,16 @@ Part of `check`: the [firmware's](firmware.md) source files are read back as tex
 
 - **Keys:** every key of the layout is on the row and column that its switch and diode lead to, on both halves, and none is missing.
 - **The keymap:** every key and knob does what the keyboard's `keymap.py` says, in every layer.
-- **Knobs** are on their encoder's contacts, on the half that has one and only there, and one click counts as one, on the scroll wheel too.
-- **Pointers,** the trackpad and the trackball: every line they use is where the copper leads, the clock is no faster than the [simulated](#circuit-simulation) data line can take, and what they report reaches the computer.
-- **Their settings** are what the module's plugin says: its sensor, how it is turned on this half, its speeds, and the layers in which it scrolls or slows down.
-- **Settings:** what each part needs is switched on, from the encoder's driver to the screen's address and the speed of I2C, against a [list](../tuple_kb/verify/firmware/settings.py) written apart from what writes the files. A module that needs more than a knob does adds its own.
+- **Every module, whichever the build has:** no two [say the same](modules.md#how-a-half-knows-its-module), and its resistors, its knob's clicks, its screen and each of its keys are in the firmware's list as they are on its board, and its lines are on the pins that the copper leads to. The files are the same whatever modules a build has.
+- **Pointers,** the trackpad and the trackball: the clock is no faster than the [simulated](#circuit-simulation) data line can take, and what they report reaches the computer. Their settings are what the module's plugin says: how the sensor is turned, its speeds, and the layers in which it scrolls or slows down.
+- **Settings:** what the parts need is switched on, such as the speed of I2C, against a [list](../tuple_kb/verify/firmware/settings.py) written apart from what writes the files.
 - **Wired:** TX and RX are on the link's pins at the simulated speed, and the pin that tells the halves apart is the jumper's, with its pull-up on. The link is switched on, both ways at once.
 - **LEDs:** in the order of the data line on the board, on its pin, and never brighter than the [supply](#circuit-simulation) is made for.
-- **Wireless:** the NFC pins are freed, an unused half goes to sleep and any key wakes it, and the half with the pointer talks to the computer.
+- **Wireless:** the NFC pins are freed, an unused half goes to sleep and any key wakes it, and the rhs talks to the computer.
 
 A [test](../tests/test_firmware.py) plants a fault of each kind, over 120 in all, and each has to be found. CI then compiles every build with QMK's and ZMK's own tools, at fixed versions.
 
-The [pointing modules' code](pointing.md#how-it-works) is also run: a [test](../tests/test_pointing.py) compiles it for the computer, with a [simulated sensor](../tests/pointing/ball.c) that stops at anything the real one wouldn't put up with, and counts whether every movement gets through. What joins it to QMK and to ZMK is run too, against stand-ins for both.
+The [modules' code](code.md#the-modules-firmware) is also run: a [test](../tests/test_modules.py) compiles it for the computer and plugs in each module on each half, [simulated](../tests/modules/module.c) line by line. It has to know every one, start nothing with one it doesn't know, and count each click, key press and movement. The simulation stops when two parts drive one line against each other, or at anything a [real sensor](../tests/modules/ball.c) wouldn't put up with. What joins the code to QMK and to ZMK is run too, against stand-ins for both.
 
 What it doesn't cover: how it behaves on a real controller. The [firmware page](firmware.md#not-proven-yet) lists what to try first.
 

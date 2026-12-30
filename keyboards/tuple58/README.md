@@ -18,7 +18,7 @@
 | `wired-rgb` | the same | USB-C cable | one LED per key | the same |
 | `wireless` | nice!nano v2 or SuperMini nRF52840, ZMK | Bluetooth | no | COL5 |
 
-These have the knob and the trackpad. `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball` are the same with the trackball. **Any [module](../../docs/modules.md#first-modules) can go on either half:** with `--lhs` and `--rhs` every step [makes that build](../../docs/code.md#commands). To change over later takes the other module, its lid and that build's firmware.
+These have the knob and the trackpad. `wired-trackball`, `wired-rgb-trackball` and `wireless-trackball` are the same with the trackball. **Any [module](../../docs/modules.md#first-modules) can go on either half:** with `--lhs` and `--rhs` every step [makes that build](../../docs/code.md#commands). To change over later takes the other module and its lid. [The firmware stays](../../docs/modules.md#how-a-half-knows-its-module).
 
 All of them use the same [half board](../../docs/half-board.md). It uses all 30 positions of the [matrix](../../docs/half-board.md#matrix): 29 for keys and one for the knob's push button.
 

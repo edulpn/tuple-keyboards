@@ -4,6 +4,8 @@
 
 A module is anything that goes in a half's bay: a knob, a trackpad, a trackball, a few keys, a pointing stick, a screen. Each is a [plugin](code.md#the-plugin-interface) with its own small board, and it shapes the [lid](case.md) over its bay.
 
+**Any of them goes on either half, and changing one takes no new firmware:** [unplug the keyboard, swap the module and its lid](daily-use.md#changing-a-module), and plug it in again.
+
 ## Connector
 
 A half and its module are joined by the [module port](port.md): a 22-contact flat cable with I2C, SPI, two GPIOs, the matrix rows, data for lights, 3.3 V and the controller's RAW supply. Its page has the contacts, the rules and what a module can do with them.
@@ -20,8 +22,29 @@ A bay is the space a module goes in: a place on the half board, a volume in the 
 - A module brings its own [board](#a-modules-own-board) and says what its [lid](case.md) needs: openings, screw posts, a pocket. The lid's outline and screws don't change once a keyboard is released.
 - An empty bay takes a plain lid.
 - A keyboard can leave its half board open under the bay, for a module that is deeper than the room above it, as the trackball is. The cable then goes down through the opening.
-- Which modules go in is part of a [build](code.md#the-design-model), as they need their own firmware. Any module goes on either half: [two options](code.md#commands) say which. The half board is the same for all of them.
+- Which modules go in is part of a [build](code.md#the-design-model), for its parts list, its lids and its pictures. [Two options](code.md#commands) say which. The half board and the [firmware](firmware.md) are the same for all of them.
 - Where a keyboard has its bays, and how large they are, is on its own page ([Tuple58](../keyboards/tuple58/README.md#the-bay)).
+
+## How a half knows its module
+
+The firmware has the code for every module on this page. When a half gets its power it finds out which one it has, and starts that one's. One with resistors is known in less than a thousandth of a second, one with a sensor when that has started, within a second or two.
+
+- **A module with a sensor is asked.** The trackball's and the trackpad's each answer with their own number. Both are asked in turn until one does.
+- **A module without one has resistors that say it.** A knob or a key can't answer, so its board holds MISO, the chip select, or both, with 1 kΩ. That is less than any pull-up in a controller, and more than enough to do no harm:
+
+| MISO | chip select | module |
+|---|---|---|
+| open | open | one that is asked: trackball, trackpad. Or none |
+| low | open | [knob](../plugins/modules/knob_ec11/README.md) |
+| open | low | [knob and screen](../plugins/modules/knob_oled/README.md) |
+| low | low | [four keys](../plugins/modules/keys_choc4/README.md) |
+| high | open, or low | free, for two more |
+
+- **The chip select is never held high** to say something, as a sensor may do that by itself.
+- **Resistors that a firmware doesn't know** are those of a newer module. It then starts nothing, and drives none of its lines.
+- **Only at the start.** A module is changed with the power off, as the lid's screws and the flat cable aren't made for more.
+
+A new kind of module does need a firmware that knows it. It can have a chip that answers on [I2C](port.md), or take one of the free combinations. The resistors are in the plugin's board, named `strap-…`, and the [firmware's list](firmware.md#how-it-is-made) is written from them. The [firmware check](checks.md#the-firmware) sees to it that no two modules say the same.
 
 ## A module's own board
 
@@ -41,9 +64,9 @@ A module's [plugin](plugins.md) describes its board as data, with the same parts
 |---|---|---|
 | [trackpad](../plugins/modules/trackpad_tps43/README.md) | I2C, GPIO 1 = RDY, GPIO 2 = reset | Azoteq TPS43 on an adapter board of our own |
 | [trackball](../plugins/modules/trackball_34/README.md) | SPI, GPIO 1 = moved, GPIO 2 = reset | a 34 mm ball in a printed cup, with a PMW3610 sensor on a board of our own |
-| [knob](../plugins/modules/knob_ec11/README.md) | GPIO 1 and 2 = A and B, COL1 and ROW4 = the push button | the button is a key in the [matrix](half-board.md#matrix) with its diode on the knob's board |
-| [knob and screen](../plugins/modules/knob_oled/README.md) | the knob's, and I2C | a 0.91 inch OLED in front of the knob, for the left half |
-| [four keys](../plugins/modules/keys_choc4/README.md) | MOSI and SCLK as columns, ROW0 and ROW1 | low-profile switches in hotswap sockets, level with the keyboard's own keys |
+| [knob](../plugins/modules/knob_ec11/README.md) | GPIO 1 and 2 = A and B, COL1 and ROW4 = the push button, MISO | the button is a key in the [matrix](half-board.md#matrix) with its diode on the knob's board |
+| [knob and screen](../plugins/modules/knob_oled/README.md) | the knob's, I2C and the chip select instead of MISO | a 0.91 inch OLED in front of the knob, for the left half |
+| [four keys](../plugins/modules/keys_choc4/README.md) | a line each: GPIO 1 and 2, SCLK, MOSI. MISO and the chip select | low-profile switches in hotswap sockets, level with the keyboard's own keys |
 
 How the first two move the pointer, and the keys that set their speed, are on the page for [pointing modules](pointing.md).
 

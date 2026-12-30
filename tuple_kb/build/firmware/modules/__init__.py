@@ -28,19 +28,19 @@ def sources(design: Design, note: str) -> dict[str, str]:
     return {"modules/modules.c": _all(design, note)} | {f"modules/{file.relative_to(CODE)}": file.read_text() for file in files}
 
 
-def pointers() -> dict[str, Pointer]:
+def pointers(design: Design) -> dict[str, Pointer]:
     """By sensor: that is how the firmware tells them apart."""
     out = {}
-    for module in common.modules():
+    for module in design.modules:
         if module.pointer and out.setdefault(module.pointer.sensor, module.pointer) != module.pointer:
             raise ValueError(f"two modules with a {module.pointer.sensor} that don't behave alike: the firmware can't tell which it is")
     return out
 
 
-def strapped() -> dict[tuple[str, str], Plugin]:
+def strapped(design: Design) -> dict[tuple[str, str], Plugin]:
     """The modules that say what they are with resistors, by what those hold MISO and CS at."""
     out = {}
-    for module in common.modules():
+    for module in design.modules:
         held = straps.of(module)
         if held == (straps.OPEN, straps.OPEN):
             if not module.pointer:
@@ -55,7 +55,8 @@ def strapped() -> dict[tuple[str, str], Plugin]:
 def _all(design: Design, note: str) -> str:
     layers = design.keyboard.layers
     names = ", ".join(f'"{layer.name}"' for layer in layers)
-    pointers_, modules_ = "\n".join(_pointer(design, one) for one in pointers().values()), "\n".join(map(_module, strapped().items()))
+    pointers_ = "\n".join(_pointer(design, one) for one in pointers(design).values())
+    modules_ = "\n".join(_module(design, held, one) for held, one in strapped(design).items())
     return f'''// {note}
 #include "core/bay.h"
 #include "core/screen.h"
@@ -89,13 +90,13 @@ def _pointer(design: Design, pointer: Pointer) -> str:
     return f"    [{pointer.sensor.upper()}] = {{\n" + "".join(f"        .{name} = {value},\n" for name, value in values.items()) + "    },"
 
 
-def _module(held: tuple[tuple[str, str], Plugin]) -> str:
-    (miso, cs), module = held
+def _module(design: Design, held: tuple[str, str], module: Plugin) -> str:
+    miso, cs = held
     values = {"miso": f"STRAP_{miso.upper()}", "cs": f"STRAP_{cs.upper()}"}
     if knob := module.encoder:
         values["knob"] = 4 * knob.pulses // knob.detents
     if module.keys:
-        values["first_key"] = next(i for i, (one, _) in enumerate(common.keys_on_modules()) if one.id == module.id)
+        values["first_key"] = next(i for i, (one, _) in enumerate(common.keys_on_modules(design)) if one.id == module.id)
         values["keys"] = len(module.keys)
         values["key_lines"] = f"{{{', '.join(f'LINE_{key.line.name}' for key in common.keys_of(module))}}}"
     if module.screen:

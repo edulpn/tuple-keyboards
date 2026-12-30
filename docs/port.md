@@ -37,7 +37,8 @@ Which pin of which controller each one is: [Controllers](controllers.md#pins).
 ## The rules
 
 - **A bus that a module doesn't use is free.** Its lines are then plain GPIOs, so a module without SPI and I2C has eight.
-- **The rows are shared** with the half's own keys. A module may only put keys on them, each with a diode, like [any other key](half-board.md#matrix).
+- **MISO and the chip select say which module it is.** A module without a chip that can answer holds one or both with 1 kΩ, [from a list](modules.md#how-a-half-knows-its-module). On any other they are free while the controller starts: nothing on its board pulls at MISO, and at the chip select at most towards 3.3 V.
+- **The rows are shared** with the half's own keys. A module may only put its push button on them, with a diode, like [any other key](half-board.md#matrix).
 - **I2C pull-ups are on the module.**
 - **Logic is 3.3 V, LED data isn't always.** Behind the keys' RGB it comes from the last of them, at 5 V. Otherwise the controller gives it, at 3.3 V.
 - **So a module's lights run from RAW,** through a buffer that is fed from RAW and reads both, such as the half board's own SN74LV1T34. Never put LED data on a pin that takes 3.3 V at most.
@@ -61,12 +62,12 @@ There are three ways, from the simplest to the largest:
 | | on the port | up to | on the module | |
 |---|---|---|---|---|
 | **one push button** | COL1 and ROW4 | 1 key | a diode | that position is free on every half, whatever else the module does. The [knob](../plugins/modules/knob_ec11/README.md) uses it |
-| **a small matrix** | the five rows, and any free line as a column | 5 keys per line, 40 with all eight | a diode per key | the controller scans them with its own keys, so they are as fast and wake a sleeping half in the same way |
-| **a chip on I2C** | SDA, SCL, and GPIO1 to call | what the chip has | the chip, its pull-ups | for a module whose keys and other parts need more lines than there are |
+| **a line for each key** | GPIO1, GPIO2, SCLK and MOSI, whichever are free | 4 keys | nothing: each switch closes its line to ground | the controller's own pull-ups hold the lines. A key wakes a sleeping half like any other. The [four keys](../plugins/modules/keys_choc4/README.md) are made this way |
+| **a chip on I2C** | SDA, SCL, and GPIO1 to call | what the chip has | the chip, its pull-ups | for a module whose keys and other parts need more lines than there are. No module does it yet, so it needs code |
 
-**For a macro pad, take the matrix.** It needs no chip and no code of its own. The lines would do for 40 keys, but a [bay](modules.md#bays) has room for four at the usual spacing. I2C is the way out when the lines run out, or when the module has a controller of its own anyway.
+**For a macro pad, take a line for each key.** It needs no diode, no chip and no code of its own, and a [bay](modules.md#bays) has room for four at the usual spacing.
 
-**A module's [plugin](plugins.md) lists its keys,** each with its row, its column and its place, and what they do in each layer. The [firmware generator](firmware.md#how-it-is-made) adds them to that half's matrix, on either half, and the keyboard's keymap can say otherwise. The [firmware check](checks.md#the-firmware) follows each one from its switch through the module's board and the port to the controller's pin.
+**A module's [plugin](plugins.md) lists its keys,** each with its line and its place, and what they do in each layer. Every kind of module with keys has places of its own in the [keymap](firmware.md#the-keymap), on either half, so what they do is there whichever module is in. The keyboard's keymap can say otherwise. The [firmware check](checks.md#the-firmware) follows each one from its switch through the module's board and the port to the controller's pin.
 
 ## Lights on a module
 
