@@ -80,7 +80,10 @@ void pointer_start(bool on_rhs) {
 // One that has answered before is asked again. Otherwise it is the next one's turn.
 static void go_on_asking(void) {
     bool all = pointer.sensor || asked == SENSORS - 1;
-    if (!pointer.sensor) ask(all ? NO_SENSOR + 1 : asked + 1);
+    if (!pointer.sensor) {
+        driver->sleep(false);               // it lets go of its lines
+        ask(all ? NO_SENSOR + 1 : asked + 1);
+    }
     start_step = 0;
     if (!all) return;
     if (tries < TRIES) tries++;
@@ -150,6 +153,6 @@ uint16_t pointer_rest(void) {
     return FOREVER;
 }
 
-uint8_t pointer_lines(void) {
-    return phase == RUNNING ? 1 << driver->event_line : 0;
+uint8_t pointer_lines(bool high) {
+    return phase == RUNNING && driver->event_level == high ? 1 << driver->event_line : 0;
 }

@@ -9,7 +9,11 @@
 //   theirs TYPE CODE VALUE SYNC               an event from the other half                 again            starts anew, with what was stored
 //   plug, unplug       the module
 //   runs               how often our code ran since the last time
-// It says TYPE CODE VALUE SYNC of every event as it is sent.
+//   press LINE, release LINE     a key of the module         turn N           its knob, by changes of the contacts
+//   caps 0|1           the computer's light for it. `layers` and this tell the screens         screen           see oled.c
+//   told N             what the other half says that the screen shows
+// It says TYPE CODE VALUE SYNC of every event as it is sent, `key POSITION DOWN`, `clicks N` of the knob and `other N`, which is what the
+// other half's screen is to show.
 #include <stdio.h>
 #include "bench.h"
 #include "core/tuning.h"
@@ -18,11 +22,12 @@
 #define TAPPING_TERM 400
 #define HELD_LAYER 3
 
-extern int (*zephyr_starts)(void), (*tuple_pointing_hears_zmk_activity_state_changed)(const zmk_event_t *);
+extern int (*zephyr_starts)(void), (*tuple_module_hears_zmk_activity_state_changed)(const zmk_event_t *);
 
 // ---- work
 
 static struct { struct k_work *work; uint32_t due; } waiting[8];
+static bool asleep;
 
 static void wait_for(struct k_work *work, uint32_t due) {
     for (size_t i = 0; i < ARRAY_SIZE(waiting); i++)
@@ -63,7 +68,7 @@ static void work_on(void) {
 
 #define QUEUE 128                           // CONFIG_INPUT_QUEUE_MAX_MSGS
 
-const struct device tuple_pointing, mouse_keys, others;
+const struct device tuple_module, mouse_keys, others;
 extern void (*input_arrives)(struct input_event *, void *);
 extern const struct device *const input_arrives_from;
 
@@ -74,8 +79,8 @@ static bool full, busy;
 static bool put(const struct device *from, struct input_event event) {
     if (end - first == QUEUE) return false;
     int ours = 0;
-    for (uint32_t i = first; i != end; i++) ours += queue[i % QUEUE].from == &tuple_pointing && queue[i % QUEUE].event.type == INPUT_EV_REL;
-    if (from == &tuple_pointing && event.type == INPUT_EV_REL && ours > 4) stop("movement doesn't wait for its turn");
+    for (uint32_t i = first; i != end; i++) ours += queue[i % QUEUE].from == &tuple_module && queue[i % QUEUE].event.type == INPUT_EV_REL;
+    if (from == &tuple_module && event.type == INPUT_EV_REL && ours > 4) stop("movement doesn't wait for its turn");
     queue[end % QUEUE].from = from;
     queue[end++ % QUEUE].event = event;
     return true;
@@ -148,11 +153,15 @@ void gpio_pin_interrupt_configure(const struct device *port, uint8_t pin, int le
 
 static void look_at_pins(void) {
     for (int i = 0; i < LINES; i++)
-        if (when[i] && module_reads(i) == (when[i] == GPIO_INT_LEVEL_HIGH)) watchers[i]->handler(NULL, watchers[i], BIT(i));
+        if (when[i] && module_reads(i) == (when[i] == GPIO_INT_LEVEL_HIGH)) {
+            if (asleep) stop("woken by " "a line of the module");
+            watchers[i]->handler(NULL, watchers[i], BIT(i));
+        }
 }
 
 static void run(int ms) {
     for (long long end = now + ms * 1000000LL; now < end; now += 1000000) {
+        module_goes_on();
         look_at_pins();
         work_on();
         hand_out();
@@ -162,6 +171,7 @@ static void run(int ms) {
 int gpio_pin_configure(const struct device *port, uint8_t pin, uint32_t flags) {
     if (flags & GPIO_OUTPUT) module_output(pin, flags & GPIO_HIGH);
     else if (flags & GPIO_PULL_UP) module_input_high(pin);
+    else if (flags & GPIO_PULL_DOWN) module_input_low(pin);
     else module_input(pin);
     return !(flags & (GPIO_INPUT | GPIO_OUTPUT));
 }
@@ -182,19 +192,58 @@ int i2c_write_read(const struct device *on, uint16_t address, const void *from, 
 void k_busy_wait(uint32_t us) { module_waits(us); }
 uint32_t k_uptime_get_32(void) { return now / 1000000; }
 
+// ---- the module's keys and knob, and the screens
+
+extern const void *const device_tuple_knob_0;
+extern const struct device behavior_tuple_behavior_show_0;
+static const struct sensor_trigger any = {SENSOR_CHAN_ROTATION};
+#define knob_does ((const struct sensor_driver_api *)device_tuple_knob_0)
+
+int raise_zmk_position_state_changed(struct zmk_position_state_changed event) {
+    if (event.source != ZMK_POSITION_STATE_CHANGE_SOURCE_LOCAL || event.timestamp != k_uptime_get()) stop("not a key of this half");
+    printf("key %d %d\n", (int)event.position, event.state);
+    return 0;
+}
+
+static void turned(const struct device *knob, const struct sensor_trigger *trigger) {
+    struct sensor_value degrees;
+    if (trigger != &any || knob_does->sample_fetch(knob, trigger->chan)) stop("not the knob");
+    knob_does->channel_get(knob, SENSOR_CHAN_ROTATION, &degrees);
+    printf("clicks %d\n", degrees.val1);
+}
+
+static void show(uint32_t what) {
+    const struct behavior_driver_api *does = behavior_tuple_behavior_show_0.api;
+    struct zmk_behavior_binding binding = {"show", what, 0};
+    does->binding_pressed(&binding, (struct zmk_behavior_binding_event){0});
+}
+
 #if CENTRAL
+
+extern int (*tuple_show_hears_zmk_layer_state_changed)(const zmk_event_t *);
+static bool caps;
+
+int zmk_split_central_invoke_behavior(uint8_t half, struct zmk_behavior_binding *binding, struct zmk_behavior_binding_event event, bool pressed) {
+    if (half || strcmp(binding->behavior_dev, "show") || !pressed) stop("not what the other half knows");
+    printf("other %d\n", (int)binding->param1);
+    return 0;
+}
+
+zmk_hid_indicators_t zmk_hid_indicators_get_current_profile(void) { return caps << 1 | 1; }
 
 extern int (*tuple_typing_hears_zmk_keycode_state_changed)(const zmk_event_t *), (*tuple_hold_hears_zmk_position_state_changed)(const zmk_event_t *);
 extern int (*settings_restore)(const char *, size_t, settings_read_cb, void *);
 extern const struct device behavior_tuple_behavior_tune_0, behavior_tuple_behavior_layer_tap_0,
     behavior_tuple_behavior_wheel_0;
 
-static uint32_t layers = 1, stored;
+static uint32_t layers = 1;
+static uint16_t stored[TUNING_SIZE];
 static struct zmk_hid_mouse_report mouse;
 static bool was_stored;
 static int64_t down_at;
 
 uint32_t zmk_keymap_layer_state(void) { return layers; }
+uint8_t zmk_keymap_highest_layer_active(void) { return 31 - __builtin_clz(layers); }
 
 // Three keys: a letter that is a button in the layer that scrolls, a letter, and a button. The other layers have none of their own
 #define KEYS(one, two, three) {{one, 0, 0}, {two, 0, 0}, {three, 0, 0}}
@@ -207,7 +256,7 @@ bool is_mod(uint16_t page, uint32_t key) { return page == HID_USAGE_KEY && key >
 
 int settings_save_one(const char *name, const void *value, size_t length) {
     if (strcmp(name, "tuple/tuning") || length != sizeof(stored)) stop("stored somewhere else");
-    memcpy(&stored, value, length);
+    memcpy(stored, value, length);
     was_stored = true;
     return 0;
 }
@@ -215,7 +264,7 @@ int settings_save_one(const char *name, const void *value, size_t length) {
 bool settings_name_steq(const char *name, const char *wanted, const char **next) { return !strcmp(name, wanted) && !next; }
 
 static ssize_t read_stored(void *from, void *into, size_t length) {
-    memcpy(into, &stored, length);
+    memcpy(into, stored, length);
     return length;
 }
 
@@ -239,17 +288,18 @@ static void use_key(const struct device *of, uint32_t one, uint32_t two, bool do
 
 static bool acts(const char *what) {
     int a, b, c, d;
-    if (!strcmp(what, "layers") && scanf("%d", &a)) layers = a;
+    if (!strcmp(what, "layers") && scanf("%d", &a)) layers = a, tuple_show_hears_zmk_layer_state_changed(NULL);
+    else if (!strcmp(what, "caps") && scanf("%d", &a)) caps = a, tuple_show_hears_zmk_layer_state_changed(NULL);
     else if (!strcmp(what, "button") && scanf("%d", &a)) mouse.body.buttons = a;
     else if (!strcmp(what, "type") && scanf("%i %i", &a, &b) == 2)
         tuple_typing_hears_zmk_keycode_state_changed((const zmk_event_t *)&(struct zmk_keycode_state_changed){a, b, true});
     else if (!strcmp(what, "inside") && scanf("%d %d", &a, &b) == 2)
-        tuple_hold_hears_zmk_position_state_changed((const zmk_event_t *)&(struct zmk_position_state_changed){a, b});
+        tuple_hold_hears_zmk_position_state_changed((const zmk_event_t *)&(struct zmk_position_state_changed){.position = a, .state = b});
     else if (!strcmp(what, "tune") && scanf("%d", &a)) use_key(&behavior_tuple_behavior_tune_0, a, 0, true);
     else if (!strcmp(what, "wheel") && scanf("%d", &a)) use_key(&behavior_tuple_behavior_wheel_0, a, 0, true);
     else if (!strcmp(what, "down") || !strcmp(what, "up")) use_key(&behavior_tuple_behavior_layer_tap_0, HELD_LAYER, 40, what[0] == 'd');
     else if (!strcmp(what, "again")) {
-        tuning_unpack(0);
+        tuning_unpack((uint16_t[TUNING_SIZE]){0});
         if (was_stored) settings_restore("tuning", sizeof(stored), read_stored, NULL);
     }
 #if THEIRS_TOO
@@ -268,13 +318,16 @@ static bool acts(const char *what) { return !what; }
 #endif
 
 static void becomes(enum zmk_activity_state state) {
-    tuple_pointing_hears_zmk_activity_state_changed((const zmk_event_t *)&(struct zmk_activity_state_changed){state});
+    asleep = state == ZMK_ACTIVITY_SLEEP;
+    tuple_module_hears_zmk_activity_state_changed((const zmk_event_t *)&(struct zmk_activity_state_changed){state});
 }
 
-int main(void) {
+int main(int count, char **arguments) {
     char what[16];
     int a, b, c, x, y;
-    module_in(pointing[ON_RHS ? RHS : LHS]);
+    if (count != 2) return 2;
+    module_in(arguments[1]);
+    knob_does->trigger_set(&tuple_module, &any, turned);
     zephyr_starts();
     while (scanf("%15s", what) == 1) {
         if (!strcmp(what, "run") && scanf("%d", &a)) run(a);
@@ -291,6 +344,11 @@ int main(void) {
         else if (!strcmp(what, "full") && scanf("%d", &a)) full = a;
         else if (!strcmp(what, "busy") && scanf("%d", &a)) busy = a;
         else if (!strcmp(what, "click") && scanf("%d", &a)) put(&mouse_keys, (struct input_event){INPUT_EV_KEY, true, INPUT_BTN_0 + 1, a});
+        else if (!strcmp(what, "press") && scanf("%d", &a)) module_presses(a, true);
+        else if (!strcmp(what, "release") && scanf("%d", &a)) module_presses(a, false);
+        else if (!strcmp(what, "turn") && scanf("%d", &a)) module_turns(a);
+        else if (!strcmp(what, "told") && scanf("%d", &a)) show(a);
+        else if (!strcmp(what, "screen")) module_says_screen();
         else if (!strcmp(what, "fed")) printf("%d\n", module_fed());
         else if (!acts(what)) stop(what);
         hand_out();

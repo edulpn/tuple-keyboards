@@ -1,5 +1,5 @@
-// Two halves under QMK, from what each one last sent to what the computer gets: halves lhs|rhs, the one with the USB cable. That one has a
-// simulated module, if the settings have one for it. One command per line on stdin:
+// Two halves under QMK, from what each one last sent to what the computer gets: halves lhs|rhs MODULE OTHER, the one with the USB cable, the
+// simulated module on it and what is on the other half. One command per line on stdin:
 //   look DX DY         the other half's pointer moves and tells the link       wheel H V     and scrolls, in parts of a step
 //   send               the half with USB reports: X Y H V                      restart       the other half counts from 0 again
 //   move X Y, pad ONE TWO FINGERS X Y        what happens to the module        layers BITS   that are on
@@ -11,13 +11,12 @@
 #include <stdio.h>
 #include <string.h>
 #include "bench.h"
+#include "core/bay.h"
 #include "core/pointer.h"
 #include "core/tuning.h"
-#include "i2c_master.h"
 #include "quantum.h"
 
 bool pointing_device_driver_init(void);
-void housekeeping_task_kb(void);
 void suspend_power_down_kb(void);
 void suspend_wakeup_init_kb(void);
 report_mouse_t pointing_device_driver_get_report(report_mouse_t report);
@@ -33,10 +32,17 @@ uint16_t keymap_key_to_keycode(uint8_t layer, keypos_t key) { return !layer ? ke
 
 static bool linked = true, usb_on_lhs;
 static report_mouse_t keys;
-static uint32_t stored;
+static uint8_t stored[EECONFIG_KB_DATA_SIZE];
+static sensor_t other = NO_SENSOR;
 
-uint32_t eeconfig_read_kb(void) { return stored; }
-void eeconfig_update_kb(uint32_t value) { stored = value; }
+uint32_t eeconfig_read_kb_datablock(void *data, uint32_t offset, uint32_t length) {
+    if (offset || length != sizeof(stored)) stop("not all of what is stored");
+    return memcpy(data, stored, length), length;
+}
+uint32_t eeconfig_update_kb_datablock(const void *data, uint32_t offset, uint32_t length) {
+    if (offset || length != sizeof(stored)) stop("not all of what is stored");
+    return memcpy(stored, data, length), length;
+}
 void pointing_device_init_user(void) {}
 void housekeeping_task_user(void) {}
 void suspend_power_down_user(void) {}
@@ -52,7 +58,7 @@ report_mouse_t pointing_device_task_combined_user(report_mouse_t lhs, report_mou
 }
 
 // What QMK has for pins and I2C, on the simulated module of the half with USB
-static const pin_t pins[LINES] = POINTING_LINES;
+static const pin_t pins[LINES] = MODULE_LINES;
 
 static line_t line_of(pin_t pin) {
     for (int line = 0; line < LINES; line++)
@@ -63,6 +69,7 @@ static line_t line_of(pin_t pin) {
 
 void gpio_set_pin_input(pin_t pin) { module_input(line_of(pin)); }
 void gpio_set_pin_input_high(pin_t pin) { module_input_high(line_of(pin)); }
+void gpio_set_pin_input_low(pin_t pin) { module_input_low(line_of(pin)); }
 
 // QMK sets the level first and makes it an output then
 static bool written[LINES];
@@ -74,30 +81,13 @@ void gpio_write_pin(pin_t pin, bool high) {
 void gpio_set_pin_output(pin_t pin) { module_output(line_of(pin), written[line_of(pin)]); }
 bool gpio_read_pin(pin_t pin) { return pin == I2C1_SDA_PIN || pin == I2C1_SCL_PIN || module_reads(line_of(pin)); }
 
-static bool i2c_is_on;
-void i2c_init(void) { i2c_is_on = true; }
-void palSetLineMode(pin_t pin, int mode) { stop("a bus that nothing holds"); }
-
-// The address is the 7 bits of the chip's, and one for the driver
-static i2c_status_t status(uint8_t address, bool answered, uint16_t timeout) {
-    if (timeout > 10) stop("the whole keyboard waits for a bus that hangs");
-    return i2c_is_on && !(address & 1) && answered ? I2C_STATUS_SUCCESS : -1;
-}
-i2c_status_t i2c_transmit(uint8_t address, const uint8_t *data, uint16_t length, uint16_t timeout) {
-    return status(address, module_i2c_write(address >> 1, data, length), timeout);
-}
-i2c_status_t i2c_transmit_and_receive(uint8_t address, const uint8_t *data, uint16_t length, uint8_t *into, uint16_t into_length,
-                                      uint16_t timeout) {
-    return status(address, module_i2c_read(address >> 1, data, length, into, into_length), timeout);
-}
-
 void wait_us(uint16_t us) { module_waits(us); }
 uint32_t timer_read32(void) { return now / 1000000; }
 
 static report_mouse_t on_the_link;
 
 static void moves(pointer_t by) {
-    on_the_link.x += by.x, on_the_link.y += by.y, on_the_link.h += by.h, on_the_link.v += by.v, on_the_link.buttons = by.buttons;
+    on_the_link.x += by.x, on_the_link.y += by.y, on_the_link.h += by.h, on_the_link.v += by.v, on_the_link.buttons = by.buttons | other << 4;
 }
 
 static report_mouse_t asks(void) {
@@ -115,7 +105,7 @@ static void adds(report_mouse_t report) {
 static void run(int ms) {
     for (; ms > 0; ms--, now += 1000000) {
         adds(asks());
-        housekeeping_task_kb();
+        bay_task();
     }
 }
 
@@ -128,7 +118,7 @@ static void suspend(int ms) {
     moves(meanwhile);
     meanwhile = (pointer_t){0};
     adds(asks());
-    housekeeping_task_kb();
+    bay_task();
     suspend_wakeup_init_kb();
 }
 
@@ -156,8 +146,11 @@ static bool changes(uint16_t keycode, bool pressed) {
 int main(int count, char **arguments) {
     static char what[16];
     int a, b, c, x, y;
-    usb_on_lhs = count < 2 || strcmp(arguments[1], "rhs");
-    if (pointing[!usb_on_lhs]) module_in(pointing[!usb_on_lhs]);
+    if (count != 4) return 2;
+    usb_on_lhs = strcmp(arguments[1], "rhs");
+    module_in(arguments[2]);
+    other = !strcmp(arguments[3], "trackball-34") ? PMW3610 : !strcmp(arguments[3], "trackpad-tps43") ? IQS5XX : NO_SENSOR;
+    bay_start(!usb_on_lhs);                     // qmk/half.c does that
     pointing_device_driver_init();
     pointing_device_init_kb();
     while (scanf("%15s", what) == 1) {
@@ -169,7 +162,7 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "run") && scanf("%d", &a)) run(a), says();
         else if (!strcmp(what, "suspend") && scanf("%d", &a)) suspend(a), says();
         else if (!strcmp(what, "asleep") && scanf("%d %d", &a, &b) == 2) meanwhile = (pointer_t){.x = a, .y = b};
-        else if (!strcmp(what, "restart")) memset(&on_the_link, 0, sizeof(on_the_link));
+        else if (!strcmp(what, "restart")) on_the_link = (report_mouse_t){.buttons = other << 4};
         else if (!strcmp(what, "layers") && scanf("%d", &a)) layer_state = a;
         else if (!strcmp(what, "type") && scanf("%i", &a)) type(a);
         else if (!strcmp(what, "down") && scanf("%i", &a)) changes(a, true);

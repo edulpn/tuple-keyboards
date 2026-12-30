@@ -73,8 +73,8 @@ uint16_t bay_rest(void) {
     return rest;
 }
 
-uint8_t bay_lines(void) {
-    return pointer_lines() | contacts_lines() | knob_lines();
+uint8_t bay_lines(bool high, uint8_t were_high) {
+    return pointer_lines(high) | ((contacts_lines() | knob_lines()) & (high ? ~were_high : were_high));
 }
 
 uint8_t bay_wakes(void) {

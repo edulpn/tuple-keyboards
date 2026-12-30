@@ -7,12 +7,12 @@
 #include <zephyr/kernel.h>
 
 #define BUTTONS 3
-#define PAUSE_MS 1000                       // after which it says again what moves: the other half may have started anew
+#define SENSOR_MS 1000                      // after which it says again what moves: the other half may have started anew
 
 DEVICE_DT_INST_DEFINE(0, NULL, NULL, NULL, NULL, POST_KERNEL, CONFIG_INPUT_INIT_PRIORITY, NULL);
 
 static pointer_t told;
-static uint32_t told_at;
+static uint32_t sensor_told_at;
 static uint8_t left;                        // to be told this time
 static volatile bool on_its_way;            // what was told last is still in the queue
 
@@ -39,16 +39,15 @@ static bool movement(uint16_t code, int16_t by) {
 // radio is busy the queue moves on slowly, so movement waits until the last of it has come out. Buttons don't, or a tap could be over by then.
 bool tell(pointer_t all) {
     if (on_its_way && all.buttons == told.buttons) return false;
-    if (k_uptime_get_32() - told_at >= PAUSE_MS) told.sensor = NO_SENSOR;
+    if (k_uptime_get_32() - sensor_told_at >= SENSOR_MS) told.sensor = NO_SENSOR;
     int16_t x = all.x - told.x, y = all.y - told.y;
     int8_t h = all.h - told.h, v = all.v - told.v;
     uint8_t changed = all.buttons ^ told.buttons;
     left = !!x + !!y + !!h + !!v + POPCOUNT(changed);
     if (!left) return true;
-    told_at = k_uptime_get_32();
     if (all.sensor != told.sensor) {
         left++;
-        if (movement(SENSOR_EVENT, all.sensor)) told.sensor = all.sensor;
+        if (movement(SENSOR_EVENT, all.sensor)) told.sensor = all.sensor, sensor_told_at = k_uptime_get_32();
     }
     if (movement(INPUT_REL_X, x)) told.x = all.x;
     if (movement(INPUT_REL_Y, y)) told.y = all.y;

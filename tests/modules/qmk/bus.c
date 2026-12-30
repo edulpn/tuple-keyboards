@@ -36,6 +36,8 @@ void gpio_write_pin(pin_t pin, bool high) {
     if (high) exit(1);                  // the bus is never driven high
 }
 
+void gpio_set_pin_input_low(pin_t pin) {}
+
 void gpio_set_pin_input_high(pin_t pin) {
     if (scl_low) clocks++;
     scl_low = false;

@@ -1,8 +1,9 @@
-// The port straight on the simulated module, for pointing/core by itself.
+// The port straight on the simulated module, for modules/core by itself.
 #include "bench.h"
 
 void port_input(line_t line) { module_input(line); }
 void port_input_high(line_t line) { module_input_high(line); }
+void port_input_low(line_t line) { module_input_low(line); }
 void port_output(line_t line, bool high) { module_output(line, high); }
 void port_write(line_t line, bool high) { module_write(line, high); }
 bool port_read(line_t line) { return module_reads(line); }

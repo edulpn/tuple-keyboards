@@ -12,6 +12,7 @@
 #include <zmk/events/position_state_changed.h>
 #include "../core/bay.h"
 #include "../core/screen.h"
+#include "../core/tuning.h"
 
 static const struct gpio_dt_spec lines[] = {DT_INST_FOREACH_PROP_ELEM_SEP(0, line_gpios, GPIO_DT_SPEC_GET_BY_IDX, (, ))};
 static struct gpio_callback watchers[ARRAY_SIZE(lines)];
@@ -39,11 +40,10 @@ static void changed(const struct device *port, struct gpio_callback *watcher, gp
     k_work_reschedule(&work, K_NO_WAIT);
 }
 
-// Waits for a level, and not for an edge: the opposite of the one that was seen, so a change since then isn't lost.
-static void watch(uint8_t which, uint8_t were_high) {
+// Waits for a level, and not for an edge, so what has happened already isn't lost
+static void watch(uint8_t which, gpio_flags_t level) {
     for (line_t line = 0; line < LINES; line++)
-        if (which & BIT(line))
-            gpio_pin_interrupt_configure(lines[line].port, lines[line].pin, were_high & BIT(line) ? GPIO_INT_LEVEL_LOW : GPIO_INT_LEVEL_HIGH);
+        if (which & BIT(line)) gpio_pin_interrupt_configure(lines[line].port, lines[line].pin, level);
 }
 
 static uint8_t read_lines(void) {
@@ -74,7 +74,10 @@ static void run(struct k_work *unused) {
     uint16_t rest = bay_rest();
     if (rest != FOREVER) k_work_reschedule(&work, K_MSEC(MAX(rest, 1)));
     else if (!rests && bay_has_checks()) k_work_reschedule(&work, CHECK);
-    if (rest == FOREVER) watch(bay_lines(), were_high);
+    if (rest == FOREVER) {
+        watch(bay_lines(true, were_high), GPIO_INT_LEVEL_HIGH);
+        watch(bay_lines(false, were_high), GPIO_INT_LEVEL_LOW);
+    }
     if (!told) k_work_reschedule(&work, AGAIN);
 }
 
@@ -103,7 +106,7 @@ static void go_to_sleep(void) {
     k_work_cancel_delayable(&work);
     ignore();
     bay_sleep();
-    watch(bay_wakes(), UINT8_MAX);
+    watch(bay_wakes(), GPIO_INT_LEVEL_LOW);
 }
 
 // Coming back from a rest is also when to look whether the sensor has kept its settings.

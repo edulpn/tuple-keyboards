@@ -25,7 +25,7 @@ void pointer_task(void);
 void pointer_sleep(void);
 uint16_t pointer_rest(void);                // the ms until pointer_task has something to do, if its lines stay as they are
 bool pointer_has_checks(void);              // whether pointer_task is of use now and then even so, to find a sensor that hangs
-uint8_t pointer_lines(void);                // a bit for the line that changes when there is something to do
+uint8_t pointer_lines(bool high);           // a bit for the line that is high, or low, when there is something to do
 
 // Whole steps out of counts. What is left over stays in `rest`.
 int16_t pointer_steps(int32_t *rest, int64_t counts, int32_t step);
