@@ -271,6 +271,10 @@ def _port_problems(modules: Mapping[str, Plugin]) -> Iterator[Problem]:
         asked = {*module.needs.current_ma, *module.needs.key_current_ma, *map(str, module.needs.signals)}
         for net in sorted(asked - {*map(str, MODULE_PORT.values())}):
             yield Problem(Rule.PORT, f"{module.id} needs {net}, which the module port doesn't carry")
+        keys = {signal for signal in module.needs.signals if signal.startswith(("row", "col"))}
+        if keys and keys != {*BUTTON}:
+            yield Problem(Rule.PORT, f"{module.id} needs {_names(sorted(keys))}; of the matrix it can only have {_names(BUTTON)}, "
+                                     "for a push button")
         if Signal.LED_DATA in module.needs.signals and RAW not in module.needs.current_ma:
             yield Problem(Rule.PORT, f"{module.id} has lights that don't run from RAW, and behind the keys' LEDs their data is at 5 V")
 

@@ -36,7 +36,7 @@ Which pin of which controller each one is: [Controllers](controllers.md#pins).
 
 ## The rules
 
-- **A bus that a module doesn't use is free.** Its lines are then plain GPIOs, so a module without SPI and I2C has eight.
+- **A bus that a module doesn't use is free.** Its lines are then plain GPIOs. A module without a sensor has up to six: GPIO1, GPIO2, SCLK, MOSI, SDA and SCL. Keys can be on the first four.
 - **MISO and the chip select say which module it is.** A module without a chip that can answer holds one or both with 1 kΩ, [from a list](modules.md#how-a-half-knows-its-module). On any other they are free while the controller starts: nothing on its board pulls at MISO, and at the chip select at most towards 3.3 V.
 - **The rows are shared** with the half's own keys. A module may only put its push button on them, with a diode, like [any other key](half-board.md#matrix).
 - **I2C pull-ups are on the module.**
@@ -83,16 +83,20 @@ On a battery the lights need a switch on the module: an SK6812 draws [1 mA even 
 
 ## What it has room for
 
-[A test](../tests/test_port.py) resolves each of these on a wired, a wired RGB and a wireless build. They are lists of what such a module needs, not designs:
+[A test](../tests/test_port.py) resolves each of these on a wired, a wired RGB and a wireless build, with a push button beside all of it:
 
-- a trackpad with three buttons, and a pointing stick with three;
-- a trackball with four buttons and lights;
-- a macro pad with lights, and one with a screen;
-- three knobs with push buttons;
-- a touch screen with a button;
-- a joystick with a button;
+- a trackpad with two buttons;
+- a trackball with lights;
+- a pointing stick with three buttons;
+- a macro pad with lights;
+- a macro pad with a screen;
+- a knob with two keys and a screen;
+- a touch screen;
+- a joystick with two keys;
 - a module with its own chip and lights;
 - a motor for feedback, from RAW.
+
+These are lines and current only, not designs. A kind of module that the firmware [doesn't know yet](modules.md#how-a-half-knows-its-module) needs a new one as well, and so does one that has a sensor beside keys, a knob or a screen.
 
 **What a wireless build has less of:** the nRF52840's GPIO1, GPIO2 and rows are [rated for 10 kHz](controllers.md#pins), so a fast signal goes on the lines of I2C or SPI there. One of its pins, D0, stays unused. It isn't on AUX, because on a wired build it is the link's.
 

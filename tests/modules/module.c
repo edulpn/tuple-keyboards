@@ -6,18 +6,20 @@
 
 long long now;
 bool level[LINES], output[LINES];
-bool there = true, loose;
-static bool pulled_up[LINES], pulled_down[LINES];
+bool there = true, loose, mute;
+static bool pulled_up[LINES], pulled_down[LINES], released[LINES];
 
 // What holds its lines, written down apart from the plugins. A module with neither a ball nor a pad has a resistor to ground there
 typedef struct {
     const char *name;
-    bool ball, pad, low_miso, low_cs, knob, screen;
+    bool ball, pad, low_miso, high_miso, low_cs, knob, screen;
 } kind_t;
 
 static const kind_t kinds[] = {
     {.name = "none"}, {.name = "trackball-34", .ball = true}, {.name = "trackpad-tps43", .pad = true}, {.name = "knob-ec11", .low_miso = true, .knob = true},
     {.name = "knob-oled", .low_cs = true, .knob = true, .screen = true}, {.name = "keys-choc4", .low_miso = true, .low_cs = true},
+    {.name = "knob-bad-joint", .knob = true},                   // at its resistor
+    {.name = "unknown", .high_miso = true},
 };
 static const kind_t *kind = kinds;
 static bool pressed[LINES];
@@ -40,7 +42,12 @@ static void change(line_t line, bool high) {
 }
 
 void module_input(line_t line) {
-    output[line] = pulled_up[line] = pulled_down[line] = false;
+    output[line] = pulled_up[line] = pulled_down[line] = released[line] = false;
+}
+
+void module_release(line_t line) {
+    module_input(line);
+    released[line] = true;
 }
 
 void module_input_high(line_t line) {
@@ -66,13 +73,15 @@ static bool tied(line_t line) {
 // What the module joins to a line by itself: 0 or 1, or -1 for nothing
 static int held(line_t line) {
     if ((line == LINE_MISO && kind->low_miso) || (line == LINE_CS && kind->low_cs) || pressed[line]) return 0;
+    if (line == LINE_MISO && kind->high_miso) return 1;
     if (!kind->knob || (line != LINE_GPIO1 && line != LINE_GPIO2)) return -1;
     int contacts = (int[]){3, 2, 0, 1}[knob_at & 3];            // both open at a click, or both closed. Clockwise A is first, as QMK has it
     return contacts >> (line == LINE_GPIO2) & 1;
 }
 
 void module_output(line_t line, bool high) {
-    if (!kind->ball && !kind->pad && strcmp(kind->name, "none")) stop("a line that the module holds is driven");
+    if (kind->low_miso || kind->high_miso || kind->low_cs) stop("a line that the module holds is driven");
+    if (high && !held(line)) stop("an output is joined to ground");
     module_input(line);
     output[line] = true;
     change(line, high);
@@ -84,6 +93,7 @@ void module_write(line_t line, bool high) {
 }
 
 bool module_reads(line_t line) {
+    if (released[line]) stop("a line that was let go of is read");
     if (loose) return line != LINE_GPIO1;           // it says that there is news, and what it says is all ones
     if (!there) return !pulled_down[line];
     if (held(line) >= 0) return held(line);
@@ -95,7 +105,7 @@ bool module_reads(line_t line) {
 
 static bool bus(uint8_t address, int bytes) {
     now += there ? bytes * 22500LL : 2000000;       // the longest that a firmware waits for it
-    return there && address == (kind->screen ? 0x3C : 0x74) && (kind->pad || kind->screen);
+    return there && !mute && address == (kind->screen ? 0x3C : 0x74) && (kind->pad || kind->screen);
 }
 
 bool module_i2c_write(uint8_t address, const uint8_t *data, uint8_t count) {
@@ -141,6 +151,13 @@ void module_loses_power(void) {
 
 int module_register(int at) {
     return kind->ball ? ball_register(at) : pad_register(at);
+}
+
+int module_floats(void) {
+    int lines = 0;
+    for (int line = 0; line < LINES; line++)
+        lines += held(line) < 0 && !output[line] && !pulled_up[line] && !pulled_down[line] && !released[line];
+    return lines;
 }
 
 int module_fed(void) {

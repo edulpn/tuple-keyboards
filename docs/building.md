@@ -99,10 +99,10 @@ A key that is dead: look at its diode and its socket. A whole row or column: loo
 
 Each has its own small board, and its page has the details: [knob](../plugins/modules/knob_ec11/README.md), [trackpad](../plugins/modules/trackpad_tps43/README.md), [knob and screen](../plugins/modules/knob_oled/README.md#the-screen), [four keys](../plugins/modules/keys_choc4/README.md), [trackball](../plugins/modules/trackball_34/README.md#putting-it-together). The trackball's page has its own steps up to the lid, so skip these for it and go on with the case.
 
-1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top. Then measure between the connector's pins as [on the half board](#6-measure-before-the-controller).
+1. **Solder the small board:** the cable connector and the small parts underneath, the encoder or the trackpad's six wires on top. Then measure between the connector's pins as [on the half board](#6-measure-before-the-controller). Two readings are right and no bridge: about 2 kΩ between 20 and 21 on the four keys, and about 9.4 kΩ between 6 and 7 on the trackpad's board and the knob with a screen.
 2. **Trackpad:** each wire joins two pads of the same name. **On an older trackpad two of them cross,** so [read its names first](../plugins/modules/trackpad_tps43/README.md#the-wires). Don't stick it to the lid yet.
 3. **Knob:** the diode's stripe goes on the side with the printed one. Cut the encoder's pins short and tape them over.
-4. **Four keys:** the sockets and the diodes go underneath, the stripes towards the cable's connector.
+4. **Four keys:** the sockets and the two 1 kΩ resistors go underneath. The resistors go in either way round.
 5. **Measure** with the cable in and no power anywhere: VCC and GND at the controller must not be connected. A cable that sits one contact off joins them.
 6. **Try it.** The cable's contacts face the board at both ends: down on the half board, up on the knob, the trackpad and the four keys. At each end fold the connector's bar up with a fingernail, push the cable in straight until it stops, and fold the bar down. It breaks if the cable is pulled or pushed with the bar down.
 

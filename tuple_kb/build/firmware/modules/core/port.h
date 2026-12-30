@@ -9,6 +9,7 @@ typedef enum { LINE_GPIO1, LINE_GPIO2, LINE_SCLK, LINE_MOSI, LINE_MISO, LINE_CS,
 void port_input(line_t line);
 void port_input_high(line_t line);          // held high by a pull-up
 void port_input_low(line_t line);           // held low by a pull-down
+void port_release(line_t line);             // nobody uses it, so it may be at any level without costing a battery anything
 void port_output(line_t line, bool high);
 void port_write(line_t line, bool high);    // only after port_output
 bool port_read(line_t line);

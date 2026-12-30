@@ -4,15 +4,19 @@
 
 #define A LINE_GPIO1
 #define B LINE_GPIO2
-#define RESTS_MS 300                        // as long as this nobody holds a knob between two clicks
+#define OPEN 3                              // both
 
 static uint8_t per_click;                   // 0: there is no knob
 static uint8_t contacts;
 static int8_t steps, clicks;
-static uint32_t changed_at;
 
 // Which way one change of the contacts goes, by their old state (upper two bits) and the new one. A bounce goes there and back.
 static const int8_t ways[16] = {0, 1, -1, 0, -1, 0, 0, 1, 1, 0, 0, -1, 0, -1, 1, 0};
+
+// Between two clicks one contact is open and one closed. That says where the knob is whatever was missed, and however slowly it is turned.
+static bool is_at_click(void) {
+    return contacts == OPEN || (contacts == 0 && per_click == 2);
+}
 
 static uint8_t look(void) {
     return port_read(A) | port_read(B) << 1;
@@ -30,12 +34,11 @@ void knob_task(void) {
     if (!per_click) return;
     uint8_t now = look();
     if (now == contacts) return;
-    if (port_now() - changed_at >= RESTS_MS) steps = 0;         // it was at a click, wherever it was when the controller started
-    changed_at = port_now();
     steps += ways[contacts << 2 | now];
     contacts = now;
+    if (!is_at_click()) return;
     clicks += steps / per_click;
-    steps %= per_click;
+    steps = 0;
 }
 
 int8_t knob_take(void) {
@@ -44,6 +47,7 @@ int8_t knob_take(void) {
     return taken;
 }
 
-uint8_t knob_lines(void) {
-    return per_click ? 1 << A | 1 << B : 0;
+uint8_t knob_lines(bool high) {
+    uint8_t would = high ? ~contacts : contacts;
+    return per_click ? (would & 1) << A | (would >> 1 & 1) << B : 0;
 }

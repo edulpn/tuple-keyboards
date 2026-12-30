@@ -262,7 +262,11 @@ def test_two_modules_that_the_firmware_couldnt_tell_apart_are_refused():
     knob, ball = ours["knob-ec11"], ours["trackball-34"]
     for other, why in ((replace(ours["keys-choc4"], carrier=knob.carrier), "say that they are the same"),
                        (replace(ball, id="faster", pointer=replace(ball.pointer, speed=99)), "don't behave alike"),
-                       (replace(ours["keys-choc4"], carrier=None), "no resistor")):
+                       (replace(ours["keys-choc4"], carrier=None), "no resistor"),
+                       (replace(ball, encoder=ours["knob-ec11"].encoder), "a sensor and encoder"),
+                       (replace(ours["trackpad-tps43"], screen=ours["knob-oled"].screen), "a sensor and screen"),
+                       (replace(ball, keys=ours["keys-choc4"].keys), "a sensor and keys"),
+                       (replace(ours["keys-choc4"], pointer=ball.pointer, keys=()), "a sensor and a resistor")):
         known = replace(d, modules=(knob, ball, other))
         with pytest.raises(ValueError, match=why):
             modules.strapped(known) and modules.pointers(known)

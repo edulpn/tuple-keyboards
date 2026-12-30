@@ -10,7 +10,7 @@ from shapely.ops import unary_union
 from tuple_kb.build import half_board
 from tuple_kb.build.case import outlines, sizes
 from tuple_kb.build.module_board import lay_out, on_boards
-from tuple_kb.core import schematic
+from tuple_kb.core import schematic, straps
 from tuple_kb.core import values as v
 from tuple_kb.core.board import Board, Placed, Text
 from tuple_kb.core.check import Check
@@ -96,17 +96,24 @@ def _told(module: Plugin, board: Board) -> tuple[bool, str]:
     whose sensor is asked instead may only hold CS high. Lines that a resistor joins to these are left alone meanwhile."""
     lowest, highest = min(v.PIN_READS_LOW / v.LOGIC_VOLTS[1], v.NRF_READS[0]), max(v.PIN_READS_HIGH / v.LOGIC_VOLTS[0], v.NRF_READS[1])
     wrong, said = [], []
+    try:
+        straps.of(module)
+    except ValueError as error:
+        return False, str(error)
     for ref, place in module.carrier.parts.items():
         ends = {str(net) for net in place.nets.values()}
-        (line, *_), rail = [*sorted(ends & {S.MISO, S.MODULE_CS}), ""], next(iter(ends & {schematic.GND, "3V3"}), "")
-        if not line or not rail or len(ends) != 2:
+        lines, rails = ends & {*straps.LINES}, ends & {schematic.GND, "3V3"}
+        if not lines or ref == "connector":
             continue
-        share = place.part.value / (place.part.value + v.PULL_OHMS[0])
-        said.append(f"{line} at {share:.0%} of the supply from {rail}")
-        if ref.startswith("strap-") and share > min(lowest, 1 - highest):
-            wrong.append(f"{ref} is too weak: {said[-1]}")
-        if not ref.startswith("strap-") and not (line == S.MODULE_CS and rail == "3V3"):
-            wrong.append(f"{ref} holds {line}, which says what a module is")
+        if ref.startswith("strap-"):
+            share = place.part.value / (place.part.value + v.PULL_OHMS[0])
+            said.append(f"{min(lines)} at {share:.0%} of the supply from {min(rails)}")
+            if share > min(lowest, 1 - highest):
+                wrong.append(f"{ref} is too weak: {said[-1]}")
+            continue
+        is_resistor, is_sensor = place.part.id.startswith("resistor-"), module.pointer and len(ends) > 2
+        if not is_sensor and not (is_resistor and (not rails or ends == {S.MODULE_CS, "3V3"})):
+            wrong.append(f"{ref} is on {min(lines)}, which says what a module is")
     return not wrong, "; ".join(wrong or said) or "by its sensor"
 
 

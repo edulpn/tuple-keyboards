@@ -36,6 +36,10 @@ static void ignore(void) {
 }
 
 static void changed(const struct device *port, struct gpio_callback *watcher, gpio_port_pins_t pins) {
+    if (sleeps) {                           // the others can still wake it
+        gpio_pin_interrupt_configure_dt(&lines[watcher - watchers], GPIO_INT_DISABLE);
+        return;
+    }
     ignore();
     k_work_reschedule(&work, K_NO_WAIT);
 }
@@ -44,12 +48,6 @@ static void changed(const struct device *port, struct gpio_callback *watcher, gp
 static void watch(uint8_t which, gpio_flags_t level) {
     for (line_t line = 0; line < LINES; line++)
         if (which & BIT(line)) gpio_pin_interrupt_configure(lines[line].port, lines[line].pin, level);
-}
-
-static uint8_t read_lines(void) {
-    uint8_t high = 0;
-    for (line_t line = 0; line < LINES; line++) WRITE_BIT(high, line, port_read(line));
-    return high;
 }
 
 // To ZMK they are keys like any other, on either half
@@ -66,7 +64,6 @@ static void tell_keys(void) {
 
 static void run(struct k_work *unused) {
     ignore();
-    uint8_t were_high = read_lines();       // before anything looks at them, so that no change since then is lost
     bay_task();
     tell_keys();
     tell_knob(bay_turned());
@@ -74,11 +71,9 @@ static void run(struct k_work *unused) {
     uint16_t rest = bay_rest();
     if (rest != FOREVER) k_work_reschedule(&work, K_MSEC(MAX(rest, 1)));
     else if (!rests && bay_has_checks()) k_work_reschedule(&work, CHECK);
-    if (rest == FOREVER) {
-        watch(bay_lines(true, were_high), GPIO_INT_LEVEL_HIGH);
-        watch(bay_lines(false, were_high), GPIO_INT_LEVEL_LOW);
-    }
     if (!told) k_work_reschedule(&work, AGAIN);
+    watch(bay_lines(true), GPIO_INT_LEVEL_HIGH);
+    watch(bay_lines(false), GPIO_INT_LEVEL_LOW);
 }
 
 void module_look(void) {
@@ -106,7 +101,8 @@ static void go_to_sleep(void) {
     k_work_cancel_delayable(&work);
     ignore();
     bay_sleep();
-    watch(bay_wakes(), GPIO_INT_LEVEL_LOW);
+    watch(bay_wakes(true), GPIO_INT_LEVEL_HIGH);
+    watch(bay_wakes(false), GPIO_INT_LEVEL_LOW);
 }
 
 // Coming back from a rest is also when to look whether the sensor has kept its settings.

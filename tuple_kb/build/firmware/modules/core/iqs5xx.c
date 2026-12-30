@@ -68,10 +68,4 @@ static bool look(const pointing_t *settings, motion_t *motion) {
     return !was_reset;
 }
 
-// Its supply goes off then, so nothing may feed it through its reset. Until then it saves power by itself while nothing touches it.
-static void go_to_sleep(bool runs) {
-    (void)runs;
-    port_input(RESET);
-}
-
-const sensor_driver_t iqs5xx_driver = {start, look, NULL, go_to_sleep, READY, true};
+const sensor_driver_t iqs5xx_driver = {start, look, NULL, NULL, READY, true};

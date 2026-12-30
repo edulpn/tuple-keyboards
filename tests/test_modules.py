@@ -264,7 +264,6 @@ def test_a_module_that_the_firmware_doesnt_know_starts_nothing(tmp_path, module)
 
 @pytest.mark.parametrize("there, instead, found", [
     ("for (line_t line = 0; line < LINES; line++) port_input(line);\n    *cs", "*cs", "two pulls on one line"),
-    ("    port_input(LINE_MISO);\n    port_input(LINE_CS);\n", "", ""),
 ])
 def test_looking_for_resistors_disturbs_no_sensor(tmp_path, there, instead, found):
     """A controller can start with pull-ups on its pins, and the ball's board joins two of them."""
@@ -272,7 +271,7 @@ def test_looking_for_resistors_disturbs_no_sensor(tmp_path, there, instead, foun
         assert name != "bay.c" or there in text
         return text.replace(there, instead) if name == "bay.c" else text
     said = bench(tmp_path, settings("wired"), BALL, change)(READY, "move 3 4", "run 20", "pointer")
-    assert found in said[-1] if found else said[-1][:2] == [3, 4]
+    assert found in said[-1]
 
 
 @pytest.mark.parametrize("side", ["lhs", "rhs"])
@@ -304,6 +303,40 @@ def test_the_screen_says_the_layer_and_caps_lock(any_module):
         ["Tuple58", "base", ""], ["Tuple58", "system", "CAPS LOCK"], ["Tuple58", "base", ""]]
 
 
+@pytest.mark.parametrize("between", [100, 400, 5000])
+def test_a_knob_that_is_turned_slowly_counts_every_click(any_module, between):
+    said = any_module("turn 1", "run 10", "turn -1", "run 10", *["turn 1", f"run {between}"] * 10, "turned", module=KNOB)
+    assert said == [[10 // CLICK]]
+
+
+def test_a_knob_whose_resistor_has_a_bad_joint_is_no_short(any_module):
+    """It is taken for a module with a sensor, and at this click both its contacts are closed."""
+    assert any_module(f"turn {CLICK}", "run 70000", "turned", module="knob-bad-joint") == [[0]]
+
+
+def test_the_screen_goes_on_after_weeks(any_module):
+    """The clock in ms goes round after 50 days, and has a sign after 25."""
+    for days in (24, 25, 40, 49, 50, 75):
+        said = any_module("run 400", f"days {days}", "show 1 0", "run 400", "screen", "light 0", "run 20", "screen", "rest", module=SCREEN)
+        assert text(said[:33])[1][1] == "fn" and said[33:] == ["dark", [0xFFFF]], days
+    for days in (24, 25, 40, 49, 50, 75):
+        assert any_module("run 1000", f"days {days}", "move 40 20", "run 20", "pointer", module=BALL)[0][:2] == [40, 20]
+
+
+def test_a_screen_that_lost_its_supply_for_a_moment_comes_back(any_module):
+    """It answers again before anything has asked, but is off and has forgotten how it is joined to its dots."""
+    for again in (("show 1 0",), ("show 1 0", "show 0 0"), ("light 0", "run 20", "light 1")):
+        said = any_module("run 400", "power", *again, "run 400", "screen", module=SCREEN)
+        assert text(said)[1][1] == ("fn" if again == ("show 1 0",) else "base")
+
+
+def test_a_screen_that_never_answers_is_left_alone(any_module):
+    """After a while, and until somebody types again."""
+    assert any_module("mute 1", "run 5000", "rest", "run 20000", "rest", module=SCREEN)[1] == [0xFFFF]
+    said = any_module("mute 1", "run 20000", "mute 0", "light 0", "run 10", "light 1", "run 400", "screen", module=SCREEN)
+    assert text(said)[1][1] == "base"
+
+
 def test_the_screen_goes_dark_and_comes_back(any_module):
     """Also after its supply has failed for a moment, once there is something new to say."""
     assert any_module("run 400", "light 0", "run 20", "screen", "rest", module=SCREEN) == ["dark", [0xFFFF]]
@@ -323,6 +356,17 @@ def test_qmk_reads_every_key_of_a_half(qmk_half):
 def test_a_modules_keys_are_the_last_column_for_qmk(qmk_half):
     said = qmk_half("key 1 2", *(line for key in IN_READING_ORDER for line in (press(key), "run 10")), "matrix", module=FOUR)
     assert said == [[64, 64 + 4, 64, 64, 0]]
+
+
+def test_a_modules_key_can_wake_the_computer(qmk_half):
+    """While it sleeps QMK only looks at the keys. One that stayed down in there would wake it again and again."""
+    down, up = press(IN_READING_ORDER[0]), press(IN_READING_ORDER[0], "release")
+    for before, during, wanted in ((), (down,), 64), ((down, "run 10"), (up,), 0):
+        assert qmk_half(*before, *during, "suspend 60", "matrix", module=FOUR) == [[wanted, 0, 0, 0, 0]]
+
+
+def test_the_screen_goes_dark_while_the_computer_sleeps(qmk_half):
+    assert qmk_half("run 500", "quiet 60000", "suspend 1000", "screen", module=SCREEN) == ["dark"]
 
 
 def test_no_click_gets_lost_when_qmks_queue_is_full(qmk_half):
@@ -421,6 +465,12 @@ def test_what_moves_while_the_computer_sleeps_doesnt_count(halves):
     assert [went[:2] for went in said[1:]] == [[0, 0], [20, 0], [0, 0], [0, 0], [1, 2]]
     said = halves(*BEGUN, "asleep 1000 -750", "suspend 60000", "run 30", "look 2 4", "send", usb="lhs")
     assert said[1:] == [[0] * 5, [0] * 5, [1, 2, 0, 0]]
+
+
+def test_what_turns_while_the_computer_sleeps_doesnt_count(tmp_path):
+    knob = under_qmk(tmp_path, settings("wired"), KNOB, NONE)
+    turns = ["turn 1", "run 2"] * CLICK
+    assert knob(*turns, "turned", *turns, "suspend 60", "turned")[-1] == [0] and [1] in knob(*turns, "turned")
 
 
 def test_what_was_done_while_the_link_was_out_doesnt_come_in_one_go(halves):
@@ -624,8 +674,8 @@ def test_the_wheel_doesnt_turn_round_at_its_end(with_pad):
 # ---- under ZMK
 
 HEADERS = ("drivers/behavior.h", "zephyr/device.h", "zephyr/drivers/gpio.h", "zephyr/drivers/i2c.h", "zephyr/drivers/sensor.h",
-           "zephyr/init.h",
-           "zephyr/input/input.h", "zephyr/kernel.h", "zephyr/settings/settings.h", "zmk/behavior.h", "zmk/event_manager.h",
+           "zephyr/init.h", "zephyr/input/input.h", "zephyr/kernel.h", "zephyr/settings/settings.h", "zmk/activity.h", "zmk/behavior.h",
+           "zmk/event_manager.h",
            "zmk/events/activity_state_changed.h", "zmk/events/keycode_state_changed.h", "zmk/events/position_state_changed.h",
            "zmk/events/hid_indicators_changed.h", "zmk/events/layer_state_changed.h", "zmk/hid.h", "zmk/hid_indicators.h", "zmk/keymap.h",
            "zmk/keys.h", "zmk/split/central.h")
@@ -652,6 +702,11 @@ def under_zmk(folder, says, module, on_rhs=True, central=True, theirs_too=False,
         assert done.returncode == 0 and not done.stderr, done.stdout[-200:] + done.stderr
         return [numbers(line) if line[0] in "-0123456789" else line for line in done.stdout.splitlines()]
     return run
+
+
+def asked(said):
+    """Without what the half says by itself for the other one's screen."""
+    return [line for line in said if isinstance(line, list)]
 
 
 def moved(events):
@@ -746,13 +801,15 @@ def test_a_click_of_the_knob_is_one_step_of_the_wheel(ball_half):
 def test_a_sensor_that_hangs_is_found_on_battery_too(ball_half):
     """Its line is quiet then, so nothing else would start the code again."""
     for state in ((), ("idle", "run 9000", "awake")):
-        (good,), (lost,), (found,) = ball_half(AWAKE, *state, "get 0x11", "power", "get 0x11", "run 6000", "get 0x11")
+        (good,), (lost,), (found,) = asked(ball_half(AWAKE, *state, "get 0x11", "power", "get 0x11", "run 6000", "get 0x11"))
         assert lost != good and found == good
 
 
 def test_nothing_runs_on_a_half_that_nobody_uses(ball_half):
-    (used,), _, (idle,) = ball_half(AWAKE, "awake", "runs", "run 60000", "runs", "idle", "run 6000", "runs", "run 60000", "runs")[1:]
-    assert 10 <= used <= 13 and idle == 0
+    said = asked(ball_half(AWAKE, "awake", "runs", "run 60000", "runs", "idle", "run 6000", "runs", "run 60000", "runs"))
+    (used,), _, (idle,) = said[1:]
+    screens = 12                                # while somebody types the other half is told every 5 s what its screen shows
+    assert 10 <= used - screens <= 13 and idle == 0
 
 
 def test_a_missing_module_costs_little(ball_half, pad_half):
@@ -930,9 +987,9 @@ def test_a_modules_keys_and_knob_reach_zmk(zmk_halves, side):
 
 def test_zmk_shows_the_layer_on_both_halves(zmk_halves):
     """Only one of them knows it, and tells the other."""
-    *told, last = zmk_halves["rhs"](AWAKE, "layers 5", "caps 1", "run 500", "layers 5", module=SCREEN)
-    assert [told, last] == [["other 2"], "other 258"]
-    here = zmk_halves["rhs"](AWAKE, "layers 5", "caps 1", "run 500", "screen", module=SCREEN)[2:]
+    told = zmk_halves["rhs"](AWAKE, "layers 5", "run 10", "caps 1", "run 500", module=SCREEN)
+    assert told == ["other 2", "other 258"]
+    here = zmk_halves["rhs"](AWAKE, "layers 5", "caps 1", "run 500", "screen", module=SCREEN)[1:]
     there = zmk_halves["lhs"](AWAKE, "told 2", "told 258", "run 500", "screen", module=SCREEN)
     assert text(here) == ("rhs", ["Tuple58", "system", "CAPS LOCK"]) and text(there) == ("lhs", ["Tuple58", "system", "CAPS LOCK"])
 
@@ -940,5 +997,42 @@ def test_zmk_shows_the_layer_on_both_halves(zmk_halves):
 @pytest.mark.parametrize("module", [SCREEN, FOUR, KNOB])
 def test_a_half_sleeps_with_any_module(zmk_halves, module):
     """A turn of the knob doesn't wake it, and nothing feeds the module but the pull-ups that its keys wake it with."""
-    said = zmk_halves["lhs"](AWAKE, "sleep", f"turn {CLICK}", "run 1000", "fed", "screen", module=module)
-    assert said == [[4 if module == FOUR else 0], "dark"]
+    said = zmk_halves["lhs"](AWAKE, "sleep", f"turn {CLICK}", "run 1000", "fed", "floats", "screen", module=module)
+    assert said == [[4 if module == FOUR else 0], [0], "dark"]
+
+
+def test_a_screen_that_missed_something_is_told_again(zmk_halves):
+    """The other half may have been asleep, or out of reach. Nobody is there to read it once nobody types."""
+    said = zmk_halves["rhs"](AWAKE, "layers 5", "run 21000", "idle", "run 60000", "awake", "run 10", module=NONE)
+    assert said == ["other 2"] * 7
+
+
+@pytest.mark.parametrize("side", ["lhs", "rhs"])
+def test_a_screen_that_doesnt_answer_stops_neither_the_knob_nor_the_half(zmk_halves, side):
+    turns = [line for _ in range(20) for line in (f"turn {CLICK}", "run 50")]
+    said = zmk_halves[side]("mute 1", AWAKE, *turns, "run 30000", "runs", "run 60000", "runs", module=SCREEN)
+    assert said[:20] == ["clicks 1"] * 20 and said[-1] == [0]
+
+
+def test_a_knob_that_stands_between_two_clicks_when_the_half_starts(zmk_halves):
+    """Where the clicks are is something that its contacts say, and not where it was first seen."""
+    once = ("turn 1", "run 100")
+    between = (AWAKE, "sleep", *once, "awake", "run 100")
+    assert zmk_halves["lhs"](*between, *once * CLICK, module=KNOB) == []
+    assert zmk_halves["lhs"](*between, *once * (2 * CLICK - 1), module=KNOB) == ["clicks 1"]
+
+
+@pytest.mark.parametrize("module", [KNOB, SCREEN, FOUR, NONE, "unknown"])
+def test_no_line_is_left_floating(zmk_halves, module):
+    """A half listens to none that nothing holds: that costs a battery something, and nobody would notice."""
+    assert zmk_halves["lhs"]("run 20000", "floats", "sleep", "floats", module=module) == [[0], [0]]
+
+
+def test_any_key_of_a_module_wakes_a_half_that_sleeps(zmk_halves):
+    """Also while something lies on another one, which may wake it once when it is taken away."""
+    first, second = (press(key) for key in IN_READING_ORDER[:2])
+    assert zmk_halves["lhs"](AWAKE, "sleep", "run 1000", first, "run 10", module=FOUR) == ["woken"]
+    said = zmk_halves["lhs"](AWAKE, first, "run 50", "sleep", "run 1000", "fed", second, "run 10", module=FOUR)
+    assert said == ["key 59 1", [4], "woken"]
+    said = zmk_halves["lhs"](AWAKE, first, "run 50", "sleep", "run 1000", press(IN_READING_ORDER[0], "release"), "run 10", module=FOUR)
+    assert said == ["key 59 1", "woken"]

@@ -21,6 +21,10 @@ void port_input_low(line_t line) {
     gpio_set_pin_input_low(lines[line]);
 }
 
+void port_release(line_t line) {            // as QMK leaves every pin that it has no use for
+    gpio_set_pin_input_high(lines[line]);
+}
+
 void port_output(line_t line, bool high) {
     gpio_write_pin(lines[line], high);
     gpio_set_pin_output(lines[line]);

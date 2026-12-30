@@ -1,7 +1,8 @@
 // Runs modules/core as a half does that has the module: bench lhs|rhs MODULE. The commands of a test, one per line on stdin:
 //   run MS             lets time pass         unplug, plug     the module isn't there, and is
 //   move X Y           the ball               pad ONE TWO FINGERS X Y     what the trackpad reports
-//   loose              its cable is, on the half that hears nothing
+//   loose              its cable is, on the half that hears nothing            mute 0|1    its chip, by a bad joint
+//   days N             go by without anything looking
 //   power              it fails for a moment  sleep            the keyboard goes to sleep
 //   press LINE, release LINE     a key of it  turn N           its knob, by changes of the contacts
 //   show LAYER CAPS    what the screen says   light 0|1        whether it is on
@@ -26,6 +27,8 @@ static void act(const char *what) {
     else if (!strcmp(what, "power")) module_loses_power();
     else if (!strcmp(what, "plug") || !strcmp(what, "unplug")) there = what[0] == 'p';
     else if (!strcmp(what, "loose")) loose = true;
+    else if (!strcmp(what, "mute") && scanf("%d", &a)) mute = a;
+    else if (!strcmp(what, "days") && scanf("%d", &a)) now += a * 86400000000000LL;
     else if (!strcmp(what, "sleep")) bay_sleep();
     else if (!strcmp(what, "pointer")) printf("%d %d %d %d %d\n", pointer.x, pointer.y, pointer.h, pointer.v, pointer.buttons);
     else if (!strcmp(what, "get") && scanf("%i", &a)) printf("%d\n", module_register(a));

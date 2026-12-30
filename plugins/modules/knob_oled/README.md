@@ -21,6 +21,8 @@ The keyboard's name, the layer that is on, in large letters, and whether caps lo
 - **Wired,** it goes off after a minute without a key.
 - **Wireless,** after half a minute. On a battery it costs a lot: these screens draw about 10 to 25 mA while they are lit, more than the rest of the half together.
 
+On a wireless keyboard only the right half knows the layer, and tells the left one's screen. A left half that was off or out of reach is up to date again within 5 s of typing.
+
 ## The screen
 
 Any 0.91 inch SSD1306 board with four holes at one end, up to 39 × 13 mm. **Measure it before you print the lid:** they are sold from 36 to 41 mm long. The one in the parts list is 38 × 12 mm, by its [data sheet](https://www.lcsc.com/product-detail/C5248081.html). **Sellers have the holes in different orders,** the supply and ground too, so join them by name and not by place.

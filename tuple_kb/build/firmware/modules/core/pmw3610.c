@@ -125,8 +125,12 @@ static bool set_up(const pointing_t *settings) {
 static int16_t start(const pointing_t *settings, uint8_t step) {
     switch (step) {
         case 0: hold_in_reset(); return 10;
-        case 1: port_output(RESET, true); return STARTS_MS;
-        case 2: return test_itself() ? TESTS_MS : START_FAILED;
+        case 1: port_input_high(RESET); return 1;
+        case 2:                             // a contact to ground, if this is another module whose resistors have a bad joint
+            if (!port_read(RESET)) return START_FAILED;
+            port_output(RESET, true);
+            return STARTS_MS;
+        case 3: return test_itself() ? TESTS_MS : START_FAILED;
         default: return set_up(settings) ? START_DONE : START_FAILED;
     }
 }
@@ -151,13 +155,9 @@ static bool works(const pointing_t *settings) {
     return setting == performance(settings);
 }
 
-static void go_to_sleep(bool runs) {        // until the reset at the next start
-    if (runs) {
-        take_settings(true);
-        write(0x3B, 0xE7);
-    }
-    // The supply goes off next, and must not be fed through the sensor's pins
-    for (line_t line = 0; line < LINES; line++) port_input(line);
+static void go_to_sleep(void) {             // until the reset at the next start
+    take_settings(true);
+    write(0x3B, 0xE7);
 }
 
 const sensor_driver_t pmw3610_driver = {start, look, works, go_to_sleep, MOTION, false};

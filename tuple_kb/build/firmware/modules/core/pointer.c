@@ -21,7 +21,9 @@ static const sensor_driver_t *driver;
 static phase_t phase;
 static uint8_t start_step, tries, turned;
 static sensor_t asked;
-static uint32_t due, tapped_at, checked_at;
+static uint32_t waits_since, tapped_at, checked_at;
+static uint16_t waits_for;                  // ms
+static bool waits_for_line;                 // or for this
 static int32_t rest_h, rest_v;
 
 int16_t pointer_steps(int32_t *rest, int64_t counts, int32_t step) {
@@ -47,13 +49,14 @@ static void scroll(int32_t x, int32_t y) {
     pointer.v += pointer_steps(&rest_v, y * STEP_PARTS, settings->scroll_step);
 }
 
-static uint32_t until_due(void) {
-    int32_t left = due - port_now();
-    return left > 0 ? left : 0;
+static uint16_t until_due(void) {           // however long ago that was: the clock goes round every 50 days
+    uint32_t waited = port_now() - waits_since;
+    return waited < waits_for ? waits_for - waited : 0;
 }
 
 static void after(uint16_t ms) {
-    due = port_now() + ms;
+    waits_since = port_now();
+    waits_for = ms;
 }
 
 static void start(void) {
@@ -81,7 +84,7 @@ void pointer_start(bool on_rhs) {
 static void go_on_asking(void) {
     bool all = pointer.sensor || asked == SENSORS - 1;
     if (!pointer.sensor) {
-        driver->sleep(false);               // it lets go of its lines
+        for (line_t line = 0; line < LINES; line++) port_release(line);
         ask(all ? NO_SENSOR + 1 : asked + 1);
     }
     start_step = 0;
@@ -142,17 +145,17 @@ void pointer_task(void) {
 }
 
 void pointer_sleep(void) {
-    if (phase != STOPPED) driver->sleep(phase == RUNNING);          // also one that never answered, or its lines would go on feeding it
+    if (phase == RUNNING && driver->sleep) driver->sleep();
     phase = STOPPED;
     pointer.buttons = 0;
 }
 
 uint16_t pointer_rest(void) {
-    if (phase == STARTING || pointer.buttons) return until_due();
-    if (phase == RUNNING && port_read(driver->event_line) == driver->event_level) return until_due();
-    return FOREVER;
+    waits_for_line = phase == RUNNING && port_read(driver->event_line) != driver->event_level;
+    if (phase == STOPPED || (waits_for_line && !pointer.buttons)) return FOREVER;
+    return until_due();
 }
 
 uint8_t pointer_lines(bool high) {
-    return phase == RUNNING && driver->event_level == high ? 1 << driver->event_line : 0;
+    return waits_for_line && driver->event_level == high ? 1 << driver->event_line : 0;
 }

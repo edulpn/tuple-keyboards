@@ -42,6 +42,10 @@ def strapped(design: Design) -> dict[tuple[str, str], Plugin]:
     out = {}
     for module in design.modules:
         held = straps.of(module)
+        others = [name for name in ("encoder", "keys", "screen") if getattr(module, name)]
+        if module.pointer and (others or held != (straps.OPEN, straps.OPEN)):
+            raise ValueError(f"{module.id} has a sensor and {' and '.join(others) or 'a resistor that says what it is'}: "
+                             "core/bay.c starts one or the other")
         if held == (straps.OPEN, straps.OPEN):
             if not module.pointer:
                 raise ValueError(f"{module.id} has no sensor that could be asked and no resistor that says what it is")
@@ -95,6 +99,8 @@ def _module(design: Design, held: tuple[str, str], module: Plugin) -> str:
     values = {"miso": f"STRAP_{miso.upper()}", "cs": f"STRAP_{cs.upper()}"}
     if knob := module.encoder:
         values["knob"] = 4 * knob.pulses // knob.detents
+        if values["knob"] not in (2, 4):
+            raise ValueError(f"{module.id}: core/knob.c can't tell where the clicks are with {values['knob']} changes for each")
     if module.keys:
         values["first_key"] = next(i for i, (one, _) in enumerate(common.keys_on_modules(design)) if one.id == module.id)
         values["keys"] = len(module.keys)

@@ -108,8 +108,18 @@ def test_a_module_that_doesnt_say_clearly_what_it_is_is_found():
     assert not wrong("trackball-34", **{"resistor-mosi": replace(ball, nets={"1": "module-cs", "2": "3V3"})})       # not selected: fine
     knob = MODULES["knob-oled"]
     high = replace(knob.carrier.parts["strap-cs"], nets={"1": "module-cs", "2": "3V3"})
-    with pytest.raises(ValueError, match="holds CS high"):
-        straps.of(replace(knob, carrier=replace(knob.carrier, parts={"strap-cs": high})))
+    low = knob.carrier.parts["strap-cs"]
+    turned = replace(low, nets={"1": "GND", "2": "module-cs"})
+    capacitor, floating = replace(low, part=parts.LED_CAPACITOR), replace(low, nets={"1": "module-cs", "2": "module-cs"})
+    for found, why in (({"strap-cs": high}, "holds CS high"), ({"strap-cs": capacitor}, "strap-cs isn't a resistor"),
+                       ({"strap-cs": floating}, "strap-cs isn't a resistor"),
+                       ({"strap-cs": low, "strap-2": turned}, "two resistors that hold")):
+        with pytest.raises(ValueError, match=why):
+            straps.of(replace(knob, carrier=replace(knob.carrier, parts=found)))
+        assert "strap-2" in found or wrong("knob-oled", **found)        # that one has no place on the board
+    assert straps.of(replace(knob, carrier=replace(knob.carrier, parts={"strap-cs": turned}))) == straps.of(knob)
+    assert wrong("knob-ec11", diode=replace(capacitor, nets={"1": "miso", "2": "GND"}))
+    assert wrong("knob-ec11", diode=replace(low, nets={"1": "miso", "2": "GND", "3": "sda"}))
 
 
 @pytest.mark.parametrize("name", contacts.MODULE_HOLES)

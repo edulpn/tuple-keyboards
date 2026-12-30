@@ -11,13 +11,14 @@
 #define MAX_PAGES 8                         // rows of characters, 8 dots high
 #define AT_ONCE 16                          // bytes, half a millisecond
 #define RETRY_MS 1000                       // after it didn't answer
+#define TRIES 10                            // after which nobody waits for it until it is to go on again
 
-typedef enum { NONE, STARTING, RUNNING } phase_t;
-
-static phase_t phase;
-static uint8_t pages;
-static bool turned, lit = true, is_lit;
-static uint32_t due;
+static uint8_t pages;                       // 0: there is none
+static bool turned, lit = true;
+static bool is_ours;                        // it has been told to go dark since it last failed to answer: it may have shown anything
+static bool is_switched;                    // on or off, as it should be
+static uint8_t tries;                       // that failed since it last answered
+static uint32_t failed_at;
 static uint8_t layer;
 static bool caps, stale;                    // what it says is from before
 static uint8_t dots[MAX_PAGES][WIDTH];
@@ -29,10 +30,14 @@ static bool command(const uint8_t *bytes, uint8_t count) {
     return port_i2c_write(ADDRESS, message, count + 1);
 }
 
+static bool switch_to(bool on) {
+    return command((const uint8_t[]){on ? 0xAF : 0xAE}, 1);
+}
+
+// Before each picture, as it may have lost them: a supply that fails for a moment leaves a screen that answers, and shows nothing.
 static bool set_up(void) {
     const uint8_t small = pages <= 4;
     const uint8_t settings[] = {
-        0xAE,                               // off, until there is something to see
         0xD5, 0x80, 0xA8, 8 * pages - 1, 0xD3, 0x00, 0x40, 0xDA, small ? 0x02 : 0x12,
         0x8D, 0x14, 0xD9, 0xF1, 0xDB, 0x40, // its supply is made on the screen
         0x20, 0x02,                         // a page at a time
@@ -66,15 +71,16 @@ static void draw_all(void) {
     draw(0, screen_title, 1);
     if (layer < screen_layer_count) draw(pages / 2 - 1, screen_layers[layer], 2);
     if (caps) draw(pages - 1, "CAPS LOCK", 1);
-    stale = false;
+    stale = is_switched = false;
     sent = 0;
 }
 
 void screen_start(uint8_t height, bool on_rhs) {
     pages = height / 8;
     turned = on_rhs;
-    phase = STARTING;
-    due = port_now();
+    stale = true;
+    is_ours = false;
+    tries = 0;
 }
 
 void screen_show(uint8_t now_layer, bool now_caps) {
@@ -84,7 +90,11 @@ void screen_show(uint8_t now_layer, bool now_caps) {
 }
 
 void screen_light(bool on) {
+    if (on == lit) return;
     lit = on;
+    is_switched = false;
+    stale |= on;
+    if (on) tries = 0;
 }
 
 static bool send_some(void) {
@@ -100,40 +110,40 @@ static bool is_sent(void) {
     return sent >= pages * WIDTH;
 }
 
-static bool switch_light(void) {
-    is_lit = lit;
-    return command((const uint8_t[]){lit ? 0xAF : 0xAE}, 1);
-}
-
 static bool go_on(void) {
-    if (phase == STARTING) {
+    if (!is_ours && !switch_to(false)) return false;
+    is_ours = true;
+    if (stale) {
         if (!set_up()) return false;
-        phase = RUNNING;
-        is_lit = false;
         draw_all();
     }
-    if (stale) draw_all();
     if (!is_sent()) return send_some();
-    return is_lit == lit || switch_light();
+    return is_switched = switch_to(lit);
 }
 
 static bool has_work(void) {
-    return phase == STARTING || (phase == RUNNING && (stale || !is_sent() || is_lit != lit));
-}
-
-void screen_task(void) {
-    if (!has_work() || (int32_t)(due - port_now()) > 0 || go_on()) return;
-    phase = STARTING;                       // it may have lost its supply for a moment, and its settings with that
-    due = port_now() + RETRY_MS;
+    return pages && tries < TRIES && (stale || !is_sent() || !is_switched);
 }
 
 uint16_t screen_rest(void) {
     if (!has_work()) return FOREVER;
-    int32_t left = due - port_now();
-    return left > 0 ? left : 0;
+    uint32_t waited = port_now() - failed_at;
+    return tries && waited < RETRY_MS ? RETRY_MS - waited : 0;
+}
+
+void screen_task(void) {
+    if (screen_rest()) return;
+    if (go_on()) {
+        tries = 0;
+        return;
+    }
+    tries++;
+    failed_at = port_now();
+    stale = true;
+    is_ours = false;
 }
 
 void screen_sleep(void) {
-    if (phase == RUNNING) command((const uint8_t[]){0xAE}, 1);
-    phase = NONE;
+    if (pages) switch_to(false);
+    pages = 0;
 }

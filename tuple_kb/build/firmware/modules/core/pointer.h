@@ -22,10 +22,10 @@ extern pointer_t pointer;
 
 void pointer_start(bool on_rhs);            // asks each sensor in turn until one answers. Without this nothing below does anything
 void pointer_task(void);
-void pointer_sleep(void);
+void pointer_sleep(void);                   // its lines are the caller's to let go of
 uint16_t pointer_rest(void);                // the ms until pointer_task has something to do, if its lines stay as they are
 bool pointer_has_checks(void);              // whether pointer_task is of use now and then even so, to find a sensor that hangs
-uint8_t pointer_lines(bool high);           // a bit for the line that is high, or low, when there is something to do
+uint8_t pointer_lines(bool high);           // a bit for the line that is high, or low, when there is something to do. As pointer_rest left it
 
 // Whole steps out of counts. What is left over stays in `rest`.
 int16_t pointer_steps(int32_t *rest, int64_t counts, int32_t step);

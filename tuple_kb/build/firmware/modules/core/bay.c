@@ -23,8 +23,11 @@ static void read_straps(strap_t *miso, strap_t *cs) {
     for (line_t line = 0; line < LINES; line++) port_input(line);
     *cs = reads_high(LINE_CS, port_input_high) ? STRAP_OPEN : STRAP_LOW;
     *miso = !reads_high(LINE_MISO, port_input_high) ? STRAP_LOW : reads_high(LINE_MISO, port_input_low) ? STRAP_HIGH : STRAP_OPEN;
-    port_input(LINE_MISO);
-    port_input(LINE_CS);
+}
+
+static void release_all_but(uint8_t used) {
+    for (line_t line = 0; line < LINES; line++)
+        if (!(used >> line & 1)) port_release(line);
 }
 
 static const module_t *find(strap_t miso, strap_t cs) {
@@ -37,6 +40,7 @@ static const module_t *find(strap_t miso, strap_t cs) {
 void bay_start(bool on_rhs) {
     strap_t miso, cs;
     read_straps(&miso, &cs);
+    release_all_but(0);
     module = find(miso, cs);
     if (miso == STRAP_OPEN && cs == STRAP_OPEN) pointer_start(on_rhs);
     turned = on_rhs;
@@ -56,6 +60,7 @@ void bay_task(void) {
 void bay_sleep(void) {
     pointer_sleep();
     screen_sleep();
+    release_all_but(contacts_lines(true) | contacts_lines(false));
 }
 
 uint16_t bay_keys(void) {
@@ -77,12 +82,12 @@ uint16_t bay_rest(void) {
     return rest;
 }
 
-uint8_t bay_lines(bool high, uint8_t were_high) {
-    return pointer_lines(high) | ((contacts_lines() | knob_lines()) & (high ? ~were_high : were_high));
+uint8_t bay_lines(bool high) {
+    return pointer_lines(high) | contacts_lines(high) | knob_lines(high);
 }
 
-uint8_t bay_wakes(void) {
-    return contacts_lines();
+uint8_t bay_wakes(bool high) {              // also a key that something lies on, once that is taken away
+    return contacts_lines(high);
 }
 
 bool bay_has_checks(void) {

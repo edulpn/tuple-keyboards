@@ -42,7 +42,16 @@ static matrix_row_t on_module(uint8_t row) {
     return pressed;
 }
 
+// Here and not in QMK's housekeeping, as only the keys are looked at while the computer sleeps, and these can wake it as well. Both halves
+// know the layer, and when a key was last pressed on either.
+static void look_after_module(void) {
+    screen_show(get_highest_layer(layer_state | default_layer_state), host_keyboard_led_state().caps_lock);
+    screen_light(last_input_activity_elapsed() < SCREEN_MS);
+    bay_task();
+}
+
 bool matrix_scan_custom(matrix_row_t matrix[]) {
+    look_after_module();
     bool changed = false;
     for (uint8_t row = 0; row < ROWS; row++) {
         matrix_row_t pressed = read_row(row) | on_module(row);
@@ -59,11 +68,4 @@ void encoder_driver_task(void) {
     static int8_t clicks;
     clicks += bay_turned();
     while (clicks && encoder_queue_event(is_keyboard_left() ? 0 : 1, clicks > 0)) clicks += clicks > 0 ? -1 : 1;
-}
-
-// On both halves, however often the other one asks. Both know the layer and when a key was last pressed on either.
-void housekeeping_task_kb(void) {
-    screen_show(get_highest_layer(layer_state | default_layer_state), host_keyboard_led_state().caps_lock);
-    screen_light(last_input_activity_elapsed() < SCREEN_MS);
-    bay_task();
 }

@@ -93,6 +93,7 @@ struct gpio_callback {
     void (*handler)(const struct device *, struct gpio_callback *, gpio_port_pins_t);
     gpio_port_pins_t pins;
 };
+#define GPIO_DISCONNECTED 0
 enum { GPIO_INT_DISABLE, GPIO_INT_LEVEL_LOW, GPIO_INT_LEVEL_HIGH };
 void gpio_init_callback(struct gpio_callback *watcher, void (*handler)(const struct device *, struct gpio_callback *, gpio_port_pins_t),
                         gpio_port_pins_t pins);
@@ -119,6 +120,7 @@ typedef struct {
     int about;
 } zmk_event_t;
 enum zmk_activity_state { ZMK_ACTIVITY_ACTIVE, ZMK_ACTIVITY_IDLE, ZMK_ACTIVITY_SLEEP };
+enum zmk_activity_state zmk_activity_get_state(void);
 struct zmk_activity_state_changed {
     enum zmk_activity_state state;
 };

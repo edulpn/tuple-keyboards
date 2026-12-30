@@ -32,9 +32,10 @@ uint8_t contacts_closed(void) {
     return closed;
 }
 
-uint8_t contacts_lines(void) {
+uint8_t contacts_lines(bool high) {
     uint8_t bits = 0;
-    for (uint8_t i = 0; i < count; i++) bits |= 1 << lines[i];
+    for (uint8_t i = 0; i < count; i++)
+        if ((seen >> i & 1) == high) bits |= 1 << lines[i];
     return bits;
 }
 

@@ -7,7 +7,7 @@
 //   busy 0|1           the radio: a report takes 100 ms to be gone, and from the half without the computer nothing goes
 //   click 0|1          ZMK's own mouse key        inside KEY 0|1            another key goes up or down: see `keymap`
 //   theirs TYPE CODE VALUE SYNC               an event from the other half                 again            starts anew, with what was stored
-//   plug, unplug       the module
+//   plug, unplug       the module            mute 0|1         its chip            floats           see bench.h
 //   runs               how often our code ran since the last time
 //   press LINE, release LINE     a key of the module         turn N           its knob, by changes of the contacts
 //   caps 0|1           the computer's light for it. `layers` and this tell the screens         screen           see oled.c
@@ -28,6 +28,7 @@ extern int (*zephyr_starts)(void), (*tuple_module_hears_zmk_activity_state_chang
 
 static struct { struct k_work *work; uint32_t due; } waiting[8];
 static bool asleep;
+static enum zmk_activity_state activity;
 
 static void wait_for(struct k_work *work, uint32_t due) {
     for (size_t i = 0; i < ARRAY_SIZE(waiting); i++)
@@ -154,8 +155,8 @@ void gpio_pin_interrupt_configure(const struct device *port, uint8_t pin, int le
 static void look_at_pins(void) {
     for (int i = 0; i < LINES; i++)
         if (when[i] && module_reads(i) == (when[i] == GPIO_INT_LEVEL_HIGH)) {
-            if (asleep) stop("woken by " "a line of the module");
             watchers[i]->handler(NULL, watchers[i], BIT(i));
+            if (asleep) puts("woken");
         }
 }
 
@@ -172,8 +173,9 @@ int gpio_pin_configure(const struct device *port, uint8_t pin, uint32_t flags) {
     if (flags & GPIO_OUTPUT) module_output(pin, flags & GPIO_HIGH);
     else if (flags & GPIO_PULL_UP) module_input_high(pin);
     else if (flags & GPIO_PULL_DOWN) module_input_low(pin);
+    else if (flags == GPIO_DISCONNECTED) module_release(pin);
     else module_input(pin);
-    return !(flags & (GPIO_INPUT | GPIO_OUTPUT));
+    return 0;
 }
 
 int gpio_pin_set_raw(const struct device *port, uint8_t pin, int value) { return module_write(pin, value), 0; }
@@ -220,7 +222,7 @@ static void show(uint32_t what) {
 
 #if CENTRAL
 
-extern int (*tuple_show_hears_zmk_layer_state_changed)(const zmk_event_t *);
+extern int (*tuple_show_hears_zmk_layer_state_changed)(const zmk_event_t *), (*tuple_show_hears_zmk_activity_state_changed)(const zmk_event_t *);
 static bool caps;
 
 int zmk_split_central_invoke_behavior(uint8_t half, struct zmk_behavior_binding *binding, struct zmk_behavior_binding_event event, bool pressed) {
@@ -317,8 +319,14 @@ static bool acts(const char *what) { return !what; }
 
 #endif
 
+enum zmk_activity_state zmk_activity_get_state(void) { return activity; }
+
 static void becomes(enum zmk_activity_state state) {
     asleep = state == ZMK_ACTIVITY_SLEEP;
+    activity = state;
+#if CENTRAL
+    tuple_show_hears_zmk_activity_state_changed(NULL);
+#endif
     tuple_module_hears_zmk_activity_state_changed((const zmk_event_t *)&(struct zmk_activity_state_changed){state});
 }
 
@@ -339,6 +347,8 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "runs")) printf("%d\n", runs), runs = 0;
         else if (!strcmp(what, "unplug")) there = false;
         else if (!strcmp(what, "plug")) there = true;
+        else if (!strcmp(what, "mute") && scanf("%d", &a)) mute = a;
+        else if (!strcmp(what, "floats")) printf("%d\n", module_floats());
         else if (!strcmp(what, "power")) module_loses_power();
         else if (!strcmp(what, "get") && scanf("%i", &a)) printf("%d\n", module_register(a));
         else if (!strcmp(what, "full") && scanf("%d", &a)) full = a;

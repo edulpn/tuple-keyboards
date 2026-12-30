@@ -8,7 +8,7 @@
 #define NEVER -1000000000LL
 
 extern long long now;                       // ns, counting the shortest time that every wait can take
-extern bool level[LINES], output[LINES], there, loose;     // whether the module is there at all, and its cable
+extern bool level[LINES], output[LINES], there, loose, mute;     // whether the module is there at all, its cable, and its chip
 
 void stop(const char *why);                 // the code has done what the hardware wouldn't put up with
 void at_least(long long since, long long ns, const char *what);
@@ -22,9 +22,11 @@ void module_says_screen(void);                      // what the screen shows, by
 void module_loses_power(void);
 int module_register(int at);
 int module_fed(void);                       // the lines that the firmware drives or pulls up
+int module_floats(void);                    // and those that it listens to although nothing holds them, which costs a battery something
 void module_input(line_t line);
 void module_input_high(line_t line);
 void module_input_low(line_t line);
+void module_release(line_t line);
 void module_output(line_t line, bool high);
 void module_write(line_t line, bool high);
 bool module_reads(line_t line);

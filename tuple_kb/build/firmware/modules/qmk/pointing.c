@@ -1,6 +1,7 @@
 // The pointing modules of both halves. The link between the halves only carries the latest report, so movement in between would be lost. So
 // each half reports how far its pointer has gone in all, and the half that talks to the computer takes the differences.
 #include "pointing_device.h"
+#include "../core/bay.h"
 #include "../core/hand.h"
 #include "../core/use.h"
 #include "quantum.h"
@@ -28,19 +29,20 @@ static void store_tuning(void) {
     eeconfig_update_kb_datablock(stored, 0, sizeof(stored));
 }
 
-static void ignore_both(void) {
+static void ignore_modules(void) {
     ignored[LHS] = ignored[RHS] = true;
+    bay_turned();
 }
 
-// While the computer sleeps the half with USB asks for no reports and doesn't look at its sensor, but the other half goes on. Whatever moved
-// them meanwhile was nobody's hand. It comes in one go: the other half's before QMK says that the computer woke, and one's own after that.
+// While the computer sleeps the half with USB asks for no reports, but both sensors go on. Whatever moved them meanwhile was nobody's hand.
+// It comes in one go: the other half's before QMK says that the computer woke, and one's own after that. The knob's clicks aren't kept either.
 void suspend_power_down_kb(void) {
-    ignore_both();
+    ignore_modules();
     suspend_power_down_user();
 }
 
 void suspend_wakeup_init_kb(void) {
-    ignore_both();
+    ignore_modules();
     suspend_wakeup_init_user();
 }
 

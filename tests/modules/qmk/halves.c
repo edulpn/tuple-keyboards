@@ -7,6 +7,7 @@
 //   suspend MS         the computer sleeps, and wakes. It says the same. `look` while it sleeps is `asleep DX DY`, before it
 //   type KEYCODE       a key goes down       wait MS       hold BUTTONS   the other half's pointer has them down, and `buttons`
 //   down KEYCODE, up KEYCODE     a key that is a layer while it is held. `up` is a tap, and says whether QMK may send it
+//   turn N, turned     the module's knob, by changes of its contacts, and the clicks that QMK may still fetch
 //   button BUTTONS     keys have them down   link 0|1      again          the keyboard starts again, with what it has stored
 #include <stdio.h>
 #include <string.h>
@@ -109,12 +110,12 @@ static void run(int ms) {
     }
 }
 
-// QMK's `protocol_pre_task` stays in a loop then, in which only the link goes on. It leaves that in the middle of its own round, so what comes
-// after it is done once before QMK hears that the computer woke.
+// QMK's `protocol_pre_task` stays in a loop then, in which only the link and the keys go on, and with these the module. It leaves that in the
+// middle of its own round, so what comes after it is done once before QMK hears that the computer woke.
 static pointer_t meanwhile;
 
 static void suspend(int ms) {
-    for (; ms > 0; ms -= 17, now += 17000000) suspend_power_down_kb();
+    for (; ms > 0; ms -= 17, now += 17000000) suspend_power_down_kb(), bay_task();
     moves(meanwhile);
     meanwhile = (pointer_t){0};
     adds(asks());
@@ -160,6 +161,8 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "move") && scanf("%d %d", &a, &b) == 2) ball_moves(a, b);
         else if (!strcmp(what, "pad") && scanf("%d %d %d %d %d", &a, &b, &c, &x, &y) == 5) pad_says(a, b, c, x, y);
         else if (!strcmp(what, "run") && scanf("%d", &a)) run(a), says();
+        else if (!strcmp(what, "turn") && scanf("%d", &a)) module_turns(a), module_goes_on();
+        else if (!strcmp(what, "turned")) printf("%d\n", bay_turned());
         else if (!strcmp(what, "suspend") && scanf("%d", &a)) suspend(a), says();
         else if (!strcmp(what, "asleep") && scanf("%d %d", &a, &b) == 2) meanwhile = (pointer_t){.x = a, .y = b};
         else if (!strcmp(what, "restart")) on_the_link = (report_mouse_t){.buttons = other << 4};

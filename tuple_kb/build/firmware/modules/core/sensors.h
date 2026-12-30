@@ -33,7 +33,7 @@ typedef struct {
     int16_t (*start)(const pointing_t *settings, uint8_t step);     // ms until it wants the next step, or one of the above
     bool (*look)(const pointing_t *settings, motion_t *motion);     // false: it doesn't answer, or has lost its settings
     bool (*works)(const pointing_t *settings);                      // asked now and then: false as above. NULL: it sees to that
-    void (*sleep)(bool runs);               // it may not, while it is still being started
+    void (*sleep)(void);                    // NULL: it does so by itself
     line_t event_line;                                         // that changes when there is something to look at
     bool event_level;                                           // of that line then
 } sensor_driver_t;

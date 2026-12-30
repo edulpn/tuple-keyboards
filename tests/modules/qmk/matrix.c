@@ -1,7 +1,7 @@
 // The keys, the knob and the screen of one half under QMK: matrix lhs|rhs MODULE. The commands of a test, one per line on stdin:
 //   key ROW COLUMN     goes down on the half, or up again         press LINE, release LINE, turn N     as for bench.c
 //   layer N, caps 0|1  that are on           quiet MS         since the last key           room N           in QMK's queue of clicks
-//   run MS             lets time pass
+//   run MS             lets time pass        suspend MS       so does this, while the computer sleeps
 // And what it asks: matrix (the bits of each row), clicks (that came out of the queue: which knob, and 1 for clockwise), screen.
 #include <stdio.h>
 #include <string.h>
@@ -21,7 +21,6 @@ layer_state_t layer_state, default_layer_state = 1;
 void matrix_init_custom(void);
 bool matrix_scan_custom(matrix_row_t *into);
 void encoder_driver_task(void);
-void housekeeping_task_kb(void);
 
 static int found(pin_t pin, const pin_t *among, int count) {
     for (int i = 0; i < count; i++)
@@ -79,9 +78,13 @@ static void run(int ms) {
         memcpy(before, matrix, sizeof(matrix));
         if (matrix_scan_custom(matrix) != !!memcmp(before, matrix, sizeof(matrix))) stop("it doesn't say whether a key has changed");
         encoder_driver_task();
-        housekeeping_task_kb();
         module_goes_on();
     }
+}
+
+// QMK's `protocol_pre_task` stays in a loop then, and only looks whether a key is pressed
+static void suspend(int ms) {
+    for (; ms > 0; ms -= 17, now += 17000000) matrix_scan_custom(matrix);
 }
 
 int main(int count, char **arguments) {
@@ -100,6 +103,7 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "quiet") && scanf("%u", &quiet)) continue;
         else if (!strcmp(what, "room") && scanf("%d", &room)) continue;
         else if (!strcmp(what, "run") && scanf("%d", &a)) run(a);
+        else if (!strcmp(what, "suspend") && scanf("%d", &a)) suspend(a);
         else if (!strcmp(what, "screen")) module_says_screen();
         else if (!strcmp(what, "matrix")) for (size_t i = 0; i < ARRAY_SIZE(rows); i++) printf("%d%c", matrix[i], i + 1 < ARRAY_SIZE(rows) ? ' ' : '\n');
         else if (!strcmp(what, "clicks")) {

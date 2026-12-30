@@ -26,6 +26,10 @@ void port_input_low(line_t line) {
     configure(line, GPIO_INPUT | GPIO_PULL_DOWN);
 }
 
+void port_release(line_t line) {
+    configure(line, GPIO_DISCONNECTED);
+}
+
 void port_output(line_t line, bool high) {
     configure(line, high ? GPIO_OUTPUT_HIGH : GPIO_OUTPUT_LOW);
 }
