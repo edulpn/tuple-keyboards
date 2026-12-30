@@ -7,7 +7,7 @@ from tuple_kb.backends.spice import GROUND, Circuit, run_all
 from tuple_kb.core import values as v
 from tuple_kb.core.check import Check, at_least, at_most
 from tuple_kb.core.plugin import Kind
-from tuple_kb.core.resolver import Design
+from tuple_kb.core.resolver import Design, far_volts
 
 TRACE_HENRIES, TRACE_FARADS = 80e-9, 12e-12     # 150 mm of 0.25 mm track, from the buffer to the first LED
 BITS = (0, 1, 1, 0, 1, 0, 0, 1)
@@ -22,10 +22,7 @@ def checks(design: Design) -> Iterator[Check]:
 
 def supply(design: Design) -> tuple[float, float]:
     """Volts at an LED: the far half's last one with everything lit, and the near half's first one with nothing on."""
-    all_amps = design.usb.used_ma / 1000
-    far_amps = max(sum(rail.used_ma for rail in half.rails.values()) for half in design.halves.values()) / 1000
-    raw = v.USB_VOLTS[0] - v.CONTROLLER_DIODE_VOLTS[1] - all_amps * (v.USB_CABLE_OHMS[1] + v.CONTROLLER_FUSE_OHMS[1])
-    return raw - far_amps * (2 * v.FUSE_OHMS[1] + v.LINK_CABLE_OHMS[1] + sum(v.BOARD_OHMS)), v.USB_VOLTS[1]
+    return far_volts(design.halves, design.usb), v.USB_VOLTS[1]
 
 
 def _data(lowest: float, highest: float) -> Iterator[Check]:

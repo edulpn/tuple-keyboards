@@ -108,6 +108,8 @@ FAULTS = [                                      # build, file, what is there, wh
     ("wired", "keymap.c", r"\(KC_BRID, KC_BRIU\)", "(_______, _______)", KEYMAP),
     ("wired-rgb", "keyboard.json", '"max_brightness": 20', '"max_brightness": 255', LEDS),
     ("wired-rgb", "keyboard.json", r'"max_brightness": 20,', "", LEDS),
+    ("wired-rgb", "config.h", "BESIDE_SCREEN 12", "BESIDE_SCREEN 13", LEDS),
+    ("wired-rgb", "config.h", "#define BESIDE_SCREEN 12\n", "", LEDS),
     ("wired-rgb", "keyboard.json", '"pin": "GP8"', '"pin": "GP7"', LEDS),
     ("wired-rgb", "keyboard.json", r'("split_count": \[\s*)29', r"\g<1>28", LEDS),
     ("wired-rgb", "keyboard.json", r'("rgb_matrix": \{.*?"layout": \[\s*\{\s*"matrix": \[\s*0,\s*)5', r"\g<1>0", LEDS),

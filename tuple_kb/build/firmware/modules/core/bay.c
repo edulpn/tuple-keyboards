@@ -112,6 +112,10 @@ void bay_light(bool on) {
     own_light(on);
 }
 
+bool bay_has_screen(void) {
+    return module && (module->screen || module->sensor == OWN);
+}
+
 uint16_t bay_keys(void) {
     uint16_t bits = 0;
     if (!module) return 0;

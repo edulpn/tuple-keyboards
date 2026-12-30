@@ -31,7 +31,7 @@ It hears which layer is on, whether caps lock is, whether a screen may be lit ju
 
 The [small adapter board](../plugins/modules/own_controller/README.md) has the connector, the resistors and holes with names, so a module needs no board of its own for this. All signals are at 3.3 V.
 
-**Current:** on a wireless half at most [50 mA from RAW](../plugins/controllers/nice_nano/README.md), and what runs from RAW has to switch off with 3V3, or it empties the battery while the half sleeps. Most screens with a controller draw more than that. A small controller with a sensor doesn't.
+**Current:** on a wireless half at most [50 mA from RAW](../plugins/controllers/nice_nano/README.md), and what runs from RAW has to switch off with 3V3, or it empties the battery while the half sleeps. Most screens with a controller draw more than that. A small controller with a sensor doesn't. On a keyboard with RGB it is about 40 mA, with [less light under the keys](half-board.md#brightness), which the firmware sees to. `python3 -m tuple_kb check` says whether a module still fits in with the other half's.
 
 ## The program
 

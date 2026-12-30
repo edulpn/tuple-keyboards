@@ -107,4 +107,15 @@ A through-hole button on the underside joins the controller's RST pin to ground.
 - **Another 100 nF** beside the LED buffer.
 - **A buffer lifts the data to the LEDs' level.** They read a one from 0.7 of their supply, up to 3.85 V, and the controller gives 3.2 V. The buffer is one small chip, an [SN74LV1T34](https://www.ti.com/lit/ds/symlink/sn74lv1t34.pdf) in a five-pin SOT-23. It reads 3.3 V logic and runs from the LEDs' own supply, however low that is.
 - **A diode in the LED supply** would bring the data and the supply together without a chip, and there is no room for it: at the brightness cap the far half's last LED gets about 3.73 V in the worst case and needs [3.7 V](https://cdn-shop.adafruit.com/product-files/4960/4960_SK6812MINI-E_REV02_EN.pdf). Some [controllers](controllers.md) already have a diode of their own between USB and RAW, which that figure includes. The [circuit simulation](checks.md#circuit-simulation) checks both figures.
-- Brightness is capped at 20 of 255 with every LED white, which keeps the last LED's supply up and the whole keyboard inside USB's 500 mA.
+
+### Brightness
+
+One USB port feeds both halves, and the cables and fuses on the way take their share of the voltage. So the firmware caps the LEDs, counted with every one of them white:
+
+| modules | at most, of 255 | why |
+|---|---|---|
+| without a screen | 20 | the far half's last LED still gets its 3.7 V, and the keyboard stays inside USB's 500 mA |
+| a [screen](modules.md#the-modules), or a module with [its own controller](own-controller.md), in either half | 12 | what the screen draws is missing at the LEDs, and less room is left for [plugging in a half](power-and-link.md#link-between-the-halves) |
+| the [touchscreen](../plugins/modules/own_controller/README.md) | not together with RGB | the last LED would get 3.65 V at most, even with every LED dark |
+
+**Nothing has to be set for that.** Each half knows [which module it has](modules.md#how-a-half-knows-its-module), and the halves tell each other twice a second. Until they have, both keep to the lower one. The brightness that you choose stays stored, and comes back with another module.

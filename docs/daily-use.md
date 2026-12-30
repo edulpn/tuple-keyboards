@@ -50,7 +50,7 @@ A wireless keyboard remembers five computers.
 
 **Never with the power on.** The flat cable has the supply beside the signals, and a half only looks for its module when it starts.
 
-Any module goes on either half, also two of a kind. Only the [touchscreen](../plugins/modules/own_controller/README.md) needs a wired keyboard. The ball and the pad each keep the speed and the angle that you [set for them](pointing.md#making-it-yours), on each half.
+Any module goes on either half, also two of a kind. Only the [touchscreen](../plugins/modules/own_controller/README.md) needs a wired keyboard, and one without RGB. With a screen in either half, the LEDs under all keys get [a little darker](half-board.md#brightness) by themselves. The ball and the pad each keep the speed and the angle that you [set for them](pointing.md#making-it-yours), on each half.
 
 ## If something is wrong
 

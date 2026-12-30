@@ -65,6 +65,12 @@ LEDS = (
     Setting("the LEDs' driver", "keyboard.json", r'"ws2812": \{[^}]*"driver": "vendor"'),
     Setting("the cap on a stored brightness", ".c", r"void keyboard_post_init_kb\(void\) \{\s+if \(rgb_matrix_config\.hsv\.v > (\w+)\) \{"
             r"\s+rgb_matrix_config\.hsv\.v = \1;"),
+    Setting("less light beside a display", ".c", r"rgb_t rgb_matrix_hsv_to_rgb\(hsv_t hsv\) \{"
+            r"\s+if \(other_has_screen \|\| bay_has_screen\(\)\) "
+            r"hsv\.v = \(uint16_t\)hsv\.v \* BESIDE_SCREEN / RGB_MATRIX_MAXIMUM_BRIGHTNESS;"),
+    Setting("a display in the other half", ".c", r"static bool other_has_screen = true;"),
+    Setting("the halves tell each other", ".c", r"transaction_register_rpc\(TUPLE_SCREENS, on_asked\);"),
+    Setting("room for that between the halves", "config.h", r"#define SPLIT_TRANSACTION_IDS_KB TUPLE_SCREENS\n"),
 )
 MODULES = {                                     # whatever is in the bays
     "qmk": (

@@ -117,6 +117,7 @@ It stops the build, naming the plugins involved, when:
 - two plugins have a part in the same place, such as two modules on one connector;
 - two devices share an I2C address or a chip select;
 - a rail is missing, or the current is over the rail's limit or USB's;
+- too little voltage would be left for the [far half's last LED](half-board.md#brightness);
 - something a plugin relies on isn't there, such as a battery for Bluetooth;
 - a module asks for something the [port](port.md) doesn't carry;
 - a module doesn't fit its bay, or keys, bays and controller overlap;

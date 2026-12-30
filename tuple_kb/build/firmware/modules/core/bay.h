@@ -40,6 +40,7 @@ int8_t bay_turned(uint8_t which);           // clicks of the knob since this was
                                             // slider, from the left as the user sees them, those away from the user above 0
 void bay_show(uint8_t layer, bool caps);    // on whatever it has for that. May be called at any time
 void bay_light(bool on);                    // off while nobody types
+bool bay_has_screen(void);                  // which leaves less for the LEDs. One with a controller of its own may have one as well
 
 // For a firmware that rests in between:
 #define FOREVER 0xFFFF

@@ -35,6 +35,7 @@ class Needs:
     brightness: int = 255                                               # of 255: the LEDs' most, which that counts with
     i2c: tuple[int, ...] = ()                                           # its addresses
     features: frozenset[str] = frozenset()                              # what another plugin has to provide
+    beside_screen: "Needs | None" = None                                # instead, while a module in either half `dims_leds`
 
 
 @dataclass(frozen=True)
@@ -98,3 +99,9 @@ class Plugin:
     chip_keys: int = 0                                                  # or as many that its own controller reports
     sliders: int = 0                                                    # how many, on its ADC's inputs from 0 on, from the left
     keymap: Mapping[str, str] = field(default_factory=dict)             # layer: what the keys do, unless the keyboard's keymap says it
+
+    @property
+    def dims_leds(self) -> bool:
+        """A module whose display takes current that the LEDs would have had. One with a controller of its own may have a display too, and
+        doesn't say so."""
+        return bool(self.screen or (self.pointer and self.pointer.sensor == "own"))

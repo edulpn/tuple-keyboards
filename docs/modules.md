@@ -4,7 +4,7 @@
 
 A module is anything that goes in a half's bay: a knob, a trackpad, a trackball, a few keys, sliders, a screen, or something with a [controller of its own](own-controller.md). Each is a [plugin](code.md#the-plugin-interface) with its own small board, and it shapes the [lid](case.md) over its bay.
 
-**Any of them goes on either half, and changing one takes no new firmware:** [unplug the keyboard, swap the module and its lid](daily-use.md#changing-a-module), and plug it in again.
+**Any of them goes on either half, and changing one takes no new firmware:** [unplug the keyboard, swap the module and its lid](daily-use.md#changing-a-module), and plug it in again. The one exception is the [touchscreen](../plugins/modules/own_controller/README.md), which needs a wired keyboard without RGB.
 
 ## Connector
 

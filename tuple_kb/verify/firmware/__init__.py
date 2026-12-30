@@ -232,8 +232,12 @@ def _leds(design: Design, said: read.Said, joins: Mapping[str, Copper]) -> Itera
     for side, half in joins.items():
         if (net := half.nets.get(said.leds.pin, "nothing")) != Signal.LED_DATA:
             yield f"{side}: the data is on {net}"
-        if said.leds.brightness > fitted[side].needs.brightness:
-            yield f"{side}: up to {said.leds.brightness}, the supply is made for {fitted[side].needs.brightness}"
+        needs = fitted[side].needs              # those beside a display already, if this design has one
+        if needs.beside_screen and said.leds.brightness > needs.brightness:
+            yield f"{side}: up to {said.leds.brightness}, the supply is made for {needs.brightness}"
+        less = needs.beside_screen or needs
+        if said.leds.beside_screen > less.brightness:
+            yield f"{side}: up to {said.leds.beside_screen} beside a display, the supply is made for {less.brightness}"
 
 
 def _none(what: str, wrong: Iterator[str], fine: str) -> Check:
