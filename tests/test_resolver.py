@@ -166,6 +166,15 @@ def test_the_led_bypass_is_closed_for_a_module_with_leds_on_a_half_without():
     assert closed == {"wired": ["rhs"], "wired-rgb": [], "wireless": []}
 
 
+def test_leds_leave_a_module_what_it_draws():
+    """Those of the half without the module too. It may draw 40 mA. Up to 8 mA dims nothing, even with as much in the other half."""
+    def leds(ma, others="knob-ec11"):
+        plugins = {**PLUGINS, "extra": module(current_ma={"3V3": ma})}
+        design = resolve(with_modules({"lhs": {"inner": "extra"}, "rhs": {"inner": others}}), "wired-rgb", plugins)
+        return round(design.halves["rhs"].rails["5V"].used_ma / 29, 2)
+    assert leds(8.0) == leds(8.0, "extra") == 3.82 and leds(8.5) == leds(40.0) == 2.69
+
+
 def test_an_unknown_build_is_refused():
     with pytest.raises(ResolveError, match="no build 'telepathic'; it has wired, wired-rgb, wireless, wired-trackball"):
         resolve(TUPLE58, "telepathic", PLUGINS)

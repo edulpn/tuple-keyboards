@@ -112,8 +112,9 @@ void bay_light(bool on) {
     own_light(on);
 }
 
-bool bay_has_screen(void) {
-    return module && (module->screen || module->sensor == OWN);
+// One that has the resistors but doesn't answer yet, or that nobody knows, may be such a module
+bool bay_dims_leds(void) {
+    return module ? module->dims_leds : miso != STRAP_OPEN || cs != STRAP_OPEN;
 }
 
 uint16_t bay_keys(void) {

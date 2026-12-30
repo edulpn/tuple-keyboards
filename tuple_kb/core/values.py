@@ -66,6 +66,7 @@ BUFFER_DRIVE_OHMS = (20.0, 90.0)            # the highest: 3.95 V at 8 mA from 4
 
 # ---------------------------------------------------------------- SK6812 MINI-E, the LEDs (rev. 02)
 LED_LOWEST_VOLTS = 3.7
+MODULE_MA_BESIDE_LEDS = 8.0                 # a module that draws more dims them. With this much on both halves there is just enough
 LED_READS_LOW, LED_READS_HIGH = 0.3, 0.7    # of its supply
 LED_FARADS = 15e-12
 LED_BIT = 1.25e-6                           # s, and for how long it is high: what QMK sends and what the LED accepts

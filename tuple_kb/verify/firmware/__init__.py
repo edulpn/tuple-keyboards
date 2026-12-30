@@ -141,6 +141,8 @@ def _modules(design: Design, said: read.Said) -> Iterator[str]:
         if held == ("STRAP_OPEN", "STRAP_OPEN"):
             if not module.pointer or module.pointer.sensor not in said.pointing:
                 yield f"nothing tells {module.id}"
+            if module.dims_leds:
+                yield f"nothing says that {module.id} dims the LEDs"
             continue
         address = f"0x{module.needs.i2c[0]:02X}" if held == ("STRAP_HIGH", "STRAP_OPEN") else "0"
         if (*held, address) in wanted:
@@ -160,6 +162,7 @@ def _modules(design: Design, said: read.Said) -> Iterator[str]:
             "knob": str(4 * module.encoder.pulses // module.encoder.detents) if encoder else "0", "lines": lines,
             "first": str(first) if keys else "0", "keys": str(keys), "pulled": "true" if pulled else "false",
             "screen": str(module.screen.height if module.screen else 0), "sliders": str(len(sliders)),
+            "dims": str(module.dims_leds).lower(),
             "sensor": module.pointer.sensor.upper() if module.pointer else "NO_SENSOR"}
         first += keys
     found = {}
@@ -169,7 +172,8 @@ def _modules(design: Design, said: read.Said) -> Iterator[str]:
         found[one["miso"], one["cs"], one.get("address", "0")] = {
             "knob": one.get("knob", "0"), "lines": lines,
             "first": one.get("first_key", "0"), "keys": one.get("keys", "0"), "pulled": one.get("own_pulls", "false"),
-            "screen": one.get("screen", "0"), "sliders": one.get("sliders", "0"), "sensor": one.get("sensor", "NO_SENSOR")}
+            "screen": one.get("screen", "0"), "sliders": one.get("sliders", "0"),
+            "dims": one.get("dims_leds", "false"), "sensor": one.get("sensor", "NO_SENSOR")}
     yield from (f"{held}: {found.get(held)} instead of {wanted.get(held)}" for held in {*wanted, *found}
                 if found.get(held) != wanted.get(held))
 
@@ -232,12 +236,12 @@ def _leds(design: Design, said: read.Said, joins: Mapping[str, Copper]) -> Itera
     for side, half in joins.items():
         if (net := half.nets.get(said.leds.pin, "nothing")) != Signal.LED_DATA:
             yield f"{side}: the data is on {net}"
-        needs = fitted[side].needs              # those beside a display already, if this design has one
-        if needs.beside_screen and said.leds.brightness > needs.brightness:
+        needs = fitted[side].needs
+        most = needs.dimmed.brightness if needs.dimmed else needs.brightness
+        if said.leds.brightness > needs.brightness:
             yield f"{side}: up to {said.leds.brightness}, the supply is made for {needs.brightness}"
-        less = needs.beside_screen or needs
-        if said.leds.beside_screen > less.brightness:
-            yield f"{side}: up to {said.leds.beside_screen} beside a display, the supply is made for {less.brightness}"
+        if said.leds.dimmed > most:
+            yield f"{side}: up to {said.leds.dimmed} beside a module that draws a lot, the supply is made for {most}"
 
 
 def _none(what: str, wrong: Iterator[str], fine: str) -> Check:

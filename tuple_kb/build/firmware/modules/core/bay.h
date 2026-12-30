@@ -23,6 +23,7 @@ typedef struct {
     bool own_pulls;                         // switches that stay as they are put: resistors hold their lines high, weak enough for a battery
     uint8_t screen;                         // how many dots high it is, 0: none
     uint8_t sliders;                        // how many
+    bool dims_leds;                         // it draws a lot
     sensor_t sensor;                        // that moves the pointer, or NO_SENSOR
 } module_t;
 
@@ -40,7 +41,7 @@ int8_t bay_turned(uint8_t which);           // clicks of the knob since this was
                                             // slider, from the left as the user sees them, those away from the user above 0
 void bay_show(uint8_t layer, bool caps);    // on whatever it has for that. May be called at any time
 void bay_light(bool on);                    // off while nobody types
-bool bay_has_screen(void);                  // which leaves less for the LEDs. One with a controller of its own may have one as well
+bool bay_dims_leds(void);                   // its module draws so much that the LEDs under the keys have to leave it some, or may do so
 
 // For a firmware that rests in between:
 #define FOREVER 0xFFFF

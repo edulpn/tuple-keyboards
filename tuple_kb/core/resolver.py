@@ -171,7 +171,8 @@ def _unknown(keyboard: Keyboard, plugins: Mapping[str, Plugin]) -> Iterator[Prob
 def _fitted(keyboard: Keyboard, build: Build, side: str, plugins: Mapping[str, Plugin]) -> tuple[Plugin, ...]:
     names = [name for _, name in _slots(keyboard, build)] + list(build.modules.get(side, {}).values())
     dimmed = any(plugins[name].dims_leds for bays in build.modules.values() for name in bays.values())
-    return tuple(replace(p, needs=p.needs.beside_screen) if dimmed and p.needs.beside_screen else p for p in map(plugins.get, names))
+    return tuple(replace(p, needs=replace(p.needs, key_current_ma=p.needs.dimmed.key_current_ma)) if dimmed and p.needs.dimmed else p
+                 for p in map(plugins.get, names))
 
 
 # ---------------------------------------------------------------- one half

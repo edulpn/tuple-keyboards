@@ -36,7 +36,7 @@ class Leds:
     order: tuple[Key | None, ...]
     split: tuple[int, ...]                      # how many each half has
     brightness: int                             # the most, of 255
-    beside_screen: int                          # the same, while a module has a display
+    dimmed: int                                 # the same beside a module that draws a lot
 
 
 @dataclass(frozen=True)
@@ -86,7 +86,7 @@ def qmk(files: Mapping[str, str]) -> Said:
     leds = lights and Leds(board["ws2812"]["pin"], tuple(keys.get(tuple(led["matrix"])) for led in lights["layout"]),
                            tuple(lights.get("split_count", ())),
                            max(lights.get("max_brightness", 255), lights["default"].get("val", 255)),
-                           int(defines.get("BESIDE_SCREEN", 255)))
+                           int(defines.get("DIMMED_BRIGHTNESS", 255)))
     keymap = _one(files, "keymap.c")
     numbered = _numbered(re.findall(r"L_\w+", re.search(r"enum layers \{(.*?)\}", keymap)[1]))
     return Said(tuple(keys.values()), _qmk_layers(keymap), numbered, _qmk_bays(files, defines, board),
