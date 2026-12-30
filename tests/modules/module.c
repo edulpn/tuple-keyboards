@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "bench.h"
+#include "tuple_module.h"
 
 long long now;
 bool level[LINES], output[LINES];
@@ -12,12 +13,17 @@ static bool pulled_up[LINES], pulled_down[LINES], released[LINES];
 // What holds its lines, written down apart from the plugins. A module with neither a ball nor a pad has a resistor to ground there
 typedef struct {
     const char *name;
-    bool ball, pad, low_miso, high_miso, low_cs, knob, screen;
+    bool ball, pad, low_miso, high_miso, low_cs, knob, screen, is_1106, pulls;       // on the lines of its contacts
+    chip_t chip;
 } kind_t;
 
 static const kind_t kinds[] = {
     {.name = "none"}, {.name = "trackball-34", .ball = true}, {.name = "trackpad-tps43", .pad = true}, {.name = "knob-ec11", .low_miso = true, .knob = true},
     {.name = "knob-oled", .low_cs = true, .knob = true, .screen = true}, {.name = "keys-choc4", .low_miso = true, .low_cs = true},
+    {.name = "switches-4", .high_miso = true, .low_cs = true, .pulls = true},
+    {.name = "screen-13", .high_miso = true, .screen = true, .is_1106 = true}, {.name = "screen-13-ssd1306", .high_miso = true, .screen = true},
+    {.name = "sliders-4", .high_miso = true, .chip = ADC}, {.name = "dial-as5600", .high_miso = true, .chip = DIAL},
+    {.name = "own-controller", .high_miso = true, .chip = CONTROLLER},
     {.name = "knob-bad-joint", .knob = true},                   // at its resistor
     {.name = "unknown", .high_miso = true},
 };
@@ -33,6 +39,8 @@ void stop(const char *why) {
 void at_least(long long since, long long ns, const char *what) {
     if (now - since < ns) stop(what);
 }
+
+static bool unfed;                          // the controller has switched the module's 3V3 off, as it does for its long sleep
 
 static void change(line_t line, bool high) {
     if (level[line] == high) return;
@@ -72,8 +80,10 @@ static bool tied(line_t line) {
 
 // What the module joins to a line by itself: 0 or 1, or -1 for nothing
 static int held(line_t line) {
+    if (unfed && ((line == LINE_MISO && kind->high_miso) || (kind->pulls && line != LINE_CS))) return 0;       // drained by what else has no supply
     if ((line == LINE_MISO && kind->low_miso) || (line == LINE_CS && kind->low_cs) || pressed[line]) return 0;
-    if (line == LINE_MISO && kind->high_miso) return 1;
+    if ((line == LINE_MISO && kind->high_miso) || (kind->pulls && line != LINE_CS)) return 1;
+    if (kind->chip == CONTROLLER && line == LINE_GPIO1 && !mute && tuple_has_news()) return 0;
     if (!kind->knob || (line != LINE_GPIO1 && line != LINE_GPIO2)) return -1;
     int contacts = (int[]){3, 2, 0, 1}[knob_at & 3];            // both open at a click, or both closed. Clockwise A is first, as QMK has it
     return contacts >> (line == LINE_GPIO2) & 1;
@@ -103,17 +113,22 @@ bool module_reads(line_t line) {
     return kind->ball ? ball_reads(line) : kind->pad ? pad_reads(line) : !pulled_down[line];
 }
 
+static int fails;                           // transfers on I2C that go wrong from now on
+
 static bool bus(uint8_t address, int bytes) {
     now += there ? bytes * 22500LL : 2000000;       // the longest that a firmware waits for it
-    return there && !mute && address == (kind->screen ? 0x3C : 0x74) && (kind->pad || kind->screen);
+    if (fails && there) return fails--, false;
+    return there && !mute && (kind->chip ? chip_has(kind->chip, address) : kind->screen ? address == 0x3C : kind->pad && address == 0x74);
 }
 
 bool module_i2c_write(uint8_t address, const uint8_t *data, uint8_t count) {
-    return bus(address, count) && (kind->screen ? screen_written(data, count) : pad_written(data, count));
+    if (!bus(address, count)) return false;
+    return kind->chip ? chip_written(kind->chip, data, count) : kind->screen ? screen_written(data, count) : pad_written(data, count);
 }
 
 bool module_i2c_read(uint8_t address, const uint8_t *from, uint8_t from_count, uint8_t *into, uint8_t count) {
-    return bus(address, from_count + count) && kind->pad && pad_read(from, into, count);
+    if (!bus(address, from_count + count)) return false;
+    return kind->chip ? chip_read(kind->chip, from, into, count) : kind->screen ? screen_read(into, count) : pad_read(from, into, count);
 }
 
 void module_waits(uint32_t us) {
@@ -129,6 +144,7 @@ void module_in(const char *name) {
     there = strcmp(name, "none");
     if (kind->ball) ball_in();
     if (kind->pad) pad_in();
+    if (kind->screen) screen_in(kind->is_1106);
 }
 
 void module_presses(line_t line, bool down) {
@@ -147,10 +163,28 @@ void module_loses_power(void) {
     if (kind->ball) ball_loses_power();
     if (kind->pad) pad_loses_power();
     if (kind->screen) screen_loses_power();
+    chips_lose_power();
+}
+
+bool module_does(const char *what) {
+    int a, b;
+    if (!strcmp(what, "slide") && scanf("%d %d", &a, &b) == 2) slider_goes(a, b);
+    else if (!strcmp(what, "dial") && scanf("%d", &a)) dial_turns(a);
+    else if (!strcmp(what, "own_move") && scanf("%d %d", &a, &b) == 2) tuple_moves(a, b);
+    else if (!strcmp(what, "own_scroll") && scanf("%d %d", &a, &b) == 2) tuple_scrolls(a, b);
+    else if (!strcmp(what, "own_turn") && scanf("%d", &a)) tuple_clicks(a);
+    else if (!strcmp(what, "own_button") && scanf("%d %d", &a, &b) == 2) tuple_button(a, b);
+    else if (!strcmp(what, "own_key") && scanf("%d %d", &a, &b) == 2) tuple_key(a, b);
+    else if (!strcmp(what, "fail") && scanf("%d", &fails)) return true;
+    else if (!strcmp(what, "supply") && scanf("%d", &a)) unfed = !a;
+    else if (!strcmp(what, "own_half") && scanf("%d", &a)) own_module_moves_half(a);
+    else if (!strcmp(what, "own_told")) printf("%d %d %d %d\n", tuple_layer(), tuple_caps(), tuple_lit(), tuple_turned());
+    else return false;
+    return true;
 }
 
 int module_register(int at) {
-    return kind->ball ? ball_register(at) : pad_register(at);
+    return kind->ball ? ball_register(at) : kind->chip ? chip_register(at) : pad_register(at);
 }
 
 int module_floats(void) {

@@ -2,6 +2,7 @@
 from collections.abc import Mapping
 
 from tuple_kb.build.firmware import common, keycodes, modules
+from tuple_kb.core.firmware import SLIDERS
 from tuple_kb.core.resolver import Design
 from tuple_kb.core.signals import Signal
 
@@ -194,17 +195,18 @@ def _shared(design: Design) -> str:
 }};
 '''
     knobs = "".join(f'''
-    knob_{side}: knob_{side} {{
+    {name}: {name} {{
         compatible = "tuple,knob";
+        which = <{which}>;
         status = "disabled";
     }};
-''' for side in common.SIDES)
+''' for side in common.SIDES for which, name in enumerate(_turning(side)))
     return out + f'''
-// one for each half's module, whether it has any or not
+// a knob and the sliders for each half's module, whether it has any or not
 / {{{knobs}
     sensors: sensors {{
         compatible = "zmk,keymap-sensors";
-        sensors = <{" ".join(f"&knob_{side}" for side in common.SIDES)}>;
+        sensors = <{" ".join(f"&{name}" for side in common.SIDES for name in _turning(side))}>;
         triggers-per-rotation = <{TURN}>;
     }};
 }};
@@ -224,6 +226,11 @@ def _shared(design: Design) -> str:
 '''
 
 
+def _turning(side: str) -> list[str]:
+    """What can be turned on that half's module, in the order of core/bay.h."""
+    return [f"{name}_{side}" for name in TURNING]
+
+
 def _half(design: Design, side: str) -> str:
     out = f'''// {NOTE}
 #include <zephyr/dt-bindings/i2c/i2c.h>
@@ -240,7 +247,7 @@ def _half(design: Design, side: str) -> str:
 '''
     if side == "rhs":
         out += f"\n&transform {{\n    col-offset = <{common.columns(design)}>;\n}};\n"
-    out += f'\n&knob_{side} {{\n    status = "okay";\n}};\n' + _bay(design, side)
+    out += "".join(f'\n&{name} {{\n    status = "okay";\n}};\n' for name in _turning(side)) + _bay(design, side)
     return out + (LISTENS if side == CENTRAL else f"\n&pointing_{AWAY} {{\n    device = <&bay>;\n}};\n")
 
 
@@ -258,7 +265,8 @@ def _bay(design: Design, side: str) -> str:
             = {_pins(lines, "GPIO_ACTIVE_HIGH").replace("        ,", "            ,")}
             ;
         i2c = <&i2c0>;
-        first-key = <{common.first_key(design, side)}>;{chr(10) + "        on-rhs;" if side == "rhs" else ""}
+        first-key = <{common.first_key(design, side)}>;
+        modules-from = <{common.first_key(design, "lhs")}>;{chr(10) + "        on-rhs;" if side == "rhs" else ""}
     }};
 }};
 
@@ -338,6 +346,7 @@ SHOW = '''        // tells the other half's screen what to show: modules/zmk/sho
 '''
 
 
+TURNING = ("knob", *(f"slider_{n + 1}" for n in range(SLIDERS)))
 TURN = 360                                                  # clicks, as modules/zmk/knob.c counts them
 WHEEL = {"WheelUp": "&wheel 1", "WheelDown": "&wheel 0"}     # modules/zmk/wheel.c
 WHEEL_NODE = '''        wheel: wheel {
@@ -353,7 +362,7 @@ def _turned(name: str, left: str, right: str, known: list[str], lacks: tuple[str
     if (keys := (keycodes.zmk_key(right), keycodes.zmk_key(left))) and all(keys):
         return f"<&inc_dec_kp {keys[0]} {keys[1]}>", ""
     to_right, to_left = (WHEEL.get(one) or keycodes.zmk(one, known, lacks) for one in (right, left))
-    return f"<&knob_{name}>", f'''        knob_{name}: knob_{name} {{
+    return f"<&{name}>", f'''        {name}: {name} {{
             compatible = "zmk,behavior-sensor-rotate";
             #sensor-binding-cells = <0>;
             bindings = <{to_right}>, <{to_left}>;
@@ -387,10 +396,10 @@ def _keymap(design: Design) -> str:
         codes = [keycodes.zmk(name, known, lacks) for name in common.names(design, layer)]
         shown += f'\n        {layer.name} {{\n            display-name = "{layer.name}";\n            bindings = <\n'
         shown += f"{common.lines(design, codes, ' ' * 16, '')}\n            >;\n"
-        if layer.knob[:2] != ("___", "___"):          # without this, ZMK goes on to the layer below
-            turn, needs = _turned(layer.name, *layer.knob[:2], known, lacks)
-            own += needs
-            shown += f"            sensor-bindings = {', '.join([turn] * len(common.SIDES))};\n"
+        if turns := common.turns(design, layer):        # without this, ZMK goes on to the layer below
+            does = [_turned(f"{name}_{layer.name}", *turn, known, lacks) for name, turn in zip(TURNING, turns, strict=True)]
+            own += "".join(needs for _, needs in does)
+            shown += f"            sensor-bindings = {', '.join([turn for turn, _ in does] * len(common.SIDES))};\n"
         shown += "        };\n"
     includes = "".join(f"#include <dt-bindings/zmk/{name}.h>\n" for name in ("bt", "keys", "outputs", "pointing"))
     numbers = "".join(f"#define {keycodes.layer(name, known)} {i}\n" for i, name in enumerate(known))

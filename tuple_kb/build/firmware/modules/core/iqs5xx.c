@@ -68,4 +68,4 @@ static bool look(const pointing_t *settings, motion_t *motion) {
     return !was_reset;
 }
 
-const sensor_driver_t iqs5xx_driver = {start, look, NULL, NULL, READY, true};
+const sensor_driver_t iqs5xx_driver = {.start = start, .look = look, .event_line = READY, .event_level = true};

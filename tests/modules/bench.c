@@ -6,14 +6,17 @@
 //   power              it fails for a moment  sleep            the keyboard goes to sleep
 //   press LINE, release LINE     a key of it  turn N           its knob, by changes of the contacts
 //   show LAYER CAPS    what the screen says   light 0|1        whether it is on
+//   slide N PER_MILLE  a slider, from its near end            dial COUNTS     clockwise, 4096 for a turn
+//   own_move X Y, own_scroll H V, own_turn N, own_button N 0|1, own_key N 0|1      what a module's own controller reports. And own_told: the
+//                      layer, caps lock, whether it may be lit, whether it is turned
+//   own_half 0|1       its program is in the middle of counting one step to the right, and then done with it
 // And what it asks: pointer, get AT (a register of the sensor), rest (the ms until the code wants to run again), fed (how many
-// lines are driven or pulled up), keys (a bit for each that is pressed), turned (clicks), screen.
+// lines are driven or pulled up), keys (a bit for each that is pressed), turned (clicks), slid (steps of each slider), screen.
 #include <stdio.h>
 #include <string.h>
 #include "bay.h"
 #include "bench.h"
 #include "pointer.h"
-#include "screen.h"
 
 static void run(int ms) {
     for (long long end = now + ms * 1000000LL; now < end; now += 1000000) bay_task(), module_goes_on();
@@ -38,11 +41,12 @@ static void act(const char *what) {
     else if (!strcmp(what, "release") && scanf("%d", &a)) module_presses(a, false);
     else if (!strcmp(what, "turn") && scanf("%d", &a)) module_turns(a);
     else if (!strcmp(what, "keys")) printf("%d\n", bay_keys());
-    else if (!strcmp(what, "turned")) printf("%d\n", bay_turned());
-    else if (!strcmp(what, "show") && scanf("%d %d", &a, &b) == 2) screen_show(a, b);
-    else if (!strcmp(what, "light") && scanf("%d", &a)) screen_light(a);
+    else if (!strcmp(what, "turned")) printf("%d\n", bay_turned(0));
+    else if (!strcmp(what, "slid")) printf("%d %d %d %d\n", bay_turned(1), bay_turned(2), bay_turned(3), bay_turned(4));
+    else if (!strcmp(what, "show") && scanf("%d %d", &a, &b) == 2) bay_show(a, b);
+    else if (!strcmp(what, "light") && scanf("%d", &a)) bay_light(a);
     else if (!strcmp(what, "screen")) module_says_screen();
-    else stop(what);
+    else if (!module_does(what)) stop(what);
 }
 
 int main(int count, char **arguments) {

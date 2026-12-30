@@ -7,9 +7,10 @@
 #include "quantum.h"
 #include "split_util.h"
 
-// The other half also has to say what moves its pointer. A tap holds one of the first two buttons, so that fits beside them.
+// The other half also has to say what moves its pointer. It has four buttons at most, so that fits beside them.
 #define SENSOR_AT 4
 #define BUTTONS ((1 << SENSOR_AT) - 1)
+_Static_assert(SENSORS <= 1 << (8 - SENSOR_AT), "every sensor has a number there");
 
 static bool ignored[2];                     // what moves a half's pointer before the next report
 
@@ -31,7 +32,7 @@ static void store_tuning(void) {
 
 static void ignore_modules(void) {
     ignored[LHS] = ignored[RHS] = true;
-    bay_turned();
+    for (uint8_t which = 0; which < TURNS; which++) bay_turned(which);
 }
 
 // While the computer sleeps the half with USB asks for no reports, but both sensors go on. Whatever moved them meanwhile was nobody's hand.

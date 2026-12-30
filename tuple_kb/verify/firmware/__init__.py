@@ -1,6 +1,7 @@
 """The firmware's source files, read back and held against the half board and the keymap: does every key and signal end up on the pin
 that the copper leads to, and is everything switched on that the parts need? Whether it compiles is for QMK's and ZMK's own tools,
 in CI."""
+import itertools
 import re
 from collections.abc import Callable, Iterator, Mapping
 from math import dist
@@ -105,11 +106,12 @@ def _keymap(design: Design, said: read.Said) -> Iterator[str]:
         wanted = [code(name) for name in common.names(design, layer)]
         if list(codes) != wanted:
             yield f"{layer.name}: {[pair for pair in zip(codes, wanted, strict=False) if pair[0] != pair[1]][:3] or len(codes)}"
-        turned = [tuple(map(code, layer.knob[:2]))] * len(design.halves)
-        if list(turns) != turned and (turns or layer.knob[:2] != ("___", "___")):
-            yield f"{layer.name}: its knobs do {turns} instead of {turned}"
+        turned = [tuple(map(code, turn)) for turn in common.turns(design, layer)] * len(design.halves)
+        if list(turns) != turned and (turned or {*itertools.chain(*turns)} - {code("___")}):
+            yield f"{layer.name}: its knobs and sliders do {turns} instead of {turned}"
 
 
+ADC_INPUTS = ("4", "5", "6", "7")          # AIN0 to AIN3 on TI's ADS1115 in VSSOP-10, SBAS444E figure 4-2
 LINES = (Signal.GPIO1, Signal.GPIO2, Signal.SCLK, Signal.MOSI, Signal.MISO, Signal.MODULE_CS)       # as modules/core/port.h has them
 
 
@@ -133,31 +135,41 @@ def _modules(design: Design, said: read.Said) -> Iterator[str]:
     wanted, first = {}, 0
     for module in design.modules:
         parts = module_board.lay_out(module).parts
-        nets = [[str(net) for net in part.nets.values()] for part in parts]
+        nets = [{str(net) for net in part.nets.values()} for part in parts]
         ends = {"GND": "STRAP_LOW", "3V3": "STRAP_HIGH"}
-        held = tuple(next((ends[end] for end in ends if any({line, end} == {*some} for some in nets)), "STRAP_OPEN")
-                     for line in (Signal.MISO, Signal.MODULE_CS))
+        held = tuple(next((ends[end] for end in ends if {line, end} in nets), "STRAP_OPEN") for line in (Signal.MISO, Signal.MODULE_CS))
         if held == ("STRAP_OPEN", "STRAP_OPEN"):
             if not module.pointer or module.pointer.sensor not in said.pointing:
                 yield f"nothing tells {module.id}"
             continue
-        if held in wanted:
+        address = f"0x{module.needs.i2c[0]:02X}" if held == ("STRAP_HIGH", "STRAP_OPEN") else "0"
+        if (*held, address) in wanted:
             yield f"{module.id} says that it is another module"
         encoder = next((part.nets for part in parts if part.ref == "encoder"), None)
         if encoder and (encoder["A"], encoder["B"]) != (Signal.GPIO1, Signal.GPIO2):
             yield f"{module.id}: A and B are on {encoder['A']} and {encoder['B']}"
-        switches = sorted((part for part in parts if "GND" in (part.nets.get("S1"), part.nets.get("S2"))),
-                          key=lambda part: (-part.at[1], part.at[0]))
+        switches = sorted((part for part in parts if part.ref.startswith("switch-")), key=lambda part: (-part.at[1], part.at[0]))
         lines = [str(net) for part in switches for net in part.nets.values() if net != "GND"]
-        wanted[held] = {"knob": str(4 * module.encoder.pulses // module.encoder.detents) if encoder else "0", "lines": lines,
-                        "first": str(first) if lines else "0", "screen": str(module.screen.height if module.screen else 0)}
-        first += len(lines)
+        pulled = lines and all({"3V3", line} in nets for line in lines)
+        sliders = sorted((part for part in parts if part.ref.startswith("slider-")), key=lambda part: part.at[0])
+        inputs = next((part.nets for part in parts if part.ref == "adc"), {})
+        if [slider.nets["2"] for slider in sliders] != [inputs.get(pin) for pin in ADC_INPUTS[:len(sliders)]]:
+            yield f"{module.id}: its sliders aren't on the ADC's inputs in their order"
+        keys = len(lines) or module.chip_keys
+        wanted[*held, address] = {
+            "knob": str(4 * module.encoder.pulses // module.encoder.detents) if encoder else "0", "lines": lines,
+            "first": str(first) if keys else "0", "keys": str(keys), "pulled": "true" if pulled else "false",
+            "screen": str(module.screen.height if module.screen else 0), "sliders": str(len(sliders)),
+            "sensor": module.pointer.sensor.upper() if module.pointer else "NO_SENSOR"}
+        first += keys
     found = {}
     for one in said.modules:
         names = [f"LINE_{line.name.removeprefix('MODULE_')}" for line in LINES]
         lines = [str(LINES[names.index(name)]) for name in re.findall(r"LINE_\w+", one.get("key_lines", ""))]
-        found[one["miso"], one["cs"]] = {"knob": one.get("knob", "0"), "lines": lines[:int(one.get("keys", 0))],
-                                         "first": one.get("first_key", "0"), "screen": one.get("screen", "0")}
+        found[one["miso"], one["cs"], one.get("address", "0")] = {
+            "knob": one.get("knob", "0"), "lines": lines,
+            "first": one.get("first_key", "0"), "keys": one.get("keys", "0"), "pulled": one.get("own_pulls", "false"),
+            "screen": one.get("screen", "0"), "sliders": one.get("sliders", "0"), "sensor": one.get("sensor", "NO_SENSOR")}
     yield from (f"{held}: {found.get(held)} instead of {wanted.get(held)}" for held in {*wanted, *found}
                 if found.get(held) != wanted.get(held))
 

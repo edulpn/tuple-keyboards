@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 // The module port's lines besides I2C and the matrix.
-typedef enum { LINE_GPIO1, LINE_GPIO2, LINE_SCLK, LINE_MOSI, LINE_MISO, LINE_CS, LINES } line_t;
+typedef enum { LINE_GPIO1, LINE_GPIO2, LINE_SCLK, LINE_MOSI, LINE_MISO, LINE_CS, LINES, NO_LINE = LINES } line_t;
 
 void port_input(line_t line);
 void port_input_high(line_t line);          // held high by a pull-up

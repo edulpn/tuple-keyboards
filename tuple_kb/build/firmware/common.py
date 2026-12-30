@@ -37,14 +37,26 @@ def keys_of(module: Plugin) -> list[Contact]:
     return sorted(module.keys, key=lambda key: (-round(key.y, 1), key.x))
 
 
-def keys_on_modules(design: Design) -> list[tuple[Plugin, Contact]]:
-    """Of all modules one after the other. Each has a place of its own in the keymap, on both halves."""
-    return [(module, key) for module in design.modules for key in keys_of(module)]
+def key_count(module: Plugin) -> int:
+    return len(module.keys) or module.chip_keys
+
+
+def keys_on_modules(design: Design) -> list[str]:
+    """Whose each is, of all modules one after the other. Each key has a place of its own in the keymap, on both halves."""
+    return [module.id for module in design.modules for _ in range(key_count(module))]
+
+
+def turns(design: Design, layer: Layer) -> list[tuple[str, str]]:
+    """What the knob and then the sliders of a half's module do in a layer, turned left and right, in the order of core/bay.h. Nothing, if
+    that is all as in the layer below. ZMK can't say it of one alone, so then those do as in the first layer."""
+    first, here = ([one.knob[:2], *one.sliders] for one in (design.keyboard.layers[0], layer))
+    below = (keycodes.BELOW, keycodes.BELOW)
+    return [one if one != below else other for one, other in zip(here, first, strict=True)] if {*here} != {below} else []
 
 
 def positions(design: Design) -> list[Position]:
     """In reading order: a row of the lhs, the same row of the rhs. Last come each half's places for modules: the push button, then the
-    keys. Pictures show those in a row above the half."""
+    keys. Pictures show those above the half, in as many rows as they need."""
     keyboard = design.keyboard
     rows = [list(row) for _, row in groupby(sorted(keyboard.keys, key=lambda k: (k.row, k.x)), key=lambda k: k.row)]
     wide = max(key.x for key in keyboard.keys) + GAP / 2 + 0.5
@@ -55,8 +67,12 @@ def positions(design: Design) -> list[Position]:
     (row, column), count = MODULE_KEY, len(keys_on_modules(design))
     cells = [(row, column), *((n % design.matrix[0], design.matrix[1] + n // design.matrix[0]) for n in range(count))]
     for side in SIDES:
-        first = min(p.x for p in found if p.side == side)
-        found += [Position(side, *cell, first + BESIDE * (1 if i == 0 else 2) + i, above) for i, cell in enumerate(cells)]
+        first, last = (of(p.x for p in found if p.side == side) for of in (min, max))
+        in_row = int(last - first - 2 * BESIDE)                     # beside the push button
+        rows_up = ceil(count / in_row)
+        found.append(Position(side, *cells[0], first + BESIDE, above - max(rows_up - 1, 0)))
+        found += [Position(side, *cell, first + 2 * BESIDE + 1 + i % in_row, above - rows_up + 1 + i // in_row)
+                  for i, cell in enumerate(cells[1:])]
     left, top = min(p.x - p.w / 2 for p in found), min(p.y - p.h / 2 for p in found)
     return [Position(p.side, p.row, p.col, p.x - left, p.y - top, p.w, p.h, p.turn) for p in found]
 
@@ -89,9 +105,9 @@ def names(design: Design, layer: Layer) -> list[str]:
 
 
 def _on_module(module: Plugin, layer: Layer) -> list[str]:
-    names = layer.modules.get(module.id, module.keymap.get(layer.name, "")).split() or [keycodes.BELOW] * len(module.keys)
-    if len(names) != len(module.keys):
-        raise ValueError(f"layer '{layer.name}' has {len(names)} keys for {module.id}, which has {len(module.keys)}")
+    names = layer.modules.get(module.id, module.keymap.get(layer.name, "")).split() or [keycodes.BELOW] * key_count(module)
+    if len(names) != key_count(module):
+        raise ValueError(f"layer '{layer.name}' has {len(names)} keys for {module.id}, which has {key_count(module)}")
     return names
 
 

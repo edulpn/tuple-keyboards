@@ -1,5 +1,11 @@
-description: The knob of a half's module, if it has one
+description: The knob of a half's module or one of its sliders, whether it has that or not
 
 compatible: "tuple,knob"
 
 include: sensor-device.yaml
+
+properties:
+  which:
+    type: int
+    required: true
+    description: 0 for the knob, from 1 on the sliders.

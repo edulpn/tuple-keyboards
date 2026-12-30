@@ -162,7 +162,7 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "pad") && scanf("%d %d %d %d %d", &a, &b, &c, &x, &y) == 5) pad_says(a, b, c, x, y);
         else if (!strcmp(what, "run") && scanf("%d", &a)) run(a), says();
         else if (!strcmp(what, "turn") && scanf("%d", &a)) module_turns(a), module_goes_on();
-        else if (!strcmp(what, "turned")) printf("%d\n", bay_turned());
+        else if (!strcmp(what, "turned")) printf("%d\n", bay_turned(0));
         else if (!strcmp(what, "suspend") && scanf("%d", &a)) suspend(a), says();
         else if (!strcmp(what, "asleep") && scanf("%d %d", &a, &b) == 2) meanwhile = (pointer_t){.x = a, .y = b};
         else if (!strcmp(what, "restart")) on_the_link = (report_mouse_t){.buttons = other << 4};
@@ -178,7 +178,7 @@ int main(int count, char **arguments) {
         else if (!strcmp(what, "send")) {
             report_mouse_t report = asks();
             printf("%d %d %d %d\n", report.x, report.y, report.h, report.v);
-        } else return 2;
+        } else if (!module_does(what)) return 2;
     }
     return 0;
 }

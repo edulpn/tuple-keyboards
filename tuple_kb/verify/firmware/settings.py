@@ -74,7 +74,7 @@ MODULES = {                                     # whatever is in the bays
         Setting("no Enter that repeats while it scrolls", "config.h", r"#define QUICK_TAP_TERM 0\n"),
         Setting("I2C", "rules.mk", r"I2C_DRIVER_REQUIRED = yes\n"),
         Setting("a fast I2C", "config.h", r"#define I2C1_CLOCK_SPEED 400000\n"),
-        Setting("room to store how both halves' pointers are tuned", "config.h", r"#define EECONFIG_KB_DATA_SIZE 8\n"),
+        Setting("room to store how both halves' pointers are tuned", "config.h", r"#define EECONFIG_KB_DATA_SIZE 16\n"),
         Setting("the layer on both halves", "config.h", r"#define SPLIT_LAYER_STATE_ENABLE\n"),
         Setting("caps lock on both halves", "config.h", r"#define SPLIT_LED_STATE_ENABLE\n"),
         Setting("on both halves when somebody last pressed a key", "config.h", r"#define SPLIT_ACTIVITY_ENABLE\n"),

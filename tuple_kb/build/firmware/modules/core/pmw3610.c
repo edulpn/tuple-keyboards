@@ -160,4 +160,4 @@ static void go_to_sleep(void) {             // until the reset at the next start
     write(0x3B, 0xE7);
 }
 
-const sensor_driver_t pmw3610_driver = {start, look, works, go_to_sleep, MOTION, false};
+const sensor_driver_t pmw3610_driver = {.start = start, .look = look, .works = works, .sleep = go_to_sleep, .event_line = MOTION, .event_level = false};

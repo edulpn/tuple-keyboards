@@ -10,6 +10,9 @@
 #include <zmk/event_manager.h>
 #include <zmk/events/activity_state_changed.h>
 #include <zmk/events/position_state_changed.h>
+#if !IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+#include <zmk/events/split_peripheral_status_changed.h>
+#endif
 #include "../core/bay.h"
 #include "../core/screen.h"
 #include "../core/tuning.h"
@@ -50,9 +53,10 @@ static void watch(uint8_t which, gpio_flags_t level) {
         if (which & BIT(line)) gpio_pin_interrupt_configure(lines[line].port, lines[line].pin, level);
 }
 
+static uint16_t told;                       // keys that are down
+
 // To ZMK they are keys like any other, on either half
 static void tell_keys(void) {
-    static uint16_t told;
     uint16_t now = bay_keys(), changed = now ^ told;
     told = now;
     for (uint8_t key = 0; changed >> key; key++)
@@ -66,12 +70,13 @@ static void run(struct k_work *unused) {
     ignore();
     bay_task();
     tell_keys();
-    tell_knob(bay_turned());
-    bool told = pass_on();
+    for (uint8_t which = 0; which < TURNS; which++) tell_turn(which, bay_turned(which));
+    bool all_told = pass_on();
     uint16_t rest = bay_rest();
+    if (!IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL) && pointer.buttons) rest = MIN(rest, BUTTON_HELD_MS);
     if (rest != FOREVER) k_work_reschedule(&work, K_MSEC(MAX(rest, 1)));
     else if (!rests && bay_has_checks()) k_work_reschedule(&work, CHECK);
-    if (!told) k_work_reschedule(&work, AGAIN);
+    if (!all_told) k_work_reschedule(&work, AGAIN);
     watch(bay_lines(true), GPIO_INT_LEVEL_HIGH);
     watch(bay_lines(false), GPIO_INT_LEVEL_LOW);
 }
@@ -109,7 +114,7 @@ static void go_to_sleep(void) {
 static int activity_changed(const zmk_event_t *event) {
     enum zmk_activity_state state = as_zmk_activity_state_changed(event)->state;
     rests = state != ZMK_ACTIVITY_ACTIVE;
-    screen_light(!rests);
+    bay_light(!rests);
     if (state == ZMK_ACTIVITY_SLEEP) go_to_sleep();
     if (state != ZMK_ACTIVITY_SLEEP) {
         bool slept = sleeps;
@@ -122,5 +127,35 @@ static int activity_changed(const zmk_event_t *event) {
 
 ZMK_LISTENER(tuple_module, activity_changed);
 ZMK_SUBSCRIPTION(tuple_module, zmk_activity_state_changed);
+
+#if !IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+
+// The other half forgets this one's keys with the link, and hears of a key only when it moves. A switch that is on doesn't, so it is told
+// again: twice, as the link may not carry anything yet the first time.
+#define TELL_SWITCHES_MS 1000
+#define TELL_AGAIN_MS 3000
+
+static bool again;
+
+static void tell_switches(struct k_work *unused);
+static K_WORK_DELAYABLE_DEFINE(tell_switches_work, tell_switches);
+
+static void tell_switches(struct k_work *unused) {
+    told &= ~bay_switches();
+    module_look();
+    if (again) k_work_reschedule(&tell_switches_work, K_MSEC(TELL_AGAIN_MS));
+    again = false;
+}
+
+static int link_changed(const zmk_event_t *event) {
+    again = as_zmk_split_peripheral_status_changed(event)->connected;
+    if (again) k_work_reschedule(&tell_switches_work, K_MSEC(TELL_SWITCHES_MS));
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(tuple_link, link_changed);
+ZMK_SUBSCRIPTION(tuple_link, zmk_split_peripheral_status_changed);
+
+#endif
 
 SYS_INIT(init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);

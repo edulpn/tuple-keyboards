@@ -13,6 +13,9 @@
 #define IS_QK_LAYER_TAP(code) ((code) >= 0x4000 && (code) <= 0x4FFF)
 #define QK_LAYER_TAP_GET_TAP_KEYCODE(code) ((code) & 0xFF)
 #define QK_LAYER_TAP_GET_LAYER(code) (((code) >> 8) & 0xF)
+#define QK_MOMENTARY 0x5220
+#define IS_QK_MOMENTARY(code) ((code) >= QK_MOMENTARY && (code) <= 0x523F)
+#define QK_MOMENTARY_GET_LAYER(code) ((code) & 0x1F)
 #define IS_KEYEVENT(event) ((event).is_key)
 
 typedef struct {
@@ -36,10 +39,10 @@ typedef uint8_t pin_t;
 #define MODULE_LINES {28, 27, 6, 7, 4, 5}
 #define HALF_ROWS {29, 26, 22, 23, 21}
 #define HALF_COLUMNS {20, 9, 12, 13, 14, 15}
-#define MATRIX_COLS 7
-#define MODULE_KEYS 4
+#define MATRIX_ROWS 10                      // MATRIX_COLS and MODULE_KEYS come from the generator, by way of the test
 #define ARRAY_SIZE(of) (sizeof(of) / sizeof((of)[0]))
-typedef uint8_t matrix_row_t;
+typedef uint16_t matrix_row_t;
+matrix_row_t matrix_get_row(uint8_t row);
 
 void gpio_write_pin_high(pin_t pin);
 void gpio_write_pin_low(pin_t pin);
@@ -61,9 +64,11 @@ typedef struct {
     int8_t v, h;
 } report_mouse_t;
 
-#define EECONFIG_KB_DATA_SIZE 8
+#define EECONFIG_KB_DATA_SIZE 16
 
 typedef uint32_t layer_state_t;
+layer_state_t layer_state_set_kb(layer_state_t state);
+layer_state_t layer_state_set_user(layer_state_t state);
 extern layer_state_t layer_state, default_layer_state;
 typedef struct {
     bool caps_lock;
@@ -83,5 +88,8 @@ uint16_t get_quick_tap_term(uint16_t keycode, keyrecord_t *record);
 bool process_record_user(uint16_t keycode, keyrecord_t *record);
 bool pre_process_record_user(uint16_t keycode, keyrecord_t *record);
 bool is_keyboard_left(void);
+bool is_keyboard_master(void);
+void matrix_power_up(void);
+void matrix_power_down(void);
 report_mouse_t mousekey_get_report(void);
 report_mouse_t pointing_device_task_combined_user(report_mouse_t lhs, report_mouse_t rhs);

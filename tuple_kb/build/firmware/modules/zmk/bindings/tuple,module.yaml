@@ -16,5 +16,9 @@ properties:
     type: int
     required: true
     description: Where the keys of this half's modules begin in the keymap.
+  modules-from:
+    type: int
+    required: true
+    description: Where the keys of both halves' modules begin in the keymap.
   on-rhs:
     type: boolean
